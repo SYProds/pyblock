@@ -6,10 +6,6 @@ import { createAtlas } from './atlas';
 import { ATLAS_COLS, buildMesh } from './mesher';
 import { createAvatar, createFlag, createRobot } from './models';
 
-const GHOST: Record<string, string> = {
-  red: '#e53935', orange: '#fb8c00', yellow: '#fdd835', green: '#43a047', blue: '#1e88e5', purple: '#8e24aa',
-  plank: '#c9a063', stone: '#9e9e9e', brick: '#b5533c', sand: '#e6d79a', glass: '#bfe9f5', wood: '#7a5230',
-};
 const SKY_TOP = '#5fa8ff', SKY_BOTTOM = '#cfe9ff';
 
 function skyTexture() {
@@ -56,6 +52,9 @@ export function createScene(canvas: HTMLCanvasElement) {
   // Goal preview: see-through boxes, slightly oversized so a finished build does not z-fight with them.
   const ghosts = new THREE.Group();
   scene.add(ghosts);
+  // Shared by every ghost, so clearing the goal frees nothing and a new goal allocates nothing new.
+  const ghostGeo = new THREE.BoxGeometry(1.02, 1.02, 1.02);
+  const ghostMats = new Map<string, THREE.MeshBasicMaterial>();
 
   /** Camera orbit around the followed object; avatar controls change yaw/pitch/dist. */
   const orbit = { yaw: Math.PI * 0.85, pitch: 0.55, dist: 7 };
@@ -72,7 +71,7 @@ export function createScene(canvas: HTMLCanvasElement) {
   resize();
 
   return {
-    scene, camera, canvas, robot, avatar, flag, orbit, dropBox,
+    scene, renderer, camera, canvas, robot, avatar, flag, orbit, dropBox,
     setDropBlock(b: Block) {
       dropTex.offset.x = atlas.tile(b, 4) / ATLAS_COLS;
     },
@@ -97,7 +96,10 @@ export function createScene(canvas: HTMLCanvasElement) {
       if (goal.reach) flag.position.set(goal.reach.x + 0.5, goal.reach.y, goal.reach.z + 0.5);
       ghosts.clear();
       for (const { at, block } of goal.blocks ?? []) {
-        const m = new THREE.Mesh(new THREE.BoxGeometry(1.02, 1.02, 1.02), new THREE.MeshBasicMaterial({ color: GHOST[BLOCKS[block].name] ?? '#ffffff', transparent: true, opacity: 0.45, depthWrite: false }));
+        const color = BLOCKS[block].color;
+        let mat = ghostMats.get(color);
+        if (!mat) ghostMats.set(color, (mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.45, depthWrite: false })));
+        const m = new THREE.Mesh(ghostGeo, mat);
         m.position.set(at.x + 0.5, at.y + 0.5, at.z + 0.5);
         ghosts.add(m);
       }

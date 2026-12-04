@@ -80,7 +80,7 @@ export function isGoalMet(level: Level, bot: BotState, world: World, said: strin
   if (!reach && !blocks && say === undefined) return false;
   if (reach && (reach.x !== bot.pos.x || reach.y !== bot.pos.y || reach.z !== bot.pos.z)) return false;
   if (blocks && !blocks.every((b) => world.get(b.at.x, b.at.y, b.at.z) === b.block)) return false;
-  return say === undefined || said === say;
+  return say === undefined || said?.trim() === say.trim();
 }
 
 /** The concrete level for one run: variant i's fills go after the base fills and its goal overrides. */
@@ -89,7 +89,8 @@ export function applyVariant(level: Level, i: number): Level {
   return { ...level, fills: [...level.fills, ...(v?.fills ?? [])], goal: { ...level.goal, ...v?.goal } };
 }
 
-export const countLines = (code: string) => code.split('\n').filter((l) => l.trim() && !l.trim().startsWith('#')).length;
+// shortcut: every line of a multi-line string or docstring counts as code; switch to a tokenizer if stars feel unfair
+export const countLines =(code: string) => code.split('\n').filter((l) => l.trim() && !l.trim().startsWith('#')).length;
 
 export function starsFor(level: Level, code: string): 1 | 2 | 3 {
   const n = countLines(code);

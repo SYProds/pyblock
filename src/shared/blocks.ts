@@ -1,25 +1,25 @@
 export enum Block { Air = 0, Grass, Dirt, Stone, Wood, Plank, Glass, Sand, Water, Ore, Brick, Goal, Red, Orange, Yellow, Green, Blue, Purple }
 
-/** name is what Python code sees. */
-export const BLOCKS: { name: string; solid: boolean }[] = [
-  { name: 'air', solid: false },
-  { name: 'grass', solid: true },
-  { name: 'dirt', solid: true },
-  { name: 'stone', solid: true },
-  { name: 'wood', solid: true },
-  { name: 'plank', solid: true },
-  { name: 'glass', solid: true },
-  { name: 'sand', solid: true },
-  { name: 'water', solid: false },
-  { name: 'ore', solid: true },
-  { name: 'brick', solid: true },
-  { name: 'goal', solid: true },
-  { name: 'red', solid: true },
-  { name: 'orange', solid: true },
-  { name: 'yellow', solid: true },
-  { name: 'green', solid: true },
-  { name: 'blue', solid: true },
-  { name: 'purple', solid: true },
+/** name is what Python code sees; color is the ghost colour of a goal's block. */
+export const BLOCKS: { name: string; solid: boolean; color: string }[] = [
+  { name: 'air', solid: false, color: '#ffffff' },
+  { name: 'grass', solid: true, color: '#5c9e31' },
+  { name: 'dirt', solid: true, color: '#8b5a2b' },
+  { name: 'stone', solid: true, color: '#9e9e9e' },
+  { name: 'wood', solid: true, color: '#7a5230' },
+  { name: 'plank', solid: true, color: '#c9a063' },
+  { name: 'glass', solid: true, color: '#bfe9f5' },
+  { name: 'sand', solid: true, color: '#e6d79a' },
+  { name: 'water', solid: false, color: '#3b8fd9' },
+  { name: 'ore', solid: true, color: '#2a9d8f' },
+  { name: 'brick', solid: true, color: '#b5533c' },
+  { name: 'goal', solid: true, color: '#ffd700' },
+  { name: 'red', solid: true, color: '#e53935' },
+  { name: 'orange', solid: true, color: '#fb8c00' },
+  { name: 'yellow', solid: true, color: '#fdd835' },
+  { name: 'green', solid: true, color: '#43a047' },
+  { name: 'blue', solid: true, color: '#1e88e5' },
+  { name: 'purple', solid: true, color: '#8e24aa' },
 ];
 
 /** Blocks a kid may place (Python API names): all but air, water and the goal flag, so dug blocks can go back. */

@@ -181,13 +181,14 @@ function failMessage(r: RunResult): string {
 }
 
 async function run() {
+  editor.markError(null);
+  // Empty code changes nothing: a replay already playing carries on instead of leaving the robot mid-board.
+  if (!editor.getCode().trim()) return hud.log(S.ui.empty);
   const id = ++runId;
   replayer.cancel();
   bubble.hidden = true;
   hud.clearLog();
   hud.hideResult();
-  editor.markError(null);
-  if (!editor.getCode().trim()) return hud.log(S.ui.empty);
   // One concrete level per run: the worker, the page world, the flag and the messages all use it.
   runLevel = applyVariant(level, level.variants ? Math.floor(Math.random() * level.variants.length) : 0);
   world = buildWorld(runLevel);

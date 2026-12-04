@@ -215,3 +215,13 @@ test('starsFor: 3 up to the first limit, 2 up to the second, else 1', () => {
 
 for (const level of LEVELS)
   test(`level ${level.id}: the reference earns 3 stars`, () => expect(starsFor(level, level.reference)).toBe(3));
+
+test('a say goal ignores spaces around the word', () => {
+  const level = { ...fixtureLevel(), goal: { say: '4' } };
+  const bot = north();
+  const w = new World({ x: 9, y: 4, z: 9 });
+  expect(isGoalMet(level, bot, w, ' 4 ')).toBe(true);
+  expect(isGoalMet(level, bot, w, '4')).toBe(true);
+  expect(isGoalMet(level, bot, w, '5')).toBe(false);
+  expect(isGoalMet(level, bot, w, null)).toBe(false);
+});
