@@ -1,0 +1,15 @@
+#!/bin/bash
+# Usage: kid look | cursor LINE [COL] | chip N | type TEXT | key K | run | stop | hint | reset | next | close | pick N | drag DX DY | zoom DY | walk KEY MS | wait MS | peek MS | teacher | quit
+P=${KID_PORT:-4299}; c=$1; shift
+case $c in
+  type) curl -s "http://127.0.0.1:$P/type" --get --data-urlencode "text=$1";;
+  key) curl -s "http://127.0.0.1:$P/key" --get --data-urlencode "k=$1";;
+  cursor) curl -s "http://127.0.0.1:$P/cursor?l=$1&c=${2:-999}";;
+  chip|pick) curl -s "http://127.0.0.1:$P/$c?n=$1";;
+  drag) curl -s "http://127.0.0.1:$P/drag?dx=${1:-100}&dy=${2:-0}";;
+  zoom) curl -s "http://127.0.0.1:$P/zoom?dy=${1:--300}";;
+  walk) curl -s "http://127.0.0.1:$P/walk?k=${1:-w}&ms=${2:-600}";;
+  wait|peek) curl -s "http://127.0.0.1:$P/$c?ms=${1:-3000}";;
+  *) curl -s "http://127.0.0.1:$P/$c";;
+esac
+echo
