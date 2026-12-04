@@ -7,6 +7,10 @@ import { ATLAS_COLS, buildMesh } from './mesher';
 import { createAvatar, createFlag, createRobot } from './models';
 
 const SKY_TOP = '#5fa8ff', SKY_BOTTOM = '#cfe9ff';
+const BASE_DIST = 7, MIN_DIST = 6; // orbit.dist at 1× zoom; the closest a framing camera comes
+
+/** Pixels of the 3D view that overlays cover at each side; the camera frames the level in the rest. */
+export type Insets = { top: number; bottom: number; left: number; right: number };
 
 function skyTexture() {
   const c = document.createElement('canvas');
@@ -56,10 +60,31 @@ export function createScene(canvas: HTMLCanvasElement) {
   const ghostGeo = new THREE.BoxGeometry(1.02, 1.02, 1.02);
   const ghostMats = new Map<string, THREE.MeshBasicMaterial>();
 
-  /** Camera orbit around the followed object; avatar controls change yaw/pitch/dist. */
-  const orbit = { yaw: Math.PI * 0.85, pitch: 0.55, dist: 7 };
+  /** Camera orbit around the followed object; avatar controls change yaw/pitch/dist (dist is a zoom while the camera frames the robot). */
+  const orbit = { yaw: Math.PI * 0.85, pitch: 0.8, dist: BASE_DIST }; // steep enough to see over blocks and count cells
   let target: THREE.Object3D = avatar;
-  const look = new THREE.Vector3();
+  const look = new THREE.Vector3(), want = new THREE.Vector3();
+  let dist = orbit.dist, jump = true, faded = false;
+  /** Kept in view with the robot while the camera frames it: the flag and every ghost box corner. */
+  const goalPts: THREE.Vector3[] = [];
+  const box = new THREE.Box3(), v = new THREE.Vector3(), head = new THREE.Vector3(), back = new THREE.Vector3(), right = new THREE.Vector3(), up = new THREE.Vector3();
+  const seg = new THREE.Line3(), near = new THREE.Vector3(), robotPts = Array.from({ length: 8 }, () => new THREE.Vector3());
+
+  /** Writes the centre of pts to c and returns how far back from it every point fits in the free part of the view, at this yaw and pitch. */
+  function fit(pts: THREE.Vector3[], ins: Insets, c: THREE.Vector3) {
+    box.setFromPoints(pts).getCenter(c);
+    const cp = Math.cos(orbit.pitch), t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), H = Math.max(1, canvas.clientHeight);
+    back.set(Math.sin(orbit.yaw) * cp, Math.sin(orbit.pitch), Math.cos(orbit.yaw) * cp); // from the look point toward the camera
+    right.set(Math.cos(orbit.yaw), 0, -Math.sin(orbit.yaw));
+    up.crossVectors(back, right);
+    const tx = (t * Math.max(1, canvas.clientWidth - ins.left - ins.right)) / H, ty = (t * Math.max(1, H - ins.top - ins.bottom)) / H;
+    let d = 0;
+    for (const p of pts) {
+      const s = v.subVectors(p, c).dot(back); // nearer the camera than the centre by s
+      d = Math.max(d, s + Math.abs(v.dot(right)) / tx, s + Math.abs(v.dot(up)) / ty);
+    }
+    return d;
+  }
 
   const resize = () => {
     const { clientWidth: w, clientHeight: h } = canvas.parentElement!;
@@ -94,6 +119,9 @@ export function createScene(canvas: HTMLCanvasElement) {
     setGoal(goal: Goal) {
       flag.visible = !!goal.reach;
       if (goal.reach) flag.position.set(goal.reach.x + 0.5, goal.reach.y, goal.reach.z + 0.5);
+      goalPts.length = 0;
+      if (goal.reach) goalPts.push(flag.position.clone(), flag.position.clone().setY(goal.reach.y + 1.4));
+      for (const { at } of goal.blocks ?? []) for (let i = 0; i < 8; i++) goalPts.push(new THREE.Vector3(at.x + (i & 1), at.y + ((i >> 1) & 1), at.z + (i >> 2)));
       ghosts.clear();
       for (const { at, block } of goal.blocks ?? []) {
         const color = BLOCKS[block].color;
@@ -104,20 +132,45 @@ export function createScene(canvas: HTMLCanvasElement) {
         ghosts.add(m);
       }
     },
+    /** The robot: the camera frames it with the flag and the ghost boxes. Anything else (the avatar): the camera follows it. */
     follow(t: THREE.Object3D) {
       target = t;
     },
-    /** Jump the camera to its target (no sweep from the old spot). */
+    /** Jump the camera to its spot on the next frame (no sweep from the old one). */
     snap() {
-      look.copy(target.position).y += 0.8;
+      jump = true;
     },
-    render(dt: number) {
-      const want = target.position.clone().add(new THREE.Vector3(0, 0.8, 0));
-      look.lerp(want, Math.min(1, dt * 6));
+    render(dt: number, ins: Insets = { top: 0, bottom: 0, left: 0, right: 0 }) {
+      let d = orbit.dist;
+      if (target === robot) {
+        // The robot's whole cell, feet to head, and the goal.
+        for (let i = 0; i < 8; i++) robotPts[i].set(robot.position.x + (i & 1) - 0.5, robot.position.y + ((i >> 1) & 1) * 1.2, robot.position.z + (i >> 2) - 0.5);
+        d = (Math.max(MIN_DIST, fit([...robotPts, ...goalPts], ins, want)) * orbit.dist) / BASE_DIST;
+      } else want.copy(target.position).y += 0.8;
+      const k = jump ? 1 : Math.min(1, dt * 6);
+      jump = false;
+      look.lerp(want, k);
+      dist += (d - dist) * k;
       const c = Math.cos(orbit.pitch);
-      camera.position.set(look.x + Math.sin(orbit.yaw) * c * orbit.dist, look.y + Math.sin(orbit.pitch) * orbit.dist, look.z + Math.cos(orbit.yaw) * c * orbit.dist);
+      camera.position.set(look.x + Math.sin(orbit.yaw) * c * dist, look.y + Math.sin(orbit.pitch) * dist, look.z + Math.cos(orbit.yaw) * c * dist);
       camera.position.y = Math.max(camera.position.y, 1.3); // never inside the floor or the (opaque) water
       camera.lookAt(look);
+      // The picture's centre is the centre of the part the overlays leave free.
+      const W = canvas.clientWidth, H = canvas.clientHeight;
+      if (W && H) camera.setViewOffset(W, H, (ins.right - ins.left) / 2, (ins.bottom - ins.top) / 2, W, H);
+      // The avatar fades while it stands between the camera and the robot.
+      head.copy(robot.position).y += 0.5;
+      v.copy(avatar.position).y += 0.7;
+      const hides = seg.set(camera.position, head).closestPointToPoint(v, true, near).distanceTo(v) < 0.9 && camera.position.distanceTo(v) < camera.position.distanceTo(head);
+      if (hides !== faded) {
+        faded = hides;
+        avatar.traverse((o) => {
+          if (!(o instanceof THREE.Mesh)) return;
+          o.material.transparent = hides;
+          o.material.opacity = hides ? 0.25 : 1;
+          o.material.needsUpdate = true;
+        });
+      }
       sun.position.copy(camera.position).addScaledVector(sunDir, 120);
       renderer.render(scene, camera);
     },

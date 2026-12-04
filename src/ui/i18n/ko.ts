@@ -62,6 +62,8 @@ export const ko = {
     callParens: (name: string) => `함수를 부를 때는 ${name}()처럼 괄호를 붙여요.`,
     close: '닫기',
     demo: '👀 시범이에요 — 별에는 안 들어가요. 끝나면 네 차례!',
+    controls: 'WASD로 걷고, 드래그로 돌리고, 휠로 확대해요.',
+    controlsTouch: '드래그로 돌리고, 두 손가락으로 확대해요.',
   },
   err: {
     SyntaxError: '문법이 맞지 않아요. 괄호 (), 따옴표 "", 쉼표 (,), 콜론 (:), 들여쓰기를 확인해 봐요.',

@@ -23,17 +23,20 @@ const jitter = (c: [number, number, number], r: () => number, amt = 18): [number
 const flat = (c: [number, number, number]): Px => (x, y, r) =>
   x === 0 || y === 0 || x === 15 || y === 15 ? [c[0] * 0.72, c[1] * 0.72, c[2] * 0.72] : jitter(c, r, 12);
 
+/** A faint darker line on two edges, so neighbouring path cells show a 1-texel border between them and can be counted. */
+const edged = (p: Px): Px => (x, y, r) => (x === 0 || y === 0 ? (p(x, y, r).map((c) => c * 0.8) as [number, number, number]) : p(x, y, r));
+
 // y = 0 is the top row of the tile.
 const PAINT: Record<number, Px> = {
-  [T.grassTop]: (_x, _y, r) => jitter([88, 168, 72], r, 30),
+  [T.grassTop]: edged((_x, _y, r) => jitter([88, 168, 72], r, 30)),
   [T.grassSide]: (x, y, r) => (y < 3 + ((x * 7) % 3 === 0 ? 1 : 0) ? jitter([88, 168, 72], r, 30) : jitter([134, 96, 67], r, 26)),
   [T.dirt]: (_x, _y, r) => jitter([134, 96, 67], r, 26),
-  [T.stone]: (x, y, r) => jitter((x * 3 + y * 5) % 11 === 0 ? [104, 106, 112] : [140, 142, 148], r, 20),
+  [T.stone]: edged((x, y, r) => jitter((x * 3 + y * 5) % 11 === 0 ? [104, 106, 112] : [140, 142, 148], r, 20)),
   [T.woodSide]: (x, _y, r) => jitter(x % 4 === 0 ? [92, 62, 38] : [122, 86, 52], r, 14),
   [T.woodTop]: (x, y, r) => jitter(Math.round(Math.hypot(x - 7.5, y - 7.5)) % 3 === 0 ? [120, 84, 50] : [176, 136, 86], r, 10),
-  [T.plank]: (x, y, r) => jitter(y % 4 === 3 || (y % 8 < 4 ? x === 3 : x === 11) ? [128, 92, 56] : [190, 148, 96], r, 12),
+  [T.plank]: edged((x, y, r) => jitter(y % 4 === 3 || (y % 8 < 4 ? x === 3 : x === 11) ? [128, 92, 56] : [190, 148, 96], r, 12)),
   [T.glass]: (x, y) => (x === 0 || y === 0 || x === 15 || y === 15 || (x === y + 3 && x < 8) ? [220, 240, 250] : [170, 215, 235]),
-  [T.sand]: (_x, _y, r) => jitter([222, 206, 150], r, 16),
+  [T.sand]: edged((_x, _y, r) => jitter([222, 206, 150], r, 16)),
   [T.water]: (x, y, r) => jitter((x + y * 2) % 7 === 0 ? [90, 150, 230] : [52, 110, 200], r, 10),
   [T.ore]: (x, y, r) => ((x * 5 + y * 3) % 13 < 2 ? jitter([60, 200, 210], r, 30) : jitter([140, 142, 148], r, 20)),
   [T.brick]: (x, y, r) => (y % 4 === 3 || (y % 8 < 4 ? x % 8 === 0 : x % 8 === 4) ? [200, 196, 186] : jitter([170, 74, 56], r, 18)),

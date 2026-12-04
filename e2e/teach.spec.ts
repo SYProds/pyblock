@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { LEVELS } from '../src/levels';
 import { Block } from '../src/shared/blocks';
 import { S, TABLES } from '../src/ui/strings';
-import { setCode } from './helpers';
+import { runCode, setCode } from './helpers';
 
 const lines = (page: Page) => page.locator('.cm-line').allInnerTexts();
 
@@ -70,4 +70,77 @@ test('the level 8 demo walks the robot with a while loop', async ({ page }) => {
     return ghost && (window as any).__pyblock.shown.pos.z < z - 2;
   }, LEVELS[7].bot.pos.z, { timeout: 15_000 });
   await expect(page.locator('#note')).toBeVisible();
+});
+
+/** The robot, the flag and every ghost box corner that is off the 3D view or under the controls, the bag, the title or the result panel. */
+const hidden = (page: Page) => page.evaluate(() => {
+  const p = (window as any).__pyblock, v = p.view, V = v.robot.position.constructor, c = v.canvas.getBoundingClientRect(), r = v.robot.position;
+  const pts = [r.clone(), r.clone().setY(r.y + 1)];
+  if (v.flag.visible) pts.push(v.flag.position.clone(), v.flag.position.clone().setY(v.flag.position.y + 1.4));
+  for (const b of p.runLevel.goal.blocks ?? []) for (let i = 0; i < 8; i++) pts.push(new V(b.at.x + (i & 1), b.at.y + ((i >> 1) & 1), b.at.z + (i >> 2)));
+  const covers = ['tools', 'inv', 'title', 'result'].map((id) => document.getElementById(id)!).filter((e) => !e.hidden).map((e) => e.getBoundingClientRect());
+  return pts.filter((q) => {
+    const s = v.worldToScreen(q), x = s && c.left + s.x, y = s && c.top + s.y;
+    return !s || x < c.left || x > c.right || y < c.top || y > c.bottom || covers.some((b) => x >= b.left && x <= b.right && y >= b.top && y <= b.bottom);
+  }).map((q) => `${q.x},${q.y},${q.z}`);
+});
+
+for (const vp of [{ width: 1280, height: 720 }, { width: 390, height: 664 }, { width: 681, height: 402 }])
+  test(`camera at ${vp.width}x${vp.height}: robot, flag and ghost boxes in view and clear of the overlays, at the start and after the reference run, every level`, async ({ page }) => {
+    test.setTimeout(240_000);
+    await page.addInitScript(() => localStorage.setItem('pyblock.speed', '2'));
+    await page.setViewportSize(vp);
+    for (const level of LEVELS) {
+      await page.goto(`/?level=${level.id}`);
+      if (level.demo) {
+        await robotIs(page, 'ghost');
+        await robotIs(page, 'solid');
+      }
+      await page.waitForTimeout(800); // the camera settles
+      expect(await hidden(page), `level ${level.id} start`).toEqual([]);
+      await runCode(page, level.reference);
+      await expect(page.locator('#result')).toBeVisible({ timeout: 30_000 });
+      await page.waitForTimeout(800);
+      expect(await hidden(page), `level ${level.id} end`).toEqual([]);
+    }
+  });
+
+test('a flat arrow on the ground points where the robot faces and turns with it', async ({ page }) => {
+  await page.goto('/?level=2');
+  const tip = () => page.evaluate(() => {
+    const r = (window as any).__pyblock.view.robot, arrow = r.children.find((c: any) => c.geometry?.type === 'ShapeGeometry');
+    const t = arrow.localToWorld(new r.position.constructor(0, 0.95, 0)).sub(r.position);
+    return { x: Math.round(t.x * 100) / 100, y: Math.round(t.y * 100) / 100, z: Math.round(t.z * 100) / 100 };
+  });
+  expect(await tip()).toEqual({ x: 0, y: 0.03, z: -0.95 }); // facing north (-z), lying on the ground
+  await runCode(page, 'bot.turn("right")');
+  await page.waitForFunction(() => (window as any).__pyblock.shown.facing === 1, null, { timeout: 10_000 });
+  await page.waitForTimeout(400);
+  expect(await tip()).toEqual({ x: 0.95, y: 0.03, z: 0 }); // now east (+x)
+});
+
+test('the avatar fades while it stands between the camera and the robot', async ({ page }) => {
+  await page.goto('/?level=1');
+  const opacity = () => page.evaluate(() => { let o = 1; (window as any).__pyblock.view.avatar.traverse((m: any) => m.material && (o = Math.min(o, m.material.opacity))); return o; });
+  await page.waitForTimeout(300);
+  expect(await opacity()).toBe(1);
+  await page.evaluate(() => {
+    // On the ground just in front of the robot, its middle (0.7 up) on the line from the camera to the robot.
+    const v = (window as any).__pyblock.view, r = v.robot.position.clone().setY(v.robot.position.y + 0.5), c = v.camera.position;
+    const p = r.clone().lerp(c, 0.2 / (c.y - r.y));
+    v.avatar.position.set(p.x, v.robot.position.y, p.z);
+  });
+  await page.waitForTimeout(200);
+  expect(await opacity()).toBeLessThan(1);
+});
+
+test('the first touch on the 3D view says how to look around, once', async ({ page }) => {
+  await page.goto('/?level=1');
+  await expect(page.locator('#note')).toBeHidden();
+  await page.locator('#world').click({ position: { x: 100, y: 300 } });
+  await expect(page.locator('#note')).toHaveText(S.ui.controls);
+  await expect(page.locator('#note')).toBeHidden({ timeout: 8_000 });
+  await page.locator('#world').click({ position: { x: 100, y: 300 } });
+  await page.waitForTimeout(200);
+  await expect(page.locator('#note')).toBeHidden();
 });

@@ -62,6 +62,8 @@ export const es: Strings = {
     callParens: (name: string) => `Para llamar a una función, ponle paréntesis, así: ${name}()`,
     close: 'Cerrar',
     demo: '👀 Es una demostración: no cuenta para las estrellas. ¡Cuando acabe, te toca!',
+    controls: 'WASD para caminar, arrastra para girar la vista y usa la rueda para acercar.',
+    controlsTouch: 'Arrastra para girar la vista y pellizca con dos dedos para acercar.',
   },
   err: {
     SyntaxError: 'Python no entiende esta línea. Revisa los paréntesis (), las comillas "", las comas (,), los dos puntos (:) y la sangría.',

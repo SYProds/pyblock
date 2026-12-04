@@ -28,6 +28,12 @@ export function createRobot(): THREE.Group {
   part(0.08, 0.08, 0.08, 0xff6b5a, 0, 0.38, 0, head, 0x7a1d10);
   const armL = part(0.1, 0.3, 0.12, 0x2fb5a8, -0.36, 0.34, 0, body); // arms
   const armR = part(0.1, 0.3, 0.12, 0x2fb5a8, 0.36, 0.34, 0, body);
+  // A flat arrow on the ground ahead, so forward, left and right read from any side.
+  const tip = [[0, 0.95], [0.34, 0.48], [0, 0.6], [-0.34, 0.48]].map(([x, y]) => new THREE.Vector2(x, y));
+  const arrow = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(tip)), new THREE.MeshBasicMaterial({ color: 0xff3db4, side: THREE.DoubleSide }));
+  arrow.rotation.x = -Math.PI / 2; // the shape's +y becomes the robot's forward (-z)
+  arrow.position.y = 0.03;
+  g.add(arrow);
   g.userData.body = body;
   g.userData.head = head;
   g.userData.arms = [armL, armR];

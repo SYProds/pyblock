@@ -63,6 +63,8 @@ export const zh: Strings = {
     callParens: (name: string) => `调用函数时要加括号，比如 ${name}()`,
     close: '关闭',
     demo: '👀 这是示范 — 不算星星。结束后轮到你！',
+    controls: 'WASD 走路，拖动旋转视角，滚轮缩放。',
+    controlsTouch: '拖动旋转视角，两根手指缩放。',
   },
   err: {
     SyntaxError: '这行写法不对。检查括号 ()、引号 ""、逗号 (,)、冒号 (:) 和缩进。',

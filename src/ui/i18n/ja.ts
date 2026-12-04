@@ -62,6 +62,8 @@ export const ja: Strings = {
     callParens: (name: string) => `関数を呼ぶときは ${name}() のようにかっこをつけよう。`,
     close: '閉じる',
     demo: '👀 お手本だよ — 星には入らないよ。終わったらきみの番！',
+    controls: 'WASDで歩いて、ドラッグで回して、ホイールで拡大できるよ。',
+    controlsTouch: 'ドラッグで回して、2本指で拡大できるよ。',
   },
   err: {
     SyntaxError: '書き方が間違っているよ。かっこ ()、引用符 ""、カンマ (,)、コロン (:)、字下げを確かめよう。',

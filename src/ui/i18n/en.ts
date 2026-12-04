@@ -62,6 +62,8 @@ export const en: Strings = {
     callParens: (name: string) => `To call a function, add brackets, like ${name}()`,
     close: 'Close',
     demo: "👀 It's a demo — it doesn't count for stars. Your turn when it ends!",
+    controls: 'WASD to walk, drag to turn the view, wheel to zoom.',
+    controlsTouch: 'Drag to turn the view, pinch with two fingers to zoom.',
   },
   err: {
     SyntaxError: 'Python can\'t read this line. Check the brackets (), quotes "", commas (,), colons (:) and indentation.',

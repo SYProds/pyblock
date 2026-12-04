@@ -5,7 +5,7 @@ import { Replayer } from './play/replayer';
 import { createSound } from './play/sound';
 import { PyClient } from './python/client';
 import { createAvatarControls } from './render/avatar';
-import { createScene } from './render/scene';
+import { createScene, type Insets } from './render/scene';
 import { Block, blockByName } from './shared/blocks';
 import { applyVariant, buildWorld, countLines, starsFor } from './shared/rules';
 import type { BotState, Facing, Level, RunEvent, RunResult } from './shared/types';
@@ -66,7 +66,7 @@ const touch = matchMedia('(hover: none) and (pointer: coarse)').matches;
 view.avatar.visible = !touch;
 const controls = createAvatarControls({ avatar: view.avatar, orbit: view.orbit, canvas, getWorld: () => world, getSpawn: () => level.player });
 const yawOf = (f: Facing) => (-f * Math.PI) / 2;
-const startDist = view.orbit.dist;
+const startDist = view.orbit.dist, startPitch = view.orbit.pitch;
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
 const { head: robotHead, body, arms } = view.robot.userData as { head: THREE.Object3D; body: THREE.Object3D; arms: THREE.Object3D[] };
@@ -98,8 +98,29 @@ function setGhost(on: boolean) {
   showNote();
 }
 
-/** The line over the 3D view: the demo banner while a demo plays. */
-const showNote = () => hud.setNote(ghost ? S.ui.demo : null);
+let helpUntil = 0; // the controls line shows until then, once per page
+/** The line over the 3D view: how to look around (the first time the kid touches the view), or the demo banner while a demo plays. */
+const showNote = () => hud.setNote(performance.now() < helpUntil ? (touch ? S.ui.controlsTouch : S.ui.controls) : ghost ? S.ui.demo : null);
+function help() {
+  if (helpUntil) return;
+  helpUntil = performance.now() + 5000;
+  showNote();
+  setTimeout(showNote, 5050);
+}
+canvas.addEventListener('pointerdown', help);
+
+const overlays = ['tools', 'inv', 'title', 'result', 'note'].map((id) => document.getElementById(id)!);
+/** How far the overlays reach into the 3D view from its top and from its bottom (each as a full-width band), plus a margin. */
+function insets(): Insets {
+  const s = canvas.getBoundingClientRect(), ins = { top: 8, bottom: 8, left: 8, right: 8 };
+  for (const o of overlays) {
+    if (o.hidden) continue;
+    const r = o.getBoundingClientRect();
+    if (r.top + r.bottom < s.top + s.bottom) ins.top = Math.max(ins.top, r.bottom - s.top + 8);
+    else ins.bottom = Math.max(ins.bottom, s.bottom - r.top + 8);
+  }
+  return ins;
+}
 
 /** Builds the world, goal and robot of one concrete level from scratch; the robot is solid again (ends any demo). */
 function setStage(l: Level) {
@@ -208,8 +229,9 @@ function load(i: number) {
   setStage(applyVariant(level, 0)); // variant 0 until a run picks one
   controls.place(level.player);
   view.orbit.yaw = yawOf(level.bot.facing) + (level.cameraYaw ?? 0.35); // start behind the robot so "forward" points into the screen
-  view.orbit.dist = level.cameraDist ?? startDist;
-  view.follow(touch ? view.robot : view.avatar);
+  view.orbit.pitch = startPitch;
+  view.orbit.dist = startDist; // no zoom: the camera frames the robot, the flag and the ghost boxes
+  view.follow(view.robot);
   view.snap();
   bubble.hidden = true;
   hintStep = 0;
@@ -362,18 +384,22 @@ function frame(now: number) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   if (!touch) controls.update(dt);
-  if (controls.moving) view.follow(view.avatar);
+  if (controls.moving) {
+    view.follow(view.avatar);
+    help();
+  }
   replayer.update(dt * 1000);
+  const ins = insets();
   if (!bubble.hidden) {
     const p = view.worldToScreen(head.copy(view.robot.position).setY(view.robot.position.y + 1.35));
     if (now > bubbleUntil || !p) bubble.hidden = true;
     else {
-      // Keep the whole bubble inside the 3D view even when the robot is near its edge.
+      // Keep the whole bubble inside the 3D view and below the controls and the bag, even when the robot is near an edge.
       const half = bubble.offsetWidth / 2 + 4, h = bubble.offsetHeight + 4;
-      bubble.style.transform = `translate(${Math.min(Math.max(p.x, half), canvas.clientWidth - half)}px, ${Math.min(Math.max(p.y, h), canvas.clientHeight - 4)}px) translate(-50%, -100%)`;
+      bubble.style.transform = `translate(${Math.min(Math.max(p.x, half), canvas.clientWidth - half)}px, ${Math.min(Math.max(p.y, ins.top + h), canvas.clientHeight - 4)}px) translate(-50%, -100%)`;
     }
   }
-  view.render(dt);
+  view.render(dt, ins);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
