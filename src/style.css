@@ -1,5 +1,7 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; font-family: system-ui, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; background: #1d2330; color: #eef2f7; }
+/* Korean breaks between words, not inside them; long code-like tokens may still break. ja/zh have no spaces and keep the default. */
+html[lang="ko"] { word-break: keep-all; overflow-wrap: anywhere; }
 #app { display: grid; grid-template-columns: 1fr minmax(320px, 34%); height: 100vh; height: 100dvh; }
 #stage { position: relative; overflow: hidden; }
 /* touch-action: none gives drags and pinches to the 3D view instead of the browser */
@@ -27,7 +29,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; font-family: system-ui, 
 #no-webgl { margin: 0; padding: 40px 24px; font-size: 18px; line-height: 1.5; }
 /* Phones in portrait: 3D view on top, panel below, everything inside one screen (the editor scrolls inside). */
 @media (max-width: 760px) and (orientation: portrait) {
-  #app { grid-template-columns: 1fr; grid-template-rows: minmax(150px, 40%) minmax(0, 1fr); }
+  /* minmax(0, …): a long code line scrolls inside the editor instead of widening the page */
+  #app { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(150px, 40%) minmax(0, 1fr); }
   #console { height: 64px; }
 }
 /* Short screens (phones in landscape): smaller panel parts so the editor keeps room. */

@@ -97,3 +97,9 @@ test('levels 4 to 12 can be played through with their reference solutions', asyn
   await expect(page.locator('#next')).toBeHidden();
   expect(w.errors).toEqual([]);
 });
+
+test('water ahead on a level with blocks to place says to fill it, not to stop', async ({ page }) => {
+  await page.goto('/?level=5');
+  await runCode(page, 'bot.move("forward", 3)');
+  await expect(page.locator('#console')).toContainText(S.ui.waterPlace('plank'), { timeout: 10_000 });
+});

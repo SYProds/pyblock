@@ -161,6 +161,9 @@ const DIG_FAIL = { empty: 'digEmpty', hard: 'digHard', edge: 'outside' } as cons
 
 /** Kid-friendly text for a failed move, place or dig. */
 function failText(e: RunEvent): string | null {
+  // Where the kid carries blocks to place, water and holes are there to be filled, not avoided.
+  const fill = runLevel.api.includes('place') && Object.keys(runLevel.inventory ?? {})[0];
+  if (e.kind === 'move' && !e.ok && fill && (e.reason === 'water' || e.reason === 'hole')) return S.ui[`${e.reason}Place`](fill);
   if (e.kind === 'move' && !e.ok) return e.reason ? S.ui[e.reason] : null;
   if (e.kind === 'place' && !e.ok) return e.reason ? S.ui[PLACE_FAIL[e.reason]] : null;
   if (e.kind === 'dig' && !e.ok) return e.reason ? S.ui[DIG_FAIL[e.reason]] : null;

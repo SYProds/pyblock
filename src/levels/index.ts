@@ -190,7 +190,7 @@ export const LEVELS: Level[] = [
     fills: [box(0, 0, 0, 6, 0, 11, Block.Stone)], // a grey floor, so the green ghost block shows
     bot: { pos: { x: 2, y: 1, z: 5 }, facing: 0 },
     player: { x: 5, y: 1, z: 10 },
-    cameraYaw: 1.2, // the wall is built along the robot's track: show it from the side
+    cameraYaw: 0.8, // the wall is built along the robot's track: from the side, but not so far that its end leaves the view
     goal: { blocks: [Block.Red, Block.Orange, Block.Yellow, Block.Green, Block.Blue].map((block, i) => ({ at: { x: 2, y: 1, z: 4 + i }, block })) },
     api: [...ALL],
     inventory: COLORS,
@@ -219,7 +219,7 @@ export const LEVELS: Level[] = [
     fills: [box(0, 0, 0, 6, 0, 11, Block.Grass)],
     bot: { pos: { x: 2, y: 1, z: 4 }, facing: 0 },
     player: { x: 5, y: 1, z: 10 },
-    cameraYaw: 1.2,
+    cameraYaw: 0.8,
     goal: { blocks: [Block.Red, Block.Red, Block.Red, Block.Blue, Block.Blue, Block.Yellow].map((block, i) => ({ at: { x: 2, y: 1, z: 3 + i }, block })) },
     api: [...ALL],
     inventory: COLORS,

@@ -49,13 +49,16 @@ async function touchDrag(page: Page, from: { x: number; y: number }, dx: number,
     test(`everything fits without page scrolling at ${vp.width}x${vp.height}, even with long code`, async ({ page }) => {
       await page.setViewportSize(vp);
       await page.goto('/?level=3');
-      await setCode(page, Array.from({ length: 40 }, (_, i) => `x${i} = ${i}`).join('\n'));
+      // A long line too: it must scroll inside the editor, not widen the panel past the screen.
+      await setCode(page, ['colors = ["red", "orange", "yellow", "green", "blue", "purple"]', ...Array.from({ length: 40 }, (_, i) => `x${i} = ${i}`)].join('\n'));
       const m = await page.evaluate(() => {
         const r = document.getElementById('run')!.getBoundingClientRect(), w = document.getElementById('world')!.getBoundingClientRect();
+        const stopRight = document.getElementById('stop')!.getBoundingClientRect().right;
         const sc = document.querySelector('.cm-scroller')!;
-        return { runBottom: r.bottom, worldH: w.height, docH: document.documentElement.scrollHeight, scrolls: sc.scrollHeight > sc.clientHeight };
+        return { stopRight, runBottom: r.bottom, worldH: w.height, docH: document.documentElement.scrollHeight, scrolls: sc.scrollHeight > sc.clientHeight };
       });
       expect(m.runBottom).toBeLessThanOrEqual(vp.height);
+      expect(m.stopRight).toBeLessThanOrEqual(vp.width);
       expect(m.docH).toBeLessThanOrEqual(vp.height + 1);
       expect(m.worldH).toBeGreaterThanOrEqual(150);
       expect(m.scrolls).toBe(true);
