@@ -49,6 +49,9 @@ test('while: on an empty line the kid placed the cursor on, with a space after (
   expect(tap('while bot.look() == "brick":|\n    bot.move()\n', 'while')).toBe('while |\n    bot.move()\n');
   expect(tap('for i in range(2):\n    wh|ile x:\n', 'while')).toBe('for i in range(2):\n    while |\n');
   expect(tap('x = 1\n|', 'while')).toBe('x = 1\nwhile |');
+  // On a blank indented line it keeps the line's indent, wherever the cursor is.
+  expect(tap('for i in range(3):\n    |\n', 'while')).toBe('for i in range(3):\n    while |\n');
+  expect(tap('for i in range(3):\n   | \n', 'while')).toBe('for i in range(3):\n    while |\n');
   expect(tap('x = 1|', 'while', false)).toBeNull();
   // Anywhere else on a line with code: nothing goes in (D7), and the NPC box says to tap an empty line.
   expect(tap('while bot.look() == "brick":\n    bot.move()|\n', 'while')).toBeNull();

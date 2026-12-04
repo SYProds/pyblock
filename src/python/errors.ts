@@ -28,6 +28,7 @@ export function suggest(word: string, options: string[]): string | null {
 
 const unquote = (s: string) => s.replace(/^'(.*)'$/, '$1');
 const indent = (s: string) => s.length - s.trimStart().length;
+// shortcut: triple-quoted strings across lines are not masked; mask them if kids' code ever uses them.
 /** Each line without its strings and comments. */
 const bareLines = (code: string) => code.split('\n').map((l) => l.replace(/'[^']*'|"[^"]*"/g, '""').split('#')[0]);
 

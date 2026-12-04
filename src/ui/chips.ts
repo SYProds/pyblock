@@ -72,7 +72,7 @@ export function chipEdit(doc: string, at: number, placed: boolean, chip: string)
   }
 
   // while starts a header: on an empty line, or in place of a while header (like for or def); not inside another line.
-  if (chip === 'while') return blank ? put(at, at, 'while ') : /^\s*while\b/.test(line) ? put(start + indentOf(line).length, end, 'while ') : null;
+  if (chip === 'while') return blank ? put(start, end, line + 'while ') : /^\s*while\b/.test(line) ? put(start + indentOf(line).length, end, 'while ') : null;
   if (blank) return null;
   const before = line.slice(0, col), prev = before.trimEnd().at(-1) ?? '', next = line.slice(col).trimStart()[0] ?? '';
   const space = /\s$/.test(before) || !before ? '' : ' ';
