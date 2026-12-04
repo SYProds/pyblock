@@ -1,23 +1,93 @@
+import * as THREE from 'three';
 import { LEVELS } from './levels';
+import { Replayer } from './play/replayer';
 import { PyClient } from './python/client';
-import type { Level, RunResult } from './shared/types';
+import { createAvatarControls } from './render/avatar';
+import { createScene } from './render/scene';
+import { buildWorld } from './shared/rules';
+import type { BotState, Facing, Level, RunEvent, RunResult } from './shared/types';
+import type { World } from './shared/world';
 import { createEditor } from './ui/editor';
 import { createHud } from './ui/hud';
 import { S } from './ui/strings';
 
+const canvas = document.getElementById('world') as HTMLCanvasElement;
+const bubble = document.getElementById('bubble')!;
 const hud = createHud();
 const client = new PyClient();
 const editor = createEditor(document.getElementById('editor')!, '');
+const view = createScene(canvas);
 let index = Math.max(0, LEVELS.findIndex((l) => l.id === Number(new URLSearchParams(location.search).get('level'))));
-let level: Level;
+let level: Level, world: World, shown: BotState;
+let runId = 0; // bumped whenever a run is superseded (new run, stop, level change)
+let bubbleUntil = 0;
+
+const controls = createAvatarControls({ avatar: view.avatar, orbit: view.orbit, canvas, getWorld: () => world, getSpawn: () => level.player });
+const yawOf = (f: Facing) => (-f * Math.PI) / 2;
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+
+function placeRobot(b: BotState) {
+  shown = { pos: { ...b.pos }, facing: b.facing };
+  view.robot.position.set(b.pos.x + 0.5, b.pos.y, b.pos.z + 0.5);
+  view.robot.rotation.set(0, yawOf(b.facing), 0);
+}
+
+function say(text: string, ms = 2500) {
+  bubble.textContent = text;
+  bubble.hidden = false;
+  bubbleUntil = performance.now() + ms;
+}
+
+/** Draws one recorded event at progress t (0→1); t === 1 commits it to `shown`. */
+function apply(ev: RunEvent, t: number) {
+  const r = view.robot;
+  if (ev.kind === 'move') {
+    const { from, to } = ev;
+    if (ev.ok) {
+      const hop = Math.sin(Math.PI * t) * (to.y !== from.y ? 0.5 : 0.08);
+      r.position.set(lerp(from.x, to.x, t) + 0.5, lerp(from.y, to.y, t) + hop, lerp(from.z, to.z, t) + 0.5);
+    } else {
+      // "Bonk": a small hop and a wobble in place.
+      r.position.set(from.x + 0.5, from.y + Math.sin(Math.PI * t) * 0.15, from.z + 0.5);
+      r.rotation.z = Math.sin(t * Math.PI * 4) * 0.2 * (1 - t);
+    }
+    if (t === 1) {
+      shown.pos = { ...to };
+      r.rotation.z = 0;
+    }
+  } else if (ev.kind === 'turn') {
+    const a = yawOf(shown.facing), d = yawOf(ev.facing) - a;
+    r.rotation.y = a + Math.atan2(Math.sin(d), Math.cos(d)) * t;
+    if (t === 1) shown.facing = ev.facing;
+  }
+}
+
+const replayer = new Replayer({
+  apply,
+  onLine: (n) => editor.highlightLine(n),
+  onSay: (t) => say(t),
+  onPrint: (t) => hud.log(t),
+});
 
 function load(i: number) {
+  runId++;
+  replayer.cancel();
+  client.stop();
   index = i;
   level = LEVELS[i];
+  world = buildWorld(level);
+  view.setWorld(world);
+  placeRobot(level.bot);
+  view.flag.position.set(level.goal.at.x + 0.5, level.goal.at.y, level.goal.at.z + 0.5);
+  controls.place(level.player);
+  view.orbit.yaw = yawOf(level.bot.facing) + 0.35; // start behind the robot so "forward" points into the screen
+  view.follow(view.avatar);
+  bubble.hidden = true;
   hud.setTitle(S.ui.level(level.id, level.title));
   hud.setNpc(level.npcLine);
   hud.hideResult();
   hud.clearLog();
+  hud.setRunning(false);
   editor.setCode(level.startCode);
 }
 
@@ -27,25 +97,63 @@ function failMessage(r: RunResult): string {
 }
 
 async function run() {
+  const id = ++runId;
+  replayer.cancel();
+  placeRobot(level.bot);
+  bubble.hidden = true;
   hud.clearLog();
   hud.hideResult();
   editor.markError(null);
   hud.setRunning(true);
   const r = await client.run(level, editor.getCode());
+  if (id !== runId) return;
   hud.setRunning(false);
-  for (const e of r.events) if (e.kind === 'print' || e.kind === 'say') hud.log(e.text);
+  view.follow(view.robot);
+  // 2,000 events of an endless loop would take minutes to watch; show the error right away.
+  const how = await replayer.play(r.error?.type === 'TooManyActions' ? [] : r.events);
+  if (how === 'cancelled' || id !== runId) return;
   if (r.error) {
     hud.log(r.error.ko, 'err');
     if (r.error.raw) hud.log(r.error.raw, 'raw');
     editor.markError(r.error.line);
   } else if (r.success) {
     const last = index === LEVELS.length - 1;
+    say('🎉');
     hud.showResult({ success: true, message: last ? `${S.ui.success} ${S.ui.allDone}` : S.ui.success }, last ? undefined : () => load(index + 1));
   } else if (r.events.length || editor.getCode().trim()) {
-    hud.log(failMessage(r));
+    const msg = failMessage(r);
+    say(msg);
+    hud.log(msg);
   }
 }
 
 hud.onRun(run);
-hud.onStop(() => client.stop());
+hud.onStop(() => {
+  runId++;
+  client.stop();
+  replayer.cancel();
+  hud.setRunning(false);
+  hud.log(S.ui.stopped);
+});
 load(index);
+
+let last = performance.now();
+const head = new THREE.Vector3();
+function frame(now: number) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  controls.update(dt);
+  if (controls.moving) view.follow(view.avatar);
+  replayer.update(dt * 1000);
+  if (!bubble.hidden) {
+    const p = view.worldToScreen(head.copy(view.robot.position).setY(view.robot.position.y + 1.35));
+    if (now > bubbleUntil || !p) bubble.hidden = true;
+    else bubble.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -100%)`;
+  }
+  view.render(dt);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// Test hook (e2e): read-only handles to the live scene.
+Object.assign(window, { __pyblock: { view, get levelIndex() { return index; }, get shown() { return shown; } } });

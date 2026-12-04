@@ -1,0 +1,96 @@
+import * as THREE from 'three';
+import type { World } from '../shared/world';
+import { createAtlas } from './atlas';
+import { buildMesh } from './mesher';
+import { createAvatar, createFlag, createRobot } from './models';
+
+const SKY_TOP = '#5fa8ff', SKY_BOTTOM = '#cfe9ff';
+
+function skyTexture() {
+  const c = document.createElement('canvas');
+  c.width = 2;
+  c.height = 256;
+  const ctx = c.getContext('2d')!;
+  const g = ctx.createLinearGradient(0, 0, 0, 256);
+  g.addColorStop(0, SKY_TOP);
+  g.addColorStop(1, SKY_BOTTOM);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 2, 256);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+export function createScene(canvas: HTMLCanvasElement) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  const scene = new THREE.Scene();
+  scene.background = skyTexture();
+  scene.fog = new THREE.Fog(SKY_BOTTOM, 40, 90);
+  scene.add(new THREE.HemisphereLight(0xdfefff, 0x5a4a3a, 1.6));
+  const sunDir = new THREE.Vector3(0.5, 0.8, 0.3).normalize();
+  const light = new THREE.DirectionalLight(0xffffff, 1.6);
+  light.position.copy(sunDir);
+  scene.add(light);
+  const sun = new THREE.Mesh(new THREE.SphereGeometry(5, 16, 12), new THREE.MeshBasicMaterial({ color: 0xfff2a8, fog: false }));
+  scene.add(sun);
+
+  const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 200);
+  const atlas = createAtlas();
+  const material = new THREE.MeshLambertMaterial({ map: atlas.texture, vertexColors: true });
+  let worldMesh: THREE.Mesh | null = null;
+  const robot = createRobot(), avatar = createAvatar(), flag = createFlag();
+  scene.add(robot, avatar, flag);
+
+  /** Camera orbit around the followed object; avatar controls change yaw/pitch/dist. */
+  const orbit = { yaw: Math.PI * 0.85, pitch: 0.55, dist: 7 };
+  let target: THREE.Object3D = avatar;
+  const look = new THREE.Vector3();
+
+  const resize = () => {
+    const { clientWidth: w, clientHeight: h } = canvas.parentElement!;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / Math.max(h, 1);
+    camera.updateProjectionMatrix();
+  };
+  new ResizeObserver(resize).observe(canvas.parentElement!);
+  resize();
+
+  return {
+    scene, camera, robot, avatar, flag, orbit,
+    setWorld(w: World) {
+      if (worldMesh) {
+        worldMesh.geometry.dispose();
+        scene.remove(worldMesh);
+      }
+      const m = buildMesh(w, atlas.tile);
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(m.positions, 3));
+      geo.setAttribute('normal', new THREE.BufferAttribute(m.normals, 3));
+      geo.setAttribute('uv', new THREE.BufferAttribute(m.uvs, 2));
+      geo.setAttribute('color', new THREE.BufferAttribute(m.colors, 3));
+      geo.setIndex(new THREE.BufferAttribute(m.indices, 1));
+      worldMesh = new THREE.Mesh(geo, material);
+      scene.add(worldMesh);
+    },
+    follow(t: THREE.Object3D) {
+      target = t;
+    },
+    render(dt: number) {
+      const want = target.position.clone().add(new THREE.Vector3(0, 0.8, 0));
+      look.lerp(want, Math.min(1, dt * 6));
+      if (look.lengthSq() === 0) look.copy(want);
+      const c = Math.cos(orbit.pitch);
+      camera.position.set(look.x + Math.sin(orbit.yaw) * c * orbit.dist, look.y + Math.sin(orbit.pitch) * orbit.dist, look.z + Math.cos(orbit.yaw) * c * orbit.dist);
+      camera.lookAt(look);
+      sun.position.copy(camera.position).addScaledVector(sunDir, 120);
+      renderer.render(scene, camera);
+    },
+    /** Pixel position inside the canvas, or null when behind the camera. */
+    worldToScreen(v: THREE.Vector3): { x: number; y: number } | null {
+      const p = v.clone().project(camera);
+      if (p.z > 1) return null;
+      return { x: ((p.x + 1) / 2) * canvas.clientWidth, y: ((1 - p.y) / 2) * canvas.clientHeight };
+    },
+  };
+}

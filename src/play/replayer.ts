@@ -1,0 +1,71 @@
+import type { RunEvent } from '../shared/types';
+
+type Opts = {
+  /** t goes 0→1 over the event; t === 1 is always delivered last. */
+  apply(ev: RunEvent, t: number): void;
+  onLine(n: number | null): void;
+  onSay(text: string): void;
+  onPrint(text: string): void;
+  stepMs?: number;
+};
+
+/** Turns recorded events into timed animation. Time only advances through update(), so it is testable. */
+export class Replayer {
+  private events: RunEvent[] = [];
+  private i = 0;
+  private elapsed = 0;
+  private started = false;
+  private resolve: ((r: 'done' | 'cancelled') => void) | null = null;
+
+  constructor(private o: Opts) {}
+
+  private duration(ev: RunEvent) {
+    return ev.kind === 'print' ? 0 : ev.kind === 'say' ? 2 * (this.o.stepMs ?? 300) : (this.o.stepMs ?? 300);
+  }
+
+  play(events: RunEvent[]): Promise<'done' | 'cancelled'> {
+    this.cancel();
+    this.events = events;
+    this.i = 0;
+    this.elapsed = 0;
+    this.started = false;
+    return new Promise((r) => (this.resolve = r));
+  }
+
+  cancel() {
+    this.finish('cancelled');
+  }
+
+  private finish(how: 'done' | 'cancelled') {
+    const r = this.resolve;
+    if (!r) return;
+    this.resolve = null;
+    this.events = [];
+    this.o.onLine(null);
+    r(how);
+  }
+
+  update(dtMs: number) {
+    if (!this.resolve) return;
+    this.elapsed += dtMs;
+    while (this.i < this.events.length) {
+      const ev = this.events[this.i];
+      if (!this.started) {
+        this.started = true;
+        this.o.onLine(ev.line);
+        if (ev.kind === 'say') this.o.onSay(ev.text);
+        if (ev.kind === 'print') this.o.onPrint(ev.text);
+      }
+      const dur = this.duration(ev);
+      if (this.elapsed < dur) {
+        this.o.apply(ev, this.elapsed / dur);
+        return;
+      }
+      this.o.apply(ev, 1);
+      this.elapsed -= dur;
+      this.i++;
+      this.started = false;
+    }
+    this.finish('done');
+  }
+}
