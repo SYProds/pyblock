@@ -35,6 +35,7 @@ export const zh: Strings = {
     moreStars: (n: number) => `3 颗星需要不超过 ${n} 行`,
     pickLevel: '选择关卡',
     speed: '速度',
+    sound: '声音',
   },
   err: {
     SyntaxError: '这行写法不对。检查括号 ()、引号 ""、逗号 (,)、冒号 (:) 和缩进。',

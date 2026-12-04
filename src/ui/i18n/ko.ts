@@ -33,6 +33,7 @@ export const ko = {
     moreStars: (n: number) => `별 3개는 ${n}줄 이하`,
     pickLevel: '레벨 고르기',
     speed: '속도',
+    sound: '소리',
   },
   err: {
     SyntaxError: '문법이 맞지 않아요. 괄호 (), 따옴표 "", 쉼표 (,), 콜론 (:), 들여쓰기를 확인해 봐요.',

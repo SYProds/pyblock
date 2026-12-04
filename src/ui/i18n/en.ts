@@ -34,6 +34,7 @@ export const en: Strings = {
     moreStars: (n: number) => `3 stars: ${n} ${n === 1 ? 'line' : 'lines'} or fewer`,
     pickLevel: 'Pick a level',
     speed: 'Speed',
+    sound: 'Sound',
   },
   err: {
     SyntaxError: 'Python can\'t read this line. Check the brackets (), quotes "", commas (,), colons (:) and indentation.',

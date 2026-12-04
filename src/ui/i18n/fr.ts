@@ -34,6 +34,7 @@ export const fr: Strings = {
     moreStars: (n: number) => `3 étoiles : ${n} ${n === 1 ? 'ligne' : 'lignes'} ou moins`,
     pickLevel: 'Choisis un niveau',
     speed: 'Vitesse',
+    sound: 'Son',
   },
   err: {
     SyntaxError: 'Python ne comprend pas cette ligne. Vérifie les parenthèses (), les guillemets "", les virgules (,), les deux-points (:) et l\'indentation.',

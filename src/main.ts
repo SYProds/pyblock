@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { LEVELS } from './levels';
 import { Replayer } from './play/replayer';
+import { createSound } from './play/sound';
 import { PyClient } from './python/client';
 import { createAvatarControls } from './render/avatar';
 import { createScene } from './render/scene';
@@ -41,6 +42,9 @@ while (!isUnlocked(progress, index)) index--;
 const starText = (n: number) => '★'.repeat(n) + '☆'.repeat(3 - n);
 const speedSaved = (() => { try { return localStorage.getItem('pyblock.speed'); } catch { return null; } })();
 let fast = speedSaved === '2';
+const sound = createSound();
+sound.muted = (() => { try { return localStorage.getItem('pyblock.sound') === 'off'; } catch { return false; } })();
+let soundEv: RunEvent | null = null; // the event whose sound already played
 let inv: Record<string, number> = {}; // what the robot carries at this point of the replay
 let level: Level, runLevel: Level, world: World, shown: BotState;
 let runId = 0; // bumped whenever a run is superseded (new run, stop, level change)
@@ -124,6 +128,10 @@ function bonk(at: { x: number; y: number; z: number }, t: number) {
 /** Draws one recorded event at progress t (0→1); t === 1 commits it to `shown`. */
 function apply(ev: RunEvent, t: number) {
   const r = view.robot;
+  if (ev !== soundEv && (ev.kind === 'move' || ev.kind === 'place' || ev.kind === 'dig')) {
+    soundEv = ev;
+    if (!ghost) sound.play(ev.ok ? ev.kind : 'fail'); // the demo stays quiet
+  }
   if (ev.kind === 'move') {
     const { from, to } = ev;
     if (ev.ok) {
@@ -281,6 +289,7 @@ async function run() {
   } else if (r.success) {
     const last = index === LEVELS.length - 1;
     say('🎉');
+    sound.play('success');
     hintStep = 0;
     hud.setNpc(last ? S.ui.npcAllDone : S.ui.npcSuccess);
     const stars = starsFor(level, code);
@@ -303,6 +312,12 @@ hud.onSpeed(() => {
   replayOpts.stepMs = fast ? 150 : 300;
   hud.setSpeed(fast ? '×2' : '×1');
   try { localStorage.setItem('pyblock.speed', fast ? '2' : '1'); } catch {}
+});
+hud.setSound(!sound.muted);
+hud.onSound(() => {
+  sound.muted = !sound.muted;
+  hud.setSound(!sound.muted);
+  try { localStorage.setItem('pyblock.sound', sound.muted ? 'off' : 'on'); } catch {}
 });
 hud.onLang((l: Lang) => {
   setLang(l);

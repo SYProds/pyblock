@@ -34,6 +34,7 @@ export const ja: Strings = {
     moreStars: (n: number) => `★3つは${n}行以下`,
     pickLevel: 'レベルをえらぶ',
     speed: 'スピード',
+    sound: 'サウンド',
   },
   err: {
     SyntaxError: '書き方がまちがっているよ。かっこ ()、引用符 ""、カンマ (,)、コロン (:)、字下げを確かめよう。',

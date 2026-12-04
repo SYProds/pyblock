@@ -4,7 +4,7 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 
 export function createHud() {
   const con = $('console'), result = $('result'), next = $<HTMLButtonElement>('next'), picker = $<HTMLSelectElement>('lang');
-  const pick = $<HTMLSelectElement>('levelpick'), speed = $<HTMLButtonElement>('speed'), inv = $('inv');
+  const pick = $<HTMLSelectElement>('levelpick'), speed = $<HTMLButtonElement>('speed'), sound = $<HTMLButtonElement>('sound'), inv = $('inv');
   for (const [code, name] of Object.entries(LANGS)) picker.add(new Option(name, code));
   const relabel = (l: Lang) => {
     $('run').textContent = S.ui.run;
@@ -16,6 +16,7 @@ export function createHud() {
     picker.ariaLabel = S.ui.language;
     pick.ariaLabel = S.ui.pickLevel;
     speed.ariaLabel = S.ui.speed;
+    sound.ariaLabel = S.ui.sound;
   };
   let onNext: (() => void) | undefined;
   next.onclick = () => onNext?.();
@@ -30,6 +31,8 @@ export function createHud() {
     onPick: (cb: (id: number) => void) => (pick.onchange = () => cb(Number(pick.value))),
     setSpeed: (text: string) => (speed.textContent = text),
     onSpeed: (cb: () => void) => (speed.onclick = cb),
+    setSound: (on: boolean) => (sound.textContent = on ? '🔊' : '🔇'),
+    onSound: (cb: () => void) => (sound.onclick = cb),
     setInv: (text: string | null) => ((inv.hidden = text === null), (inv.textContent = text)),
     setNpc: (t: string) => ($('npc').textContent = t),
     setTitle: (t: string) => ($('title').textContent = t),

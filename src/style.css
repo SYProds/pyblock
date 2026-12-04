@@ -28,7 +28,7 @@ html[lang="ko"] { word-break: keep-all; overflow-wrap: anywhere; }
 #result button { background: #ffcf3f; color: #3b2b00; }
 #tools { position: absolute; top: 8px; right: 8px; display: flex; gap: 6px; }
 #tools > * { min-height: 36px; padding: 4px 8px; border: 0; border-radius: 8px; background: #000a; color: #fff; font-size: 15px; }
-#speed { min-width: 44px; font-weight: 700; cursor: pointer; }
+#speed, #sound { min-width: 44px; font-weight: 700; cursor: pointer; }
 #inv { position: absolute; top: 8px; left: 8px; max-width: calc(100% - 340px); padding: 6px 10px; border-radius: 8px; background: #000a; font-size: 14px; }
 #result-stars { margin: 0 0 4px; font-size: 32px; letter-spacing: 4px; color: #f0a500; }
 #result-msg { margin: 0 0 8px; }
