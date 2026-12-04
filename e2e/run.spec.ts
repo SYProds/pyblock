@@ -10,7 +10,8 @@ test('level 1 is solved by typing real python and pressing run', async ({ page }
   await expect(page.locator('#result')).toBeVisible({ timeout: 10_000 });
   await expect(page.locator('#result')).toContainText(S.ui.success);
   expect(w.errors).toEqual([]);
-  expect(w.urls.every((u) => u.startsWith('http://127.0.0.1:4173/') || u.startsWith('blob:') || u.startsWith('data:'))).toBe(true);
+  const origin = new URL(page.url()).origin + '/';
+  expect(w.urls.every((u) => u.startsWith(origin) || u.startsWith('blob:') || u.startsWith('data:'))).toBe(true);
 });
 
 test('an endless loop times out kindly and the next run still works', async ({ page }) => {
