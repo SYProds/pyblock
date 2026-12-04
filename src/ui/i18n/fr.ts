@@ -11,6 +11,7 @@ export const fr: Strings = {
     language: 'Langue',
     run: '▶ Lancer',
     stop: '■ Arrêter',
+    restart: '⏪ Au début',
     hint: 'Indice',
     next: 'Niveau suivant ▶',
     success: 'Bravo ! Objectif atteint.',

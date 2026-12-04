@@ -11,6 +11,7 @@ export const es: Strings = {
     language: 'Idioma',
     run: '▶ Ejecutar',
     stop: '■ Detener',
+    restart: '⏪ Al inicio',
     hint: 'Pista',
     next: 'Siguiente nivel ▶',
     success: '¡Lo lograste! Objetivo cumplido.',

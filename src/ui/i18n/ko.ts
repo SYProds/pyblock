@@ -8,6 +8,8 @@ export const ko = {
     language: '언어',
     run: '▶ 실행',
     stop: '■ 멈춤',
+    /** The stop button while nothing plays: it puts the stage back to its start. */
+    restart: '⏪ 처음으로',
     hint: '힌트',
     next: '다음 레벨 ▶',
     success: '성공! 목표를 이뤘어요.',

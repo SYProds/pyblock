@@ -6,10 +6,14 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 export function createHud() {
   const con = $('console'), result = $('result'), next = $<HTMLButtonElement>('next'), picker = $<HTMLSelectElement>('lang');
   const pick = $<HTMLSelectElement>('levelpick'), speed = $<HTMLButtonElement>('speed'), sound = $<HTMLButtonElement>('sound'), inv = $('inv');
+  // One button: ■ stops a run or a demo; otherwise ⏪ puts the stage back to its start, and waits while it is there (fresh).
+  const stop = $<HTMLButtonElement>('stop');
+  let playing = false, fresh = true;
+  const showStop = () => ((stop.textContent = playing ? S.ui.stop : S.ui.restart), (stop.disabled = !playing && fresh));
   for (const [code, name] of Object.entries(LANGS)) picker.add(new Option(name, code));
   const relabel = (l: Lang) => {
     $('run').textContent = S.ui.run;
-    $('stop').textContent = S.ui.stop;
+    showStop();
     // The word hides on narrow screens (CSS), so the button is also named for screen readers.
     $('hint').ariaLabel = $('hint').lastElementChild!.textContent = S.ui.hint;
     next.textContent = S.ui.next;
@@ -117,6 +121,12 @@ export function createHud() {
     },
     hideResult: () => (result.hidden = true),
     setRunning: (on: boolean) => ($<HTMLButtonElement>('run').disabled = on),
+    /** playing: a run or a demo plays; fresh: the stage is as it starts. */
+    setStop(p: boolean, f: boolean) {
+      if (p === playing && f === fresh) return;
+      [playing, fresh] = [p, f];
+      showStop();
+    },
     onRun: (cb: () => void) => press('run', cb),
     onStop: (cb: () => void) => press('stop', cb),
     onHint: (cb: () => void) => press('hint', cb),

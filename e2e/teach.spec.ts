@@ -172,6 +172,51 @@ test('the level 4 demo says it is a demo, digs the wall with the command over th
   await expect(page.locator('.cm-content')).toContainText(LEVELS[3].startCode.split('\n')[1]); // the kid's code is still the start code
 });
 
+test('one button stops a run or a demo, then puts the stage back to its start: world, bag and robot; the code stays (D11)', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('pyblock.speed', '2'));
+  await page.goto('/?level=4');
+  const stop = page.locator('#stop');
+  const stage = () => page.evaluate(() => {
+    const p = (window as any).__pyblock, { x: X, y: Y, z: Z } = p.runLevel.size, cells: number[] = [];
+    for (let y = 0; y < Y; y++) for (let z = 0; z < Z; z++) for (let x = 0; x < X; x++) cells.push(p.world.get(x, y, z));
+    return { shown: p.shown, inv: { ...p.inv }, cells };
+  });
+  await robotIs(page, 'ghost'); // the demo plays: ■ stops it
+  await expect(stop).toHaveText(S.ui.stop);
+  await expect(stop).toBeEnabled();
+  await robotIs(page, 'solid');
+  await expect(stop).toHaveText(S.ui.restart); // at the level start there is nothing to put back
+  await expect(stop).toBeDisabled();
+  const start = await stage();
+  // After a run that places a plank and digs the wall, one press puts all of it back and closes the panel.
+  await runCode(page, LEVELS[3].reference);
+  await expect(page.locator('#result')).toBeVisible({ timeout: 30_000 });
+  await expect(stop).toHaveText(S.ui.restart);
+  await expect(stop).toBeEnabled();
+  const end = await stage();
+  expect(end.inv).toEqual({ plank: 0, stone: 1 });
+  expect(end.cells).not.toEqual(start.cells);
+  await stop.click();
+  expect(await stage()).toEqual(start);
+  await expect(page.locator('#result')).toBeHidden();
+  await expect(stop).toBeDisabled();
+  expect((await lines(page)).join('\n')).toBe(LEVELS[3].reference);
+  // Stopped mid-run, the robot stays where it stopped; a second press puts it back.
+  await runCode(page, 'for i in range(40):\n    bot.turn("left")');
+  await page.waitForFunction(() => (window as any).__pyblock.shown.facing !== 0, null, { timeout: 10_000 });
+  await expect(stop).toHaveText(S.ui.stop);
+  await stop.click();
+  await expect(page.locator('#console')).toContainText(S.ui.stopped);
+  const stopped = await stage();
+  expect(stopped.shown.facing).not.toBe(0);
+  await page.waitForTimeout(400);
+  expect(await stage()).toEqual(stopped);
+  await expect(stop).toHaveText(S.ui.restart);
+  await stop.click();
+  expect(await stage()).toEqual(start);
+  await expect(stop).toBeDisabled();
+});
+
 test('the level 8 demo walks the robot with a while loop', async ({ page }) => {
   await page.goto('/?level=8');
   await page.waitForFunction((z) => {

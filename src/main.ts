@@ -60,6 +60,7 @@ let cheer: 'npcSuccess' | 'npcAllDone' | null = null; // the NPC's success line,
 let chip: string | null = null; // the chip whose meaning the NPC box shows, until the next run, hint or level
 let chipMissed = false; // that chip put nothing in: the NPC box also says where to tap, or why not
 let ghost = false; // a demo is playing: the robot is see-through
+let fresh = true; // the stage is as the level (or the variant that ran) starts: nothing for ⏪ to put back
 let demoLines: string[] = []; // the code the demo runs, for its captions
 const demoSeen = new Set<number>(); // levels whose demo played on entry this page session
 
@@ -131,6 +132,7 @@ function setStage(l: Level) {
   view.setGoal(l.goal);
   placeRobot(l.bot);
   setGhost(false);
+  fresh = true;
   inv = { ...l.inventory };
   showInv();
 }
@@ -161,6 +163,7 @@ function bonk(at: { x: number; y: number; z: number }, t: number) {
 /** Draws one recorded event at progress t (0→1); t === 1 commits it to `shown`. */
 function apply(ev: RunEvent, t: number) {
   const r = view.robot;
+  if (t === 1 && (ev.kind === 'turn' || ('ok' in ev && ev.ok))) fresh = false;
   if (ev !== soundEv && (ev.kind === 'move' || ev.kind === 'place' || ev.kind === 'dig')) {
     soundEv = ev;
     if (!ghost) sound.play(ev.ok ? ev.kind : 'fail'); // the demo stays quiet
@@ -384,6 +387,13 @@ hud.onLang((l: Lang) => {
   showNote();
 });
 hud.onStop(() => {
+  // Nothing plays: ⏪ puts the stage back as the last run (or the level) began; the code and its marks stay.
+  if (!ghost && !replayer.playing && !client.busy) {
+    setStage(runLevel);
+    hud.hideResult();
+    bubble.hidden = true;
+    return view.snap();
+  }
   runId++;
   client.stop();
   replayer.cancel();
@@ -418,6 +428,7 @@ function frame(now: number) {
     helpAtTouch();
   }
   replayer.update(dt * 1000);
+  hud.setStop(ghost || replayer.playing || client.busy, fresh);
   const ins = insets();
   if (!bubble.hidden) {
     const p = view.worldToScreen(head.copy(view.robot.position).setY(view.robot.position.y + 1.35));

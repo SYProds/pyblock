@@ -85,7 +85,7 @@ test('after a click on Run, Stop or 💡, Space goes to the world; a key press k
   await page.waitForTimeout(1000);
   expect(await page.evaluate(() => (window as any).__pyblock.lastResult === (window as any).__last)).toBe(true);
   await expect(page.locator('#result')).toBeVisible();
-  for (const id of ['#run', '#stop', '#hint']) {
+  for (const id of ['#run', '#stop', '#hint']) { // #stop: ⏪ after the run, the stage goes back to its start
     if (id !== '#run') await page.locator(id).click();
     await expect(page.locator(id)).not.toBeFocused();
   }

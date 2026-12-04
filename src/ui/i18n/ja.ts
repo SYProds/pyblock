@@ -9,6 +9,7 @@ export const ja: Strings = {
     language: '言語',
     run: '▶ 実行',
     stop: '■ ストップ',
+    restart: '⏪ 最初へ',
     hint: 'ヒント',
     next: '次のレベル ▶',
     success: 'やったね！クリアだよ。',

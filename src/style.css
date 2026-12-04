@@ -34,7 +34,7 @@ html[lang="ko"] { word-break: keep-all; overflow-wrap: anywhere; }
 #run { background: #4cc38a; color: #0b2a1b; }
 #stop { background: #5b6476; color: #fff; }
 #hint { background: #ffcf3f; color: #3b2b00; }
-#run:disabled { opacity: 0.5; cursor: default; }
+#run:disabled, #stop:disabled { opacity: 0.5; cursor: default; }
 #result { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); padding: 20px 28px; border-radius: 16px; background: #fffbe8; color: #222; text-align: center; box-shadow: 0 10px 40px #0008; font-size: 20px; max-width: calc(100% - 24px); }
 #result button { background: #ffcf3f; color: #3b2b00; }
 #result[hidden] { display: none; } /* the narrow layout's display: flex must not unhide it */
