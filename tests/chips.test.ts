@@ -50,6 +50,12 @@ test('while: on an empty line the kid placed the cursor on, with a space after (
   expect(tap('for i in range(2):\n    wh|ile x:\n', 'while')).toBe('for i in range(2):\n    while |\n');
   expect(tap('x = 1\n|', 'while')).toBe('x = 1\nwhile |');
   expect(tap('x = 1|', 'while', false)).toBeNull();
+  // Anywhere else on a line with code: nothing goes in (D7), and the NPC box says to tap an empty line.
+  expect(tap('while bot.look() == "brick":\n    bot.move()|\n', 'while')).toBeNull();
+  expect(tap('x = 1|', 'while')).toBeNull();
+  expect(tap('bot.mo|ve()', 'while')).toBeNull();
+  expect(chipWhere(LEVELS[7].startCode, 'while')).toBe(S.ui.chipWhereWhile);
+  expect(S.ui.chipWhereWhile).toBe('while 칩은 빈 줄에 넣어요. 빈 줄을 먼저 눌러요.');
 });
 
 test('== and != swap the operator on the cursor\'s line, wherever the cursor is, else go in with spaces (level 8)', () => {
@@ -100,10 +106,22 @@ test('else: goes right after the body of the if that has none, at its indent, cu
   expect(tap(nested + '|', 'else:')).toBe('if a:\n    if b:\n        x()\n    y()\nelse:|\nz()');
   expect(tap(nested.replace('x()', 'x()|'), 'else:')).toBe('if a:\n    if b:\n        x()\n    else:|\n    y()\nz()');
   expect(tap(nested + '|', 'else:', false)).toBe('if a:\n    if b:\n        x()\n    else:|\n    y()\nz()'); // no cursor: as before
-  // Every if has its else: lines up with the nearest if above, at a placed cursor only.
-  expect(tap('if a:\n    x = 1\nelse:\n    x = 2\n|', 'else:', false)).toBeNull();
   expect(tap('if a:\n    x = 1\nelif b:\n    x = 2\n|', 'else:', false)).toBe('if a:\n    x = 1\nelif b:\n    x = 2\nelse:|\n');
   expect(tap('    else:|', 'bot.place("plank", "down")')).toBe('    else:\n        bot.place("plank", "down")|');
+});
+
+test('else: on an if that has its else already puts nothing in: the cursor goes to the end of that else: line (D4)', () => {
+  const ref = LEVELS[6].reference, elseEnd = ref.indexOf('else:') + 'else:'.length, at = (c: string) => c.slice(0, elseEnd) + '|' + c.slice(elseEnd);
+  expect(tap(ref.replace('dig()', 'dig()|'), 'else:')).toBe(at(ref)); // the cursor in the if body (review shot-053)
+  expect(tap(ref + '|', 'else:')).toBe(at(ref)); // at the end of the code (run2p shot-068)
+  expect(tap(ref + '|', 'else:', false)).toBe(at(ref)); // no cursor placed
+  expect(tap('if a:\n    x = 1\nelse:\n    x = 2\n|', 'else:', false)).toBe('if a:\n    x = 1\nelse:|\n    x = 2\n');
+  // The if the cursor is in picks: an inner if with its else, an outer one without.
+  const nested = 'if a:\n    if b:\n        x()\n    else:\n        y()\nz()';
+  expect(tap(nested.replace('x()', 'x()|'), 'else:')).toBe(nested.replace('    else:', '    else:|'));
+  expect(tap(nested + '|', 'else:')).toBe('if a:\n    if b:\n        x()\n    else:\n        y()\nelse:|\nz()');
+  expect(chipWhere(ref, 'else:')).toBe(S.ui.elseExists);
+  expect(S.ui.elseExists).toBe('이 if 줄에는 이미 else: 줄이 있어요. 그 아래에 넣을 칩을 눌러요.');
 });
 
 test('a chip with no spot says where to tap first, for its kind of chip (levels 1, 5, 8, 10)', () => {

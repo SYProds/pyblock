@@ -90,6 +90,28 @@ test('level 7: else: then the plank line, with no cursor placed, makes code that
   await expect(page.locator('#result-stars')).toHaveText('★★★', { timeout: 30_000 });
 });
 
+test('level 7: else: on an if that has its else already puts nothing in and says so; the next chip goes under that else: (D4)', async ({ page }) => {
+  const ref = LEVELS[6].reference;
+  await page.goto('/?level=7');
+  await setCode(page, ref);
+  await cursorAt(page, ref.indexOf('bot.dig()')); // in the if's body (review shot-053)
+  await tapChip(page, 'else:');
+  expect((await lines(page)).join('\n')).toBe(ref);
+  await expect(page.locator('#tip')).toContainText(S.ui.elseExists);
+  await tapChip(page, 'bot.place("plank", "down")'); // the cursor waits at the end of the else: line
+  expect((await lines(page)).join('\n')).toBe(ref.replace('    else:\n', '    else:\n        bot.place("plank", "down")\n'));
+});
+
+test('level 12: the call chip is an example call whose meaning says so (D10)', async ({ page }) => {
+  await page.goto('/?level=12');
+  await expect(page.locator('#chips button')).toHaveText(LEVELS[11].chips);
+  await endOf(page, 6); // after bridge("red", 3)
+  await tapChip(page, 'bridge("green", 4)');
+  expect((await lines(page))[6]).toBe('bridge("green", 4)');
+  await expect(page.locator('#tip')).toContainText(TABLES.ko.chips['bridge("green", 4)']);
+  expect(TABLES.ko.chips['bridge("green", 4)']).toContain('(값은 예시예요. 필요한 만큼 바꿔요.)');
+});
+
 for (const vp of [{ width: 390, height: 664 }, { width: 1280, height: 720 }])
   test(`chips at ${vp.width}x${vp.height}: at most two rows inside the screen on every level; on a phone 36 px tall, with 6 lines of code`, async ({ page }) => {
     await page.setViewportSize(vp);

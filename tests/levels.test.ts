@@ -213,6 +213,16 @@ for (const [id, { uses, cheats }] of Object.entries(CONCEPTS)) {
   });
 }
 
+test('level 12: the call chip is an example, not a line of the answer: the chips as they come do not solve it (D10)', () => {
+  const l = LEVELS[11], call = l.chips.find((c) => c.startsWith('bridge('))!;
+  expect(l.reference).not.toContain(call);
+  const pasted = `${l.startCode}bot.turn("right")\n${call}\nbot.turn("left")\nbridge("yellow", 1)\n`;
+  expect(r.run(l, pasted).success).toBe(false);
+  // The same lines with the chip's values changed are the reference: 3 stars.
+  expect(pasted.replace(call, 'bridge("blue", 2)')).toBe(l.reference);
+  expect(TABLES.ko.chips[call]).toEndWith('(값은 예시예요. 필요한 만큼 바꿔요.)');
+});
+
 for (const [lang, t] of Object.entries(TABLES))
   test(`${lang}: every level has a title, an NPC line and three hints`, () => {
     for (const { id } of LEVELS) {

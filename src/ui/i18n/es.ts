@@ -88,6 +88,8 @@ export const es: Strings = {
     chipWhereWord: (chip: string, word: string) => `El botón ${chip} cambia una palabra entre comillas. Toca esta palabra en tu código y luego toca el botón: ${word}`,
     chipWhereList: (last: string) => `Los botones de color van dentro de [ ]. Toca justo después de ${last} y luego toca el botón.`,
     chipWhereLine: 'Primero toca la línea donde va. Se pone debajo de esa línea.',
+    chipWhereWhile: 'El botón while va en una línea vacía. Toca primero una línea vacía.',
+    elseExists: 'Este if ya tiene su línea else:. Toca el botón que va debajo.',
     undo: 'Deshacer',
   },
   err: {
@@ -284,6 +286,6 @@ export const es: Strings = {
     'pillar()': 'Llama a la función: se ejecutan todas sus líneas, en orden.',
     'bot.place("stone", "up")': 'Pone una piedra encima de la casilla de delante: la parte de arriba de un pilar.',
     'def bridge(block, n):': 'Crea una función que recibe dos valores. Los nombres entre paréntesis (parámetros) reciben los valores con los que la llamas.',
-    'bridge("blue", 2)': 'Llama a la función con dos valores. Esta vez: block = "blue", n = 2',
+    'bridge("green", 4)': 'Llama a la función con dos valores. Esta vez: block = "green", n = 4 (Los valores son solo un ejemplo: cámbialos por lo que necesites.)',
   },
 };

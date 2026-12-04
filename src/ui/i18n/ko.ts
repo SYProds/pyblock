@@ -86,6 +86,8 @@ export const ko = {
     chipWhereWord: (chip: string, word: string) => `${chip} 칩은 바꿀 글자 자리에 들어가요. 코드에서 이 글자를 누른 다음 칩을 눌러요: ${word}`,
     chipWhereList: (last: string) => `색 칩은 [ ] 안에 넣어요. ${last} 바로 뒤를 누른 다음 칩을 눌러요.`,
     chipWhereLine: '칩이 들어갈 줄을 먼저 눌러요. 그 줄 아래에 들어가요.',
+    chipWhereWhile: 'while 칩은 빈 줄에 넣어요. 빈 줄을 먼저 눌러요.',
+    elseExists: '이 if 줄에는 이미 else: 줄이 있어요. 그 아래에 넣을 칩을 눌러요.',
     undo: '되돌리기',
   },
   err: {
@@ -283,6 +285,6 @@ export const ko = {
     'pillar()': '함수를 불러요. 함수 안의 줄들이 차례로 다 실행돼요.',
     'bot.place("stone", "up")': '앞 칸의 위에 돌을 놓아요. 기둥의 윗칸이에요.',
     'def bridge(block, n):': '값 두 개를 받는 함수를 만들어요. 괄호 속 이름(매개변수)에 부를 때 넣은 값이 들어가요.',
-    'bridge("blue", 2)': '함수를 부르면서 값 두 개를 넣어요. 이번 값: block = "blue", n = 2',
+    'bridge("green", 4)': '함수를 부르면서 값 두 개를 넣어요. 이번 값: block = "green", n = 4 (값은 예시예요. 필요한 만큼 바꿔요.)',
   } as Record<string, string>,
 };

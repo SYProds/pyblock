@@ -260,7 +260,7 @@ export const LEVELS: Level[] = [
     inventory: COLORS,
     startCode: 'def bridge(block, n):\n    for i in range(n):\n        bot.place(block, "down")\n        bot.move()\n\nbridge("red", 3)\n',
     reference: 'def bridge(block, n):\n    for i in range(n):\n        bot.place(block, "down")\n        bot.move()\n\nbridge("red", 3)\nbot.turn("right")\nbridge("blue", 2)\nbot.turn("left")\nbridge("yellow", 1)\n',
-    chips: ['def bridge(block, n):', 'bridge("blue", 2)', 'bot.turn("right")', 'bot.turn("left")'],
+    chips: ['def bridge(block, n):', 'bridge("green", 4)', 'bot.turn("right")', 'bot.turn("left")'],
     stars: [9, 12],
     demo: true,
   },

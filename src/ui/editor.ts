@@ -76,13 +76,13 @@ export function createEditor(parent: HTMLElement, doc: string) {
       view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: s }, selection: { anchor: s.length } });
       placed = false;
     },
-    /** Puts a chip's code where it fits the cursor (see chipEdit); false when nothing went in. */
+    /** Puts a chip's code where it fits the cursor (see chipEdit); false when nothing went in (the cursor may have moved). */
     insert(chip: string) {
       const sel = view.state.selection.main, e = chipEdit(view.state.doc.toString(), sel.head, placed, chip);
       if (!e) return false;
       view.dispatch({ changes: { from: e.from, to: e.to, insert: e.insert }, selection: { anchor: e.cursor }, scrollIntoView: true });
       placed = true;
-      return true;
+      return !!e.insert;
     },
     /** Called when the kid types or deletes in the code. */
     onType: (cb: () => void) => (onType = cb),

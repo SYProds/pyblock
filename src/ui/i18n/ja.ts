@@ -86,6 +86,8 @@ export const ja: Strings = {
     chipWhereWord: (chip: string, word: string) => `${chip} のチップは、" " の中の言葉と入れかわるよ。コードでこの言葉をタップしてから、チップをタップしてね：${word}`,
     chipWhereList: (last: string) => `色のチップは [ ] の中に入れるよ。${last} のすぐ後ろをタップしてから、チップをタップしてね。`,
     chipWhereLine: 'まずチップを入れたい行をタップしてね。その行の下に入るよ。',
+    chipWhereWhile: 'while のチップは空の行に入れるよ。先に空の行をタップしてね。',
+    elseExists: 'この if の行にはもう else: の行があるよ。その下に入れるチップを押してね。',
     undo: '元に戻す',
   },
   err: {
@@ -282,6 +284,6 @@ export const ja: Strings = {
     'pillar()': '関数を呼ぶよ。関数の中の行が順番に全部実行されるよ。',
     'bot.place("stone", "up")': '前のマスの上に石を置くよ。柱の上の段だよ。',
     'def bridge(block, n):': '値を2つ受け取る関数を作るよ。かっこの中の名前（引数）に、呼ぶときに渡した値が入るよ。',
-    'bridge("blue", 2)': '値を2つ渡して関数を呼ぶよ。今回は block = "blue", n = 2',
+    'bridge("green", 4)': '値を2つ渡して関数を呼ぶよ。今回は block = "green", n = 4（値は例だよ。必要な値に変えてね。）',
   },
 };

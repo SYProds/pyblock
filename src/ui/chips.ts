@@ -4,7 +4,7 @@ import { S } from './strings';
 /** How a chip's code goes into the editor: replace from..to with insert and put the cursor at cursor. */
 export type ChipEdit = { from: number; to: number; insert: string; cursor: number };
 
-/** Word chips go into a line at the cursor; every other chip is a statement or a header and gets a line of its own. */
+/** Word chips go into a line at the cursor (while only starts an empty line); every other chip is a statement or a header and gets a line of its own. */
 const WORD = /^(".*"|while|[!=]=)$/;
 const LITERAL = /"[^"\n]*"|'[^'\n]*'/g;
 const indentOf = (l: string) => /^\s*/.exec(l)![0];
@@ -23,24 +23,26 @@ function openBracket(before: string) {
 }
 
 /**
- * Where else: belongs: the end of the body of an if (or elif) that has no else yet: at a placed cursor the innermost one above
- * that is not indented deeper than the cursor's line; else the last one above the cursor, else the first.
+ * Where else: belongs: after the body of an if (or the last elif of one): at a placed cursor the innermost one above that is not
+ * indented deeper than the cursor's line; else the last one above the cursor, else the first. has: that if has its else: already,
+ * and pos is the end of that line.
  */
 function elseSpot(doc: string, at: number, placed: boolean) {
   const lines = doc.split('\n'), row = doc.slice(0, at).split('\n').length - 1, ind = (l: string) => indentOf(l).length;
-  const open = lines.flatMap((l, i) => {
+  const heads = lines.flatMap((l, i) => {
     if (!/^\s*(if|elif)\b/.test(l)) return [];
     let last = i;
     for (let j = i + 1; j < lines.length; j++) {
       if (!lines[j].trim()) continue;
-      if (ind(lines[j]) <= ind(l)) return ind(lines[j]) === ind(l) && /^\s*(else|elif)\b/.test(lines[j]) ? [] : [{ i, last }];
-      last = j;
+      if (ind(lines[j]) > ind(l)) last = j;
+      else if (ind(lines[j]) < ind(l) || !/^\s*(else|elif)\b/.test(lines[j])) break;
+      else return /^\s*elif\b/.test(lines[j]) ? [] : [{ i, last: j, has: true }];
     }
-    return [{ i, last }];
+    return [{ i, last, has: false }];
   });
-  const above = open.filter((s) => s.i <= row);
-  const s = (placed && above.filter((s) => ind(lines[s.i]) <= ind(lines[row])).at(-1)) || above.at(-1) || open[0];
-  return s && { pos: lines.slice(0, s.last + 1).join('\n').length, indent: indentOf(lines[s.i]) };
+  const above = heads.filter((s) => s.i <= row);
+  const s = (placed && above.filter((s) => ind(lines[s.i]) <= ind(lines[row])).at(-1)) || above.at(-1) || heads[0];
+  return s && { pos: lines.slice(0, s.last + 1).join('\n').length, indent: indentOf(lines[s.i]), has: s.has };
 }
 
 /**
@@ -52,8 +54,9 @@ export function chipEdit(doc: string, at: number, placed: boolean, chip: string)
   const line = doc.slice(start, end), col = at - start, blank = !line.trim();
   const put = (from: number, to: number, insert: string): ChipEdit => ({ from, to, insert, cursor: from + insert.length });
 
+  // An if that has its else: already gets none: the cursor goes to that else: line (chipWhere says why).
   const otherwise = chip === 'else:' && elseSpot(doc, at, placed);
-  if (otherwise) return put(otherwise.pos, otherwise.pos, `\n${otherwise.indent}else:`);
+  if (otherwise) return put(otherwise.pos, otherwise.pos, otherwise.has ? '' : `\n${otherwise.indent}else:`);
   if (!placed) return null;
 
   if (!WORD.test(chip)) {
@@ -68,14 +71,13 @@ export function chipEdit(doc: string, at: number, placed: boolean, chip: string)
     return blank ? put(start, end, indent + chip) : put(end, end, `\n${indent}${chip}`);
   }
 
-  if (chip === 'while' && blank) return put(at, at, 'while ');
-  if (chip === 'while' && /^\s*while\b/.test(line)) return put(start + indentOf(line).length, end, 'while '); // a new header, like for or def
+  // while starts a header: on an empty line, or in place of a while header (like for or def); not inside another line.
+  if (chip === 'while') return blank ? put(at, at, 'while ') : /^\s*while\b/.test(line) ? put(start + indentOf(line).length, end, 'while ') : null;
   if (blank) return null;
   const before = line.slice(0, col), prev = before.trimEnd().at(-1) ?? '', next = line.slice(col).trimStart()[0] ?? '';
   const space = /\s$/.test(before) || !before ? '' : ' ';
   const touching = (re: RegExp) => [...line.matchAll(re)].find((m) => m.index! <= col && col <= m.index! + m[0].length);
 
-  if (chip === 'while') return put(at, at, `${/[\w)]$/.test(before) ? ' ' : ''}while${/^\s/.test(line.slice(col)) ? '' : ' '}`);
   if (!chip.startsWith('"')) {
     // == or !=: swaps the operator the cursor touches, else the line's first one, else goes in with a space on each side.
     const ops = [...bare(line).matchAll(/[!=]=/g)], op = ops.find((m) => m.index! <= col && col <= m.index! + 2) ?? ops[0];
@@ -99,6 +101,8 @@ export function chipEdit(doc: string, at: number, placed: boolean, chip: string)
 
 /** What to tap first when a chip found no spot, for that kind of chip. */
 export function chipWhere(doc: string, chip: string): string {
+  if (chip === 'else:' && /^\s*if\b/m.test(doc)) return S.ui.elseExists; // else: always has a spot unless its if has an else
+  if (chip === 'while') return S.ui.chipWhereWhile;
   if (!WORD.test(chip)) return S.ui.chipWhereLine;
   if (!chip.startsWith('"')) return S.ui.chipWhere;
   // A colour goes into the list, after its last name; another value takes the place of a string in the code.

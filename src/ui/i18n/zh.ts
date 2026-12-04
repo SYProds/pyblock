@@ -87,6 +87,8 @@ export const zh: Strings = {
     chipWhereWord: (chip: string, word: string) => `${chip} 按钮会替换引号里的词。先在代码里点一下这个词，再点按钮：${word}`,
     chipWhereList: (last: string) => `颜色按钮要放进 [ ] 里。先点一下 ${last} 的紧后面，再点按钮。`,
     chipWhereLine: '先点一下要放的那一行，按钮的代码会放在那一行下面。',
+    chipWhereWhile: 'while 按钮要放在空行上。先点一个空行。',
+    elseExists: '这个 if 已经有 else: 行了。点要放在它下面的按钮。',
     undo: '撤销',
   },
   err: {
@@ -283,6 +285,6 @@ export const zh: Strings = {
     'pillar()': '调用函数：函数里的几行会按顺序全部运行。',
     'bot.place("stone", "up")': '在前面那格的上方放一块石头：柱子的上半截。',
     'def bridge(block, n):': '做一个接收两个值的函数。括号里的名字（参数）会装进调用时给的值。',
-    'bridge("blue", 2)': '带着两个值调用函数。这次：block = "blue", n = 2',
+    'bridge("green", 4)': '带着两个值调用函数。这次：block = "green", n = 4（值只是例子，改成你需要的。）',
   },
 };

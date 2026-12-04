@@ -88,6 +88,8 @@ export const en: Strings = {
     chipWhereWord: (chip: string, word: string) => `The ${chip} chip takes the place of a word in quotes. Tap this word in your code, then tap the chip: ${word}`,
     chipWhereList: (last: string) => `Colour chips go inside the [ ]. Tap right after ${last}, then tap the chip.`,
     chipWhereLine: 'First tap the line the chip goes after. It goes in below that line.',
+    chipWhereWhile: 'The while chip goes on an empty line. Tap an empty line first.',
+    elseExists: 'This if already has an else: line. Tap the chip that goes below it.',
     undo: 'Undo',
   },
   err: {
@@ -284,6 +286,6 @@ export const en: Strings = {
     'pillar()': 'Calls the function: all the lines inside it run, in order.',
     'bot.place("stone", "up")': 'Puts a stone on top of the square ahead: the top of a pillar.',
     'def bridge(block, n):': 'Makes a function that takes two values. The names in brackets (parameters) get the values you call it with.',
-    'bridge("blue", 2)': 'Calls the function with two values. This time: block = "blue", n = 2',
+    'bridge("green", 4)': 'Calls the function with two values. This time: block = "green", n = 4 (The values are only an example: change them to what you need.)',
   },
 };
