@@ -297,3 +297,27 @@ test('the ghost demo makes no sound, while a real run does', async ({ page }) =>
   await runCode(page, L5.startCode);
   await page.waitForFunction(() => (window as any).__sounds > 0, null, { timeout: 10_000 });
 });
+
+for (const vp of [{ width: 1280, height: 720 }, { width: 390, height: 664 }])
+  test(`level 11 at ${vp.width}x${vp.height}: all three pillar spots stay in view while the robot builds`, async ({ page }) => {
+    await page.setViewportSize(vp);
+    await page.goto('/?level=11');
+    await runCode(page, LEVELS[10].reference);
+    const spots = LEVELS[10].goal.blocks!.map((b) => b.at);
+    const margins: number[] = [];
+    await page.waitForTimeout(600); // the camera turns to the robot
+    while (!(await page.locator('#result').isVisible())) {
+      margins.push(await page.evaluate((spots) => {
+        const v = (window as any).__pyblock.view, V = v.robot.position.constructor, W = v.canvas.clientWidth, H = v.canvas.clientHeight;
+        let m = Infinity;
+        for (const s of spots) for (const dx of [0, 1]) for (const dy of [0, 1]) for (const dz of [0, 1]) {
+          const q = v.worldToScreen(new V(s.x + dx, s.y + dy, s.z + dz));
+          m = Math.min(m, q ? Math.min(q.x, W - q.x, q.y, H - q.y) : -1);
+        }
+        return m;
+      }, spots));
+      await page.waitForTimeout(250);
+    }
+    expect(margins.length).toBeGreaterThan(3);
+    expect(Math.min(...margins)).toBeGreaterThan(0);
+  });

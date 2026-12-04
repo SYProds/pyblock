@@ -36,6 +36,8 @@ export interface Level {
   stars: [number, number];
   /** Start camera angle in radians from straight behind the robot (default 0.35); larger shows the level from the side. */
   cameraYaw?: number;
+  /** Camera distance from the robot in blocks (default 7), for levels whose build is too wide to see up close. */
+  cameraDist?: number;
   /** A new concept: the start code is played as a ghost demo (Task 6). */
   demo?: true;
 }

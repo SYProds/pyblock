@@ -12,6 +12,7 @@ export function createHud() {
     // The word hides on narrow screens (CSS), so the button is also named for screen readers.
     $('hint').ariaLabel = $('hint').lastElementChild!.textContent = S.ui.hint;
     next.textContent = S.ui.next;
+    $('close').ariaLabel = S.ui.close;
     picker.value = l;
     picker.ariaLabel = S.ui.language;
     pick.ariaLabel = S.ui.pickLevel;
@@ -22,6 +23,7 @@ export function createHud() {
   const press = (id: string, cb: () => void) => ($(id).onclick = (e) => (e.detail > 0 && $(id).blur(), cb()));
   let onNext: (() => void) | undefined;
   next.onclick = () => onNext?.();
+  $('close').onclick = () => (result.hidden = true);
   return {
     relabel,
     onLang: (cb: (l: Lang) => void) => (picker.onchange = () => cb(picker.value as Lang)),
@@ -46,9 +48,12 @@ export function createHud() {
       con.scrollTop = con.scrollHeight;
     },
     clearLog: () => con.replaceChildren(),
-    showResult(r: { success: boolean; message: string; stars: string }, next?: () => void) {
+    /** lead and tail are left out on narrow screens (CSS), where the panel must stay one small row. */
+    showResult(r: { stars: string; lead: string; lines: string; tail: string }, next?: () => void) {
       $('result-stars').textContent = r.stars;
-      $('result-msg').textContent = r.message;
+      $('result-lead').textContent = r.lead;
+      $('result-lines').textContent = r.lines;
+      $('result-tail').textContent = r.tail;
       onNext = next;
       $('next').hidden = !next;
       result.hidden = false;

@@ -223,6 +223,9 @@ export const LEVELS: Level[] = [
     fills: [box(0, 0, 0, 8, 0, 10, Block.Grass), box(4, 0, 5, 4, 0, 8, Block.Sand), box(2, 0, 5, 3, 0, 5, Block.Sand)],
     bot: { pos: { x: 4, y: 1, z: 8 }, facing: 0 },
     player: { x: 3, y: 1, z: 9 },
+    // From behind on the left and further back: the pillars rise on the far side, and the third spot stays in view.
+    cameraYaw: -0.9,
+    cameraDist: 9,
     goal: { blocks: [[5, 8], [5, 5], [2, 4]].flatMap(([x, z]) => [1, 2].map((y) => ({ at: { x, y, z }, block: Block.Stone }))) },
     api: [...ALL],
     inventory: { stone: Infinity },

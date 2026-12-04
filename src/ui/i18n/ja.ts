@@ -37,6 +37,7 @@ export const ja: Strings = {
     sound: 'サウンド',
     cleanRun: 'ロボットが失敗した動きがあったよ。★3つはミスなしで！',
     callParens: (name: string) => `関数を呼ぶときは ${name}() のようにかっこをつけよう。`,
+    close: 'とじる',
   },
   err: {
     SyntaxError: '書き方がまちがっているよ。かっこ ()、引用符 ""、カンマ (,)、コロン (:)、字下げを確かめよう。',

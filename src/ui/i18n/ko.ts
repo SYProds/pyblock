@@ -36,6 +36,7 @@ export const ko = {
     sound: '소리',
     cleanRun: '로봇이 실패한 행동이 있었어요. 별 3개는 실수 없이!',
     callParens: (name: string) => `함수를 부를 때는 ${name}()처럼 괄호를 붙여요.`,
+    close: '닫기',
   },
   err: {
     SyntaxError: '문법이 맞지 않아요. 괄호 (), 따옴표 "", 쉼표 (,), 콜론 (:), 들여쓰기를 확인해 봐요.',

@@ -11,7 +11,6 @@
     <div id="app">
       <main id="stage">
         <canvas id="world"></canvas>
-        <div id="bubble" hidden></div>
         <div id="title"></div>
         <div id="inv" hidden></div>
         <div id="tools">
@@ -20,10 +19,13 @@
           <button id="speed"></button>
           <button id="sound"></button>
         </div>
+        <!-- after the overlays it may cross, before the result panel -->
+        <div id="bubble" hidden></div>
         <div id="result" hidden role="dialog">
           <p id="result-stars"></p>
-          <p id="result-msg"></p>
+          <p id="result-msg"><span id="result-lead" class="wide"></span> <span id="result-lines"></span> <span id="result-tail" class="wide"></span></p>
           <button id="next"></button>
+          <button id="close">×</button>
         </div>
       </main>
       <aside id="panel">

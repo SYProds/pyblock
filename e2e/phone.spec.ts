@@ -2,6 +2,7 @@ import { devices, expect, test, type Page } from '@playwright/test';
 
 const { defaultBrowserType: _, ...iphone } = devices['iPhone 17 Pro'];
 test.use(iphone);
+import { LEVELS } from '../src/levels';
 import { S } from '../src/ui/strings';
 import { runCode, setCode } from './helpers';
 
@@ -102,3 +103,38 @@ async function touchDrag(page: Page, from: { x: number; y: number }, dx: number,
     await page.goto('/');
     expect(await page.evaluate(() => (window as any).__pyblock.view.avatar.visible)).toBe(false);
   });
+
+  test('a long speech bubble wraps inside the 3D view, and the console keeps the whole text', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 664 });
+    await page.goto('/?level=7');
+    await runCode(page, LEVELS[6].startCode);
+    await expect(page.locator('#console')).not.toBeEmpty({ timeout: 15_000 });
+    await page.waitForTimeout(150);
+    const [b, s] = await Promise.all(['#bubble', '#stage'].map((q) => page.locator(q).boundingBox()));
+    expect(b, 'bubble shown').not.toBeNull();
+    expect([b!.x >= s!.x, b!.x + b!.width <= s!.x + s!.width, b!.y >= s!.y, b!.y + b!.height <= s!.y + s!.height]).toEqual([true, true, true, true]);
+    const long = '가나다라마바사아자차'.repeat(20);
+    await runCode(page, `bot.say("${long}")`);
+    await expect(page.locator('#console')).toContainText(long, { timeout: 10_000 });
+    const text = (await page.locator('#bubble').textContent())!;
+    expect(text.length).toBeLessThanOrEqual(120);
+    expect(text.endsWith('…')).toBe(true);
+  });
+
+  for (const id of [1, 12])
+    test(`level ${id}: on a phone the success panel is one small row that leaves the robot in view and can be closed`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 664 });
+      await page.goto(`/?level=${id}`);
+      await runCode(page, LEVELS[id - 1].reference);
+      await expect(page.locator('#result')).toBeVisible({ timeout: 20_000 });
+      await page.waitForTimeout(500); // the camera settles on the robot
+      const box = (await page.locator('#result').boundingBox())!;
+      expect(box.height).toBeLessThanOrEqual(72);
+      const robot = await page.evaluate(() => {
+        const v = (window as any).__pyblock.view, r = v.canvas.getBoundingClientRect(), p = v.robot.position;
+        return [0, 0.5, 1].map((dy) => { const q = v.worldToScreen(p.clone().setY(p.y + dy)); return { x: r.left + q.x, y: r.top + q.y }; });
+      });
+      for (const p of robot) expect(p.x > box.x && p.x < box.x + box.width && p.y > box.y && p.y < box.y + box.height, JSON.stringify(p)).toBe(false);
+      await page.getByRole('button', { name: S.ui.close }).click();
+      await expect(page.locator('#result')).toBeHidden();
+    });

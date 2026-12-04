@@ -63,6 +63,7 @@ const touch = matchMedia('(hover: none) and (pointer: coarse)').matches;
 view.avatar.visible = !touch;
 const controls = createAvatarControls({ avatar: view.avatar, orbit: view.orbit, canvas, getWorld: () => world, getSpawn: () => level.player });
 const yawOf = (f: Facing) => (-f * Math.PI) / 2;
+const startDist = view.orbit.dist;
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
 const { head: robotHead, body, arms } = view.robot.userData as { head: THREE.Object3D; body: THREE.Object3D; arms: THREE.Object3D[] };
@@ -116,7 +117,7 @@ function refreshLevels() {
 }
 
 function say(text: string, ms = 2500) {
-  bubble.textContent = text;
+  bubble.textContent = text.length > 120 ? `${text.slice(0, 119)}…` : text; // the console keeps the whole text
   bubble.hidden = false;
   bubbleUntil = performance.now() + ms;
 }
@@ -199,6 +200,7 @@ function load(i: number) {
   setStage(applyVariant(level, 0)); // variant 0 until a run picks one
   controls.place(level.player);
   view.orbit.yaw = yawOf(level.bot.facing) + (level.cameraYaw ?? 0.35); // start behind the robot so "forward" points into the screen
+  view.orbit.dist = level.cameraDist ?? startDist;
   view.follow(touch ? view.robot : view.avatar);
   view.snap();
   bubble.hidden = true;
@@ -315,8 +317,7 @@ async function run() {
     // Short enough for 3 stars but a failed action took one: say that, not "fewer lines".
     const why = stars < starsFor(level, code) ? S.ui.cleanRun : stars < 3 ? S.ui.moreStars(level.stars[0]) : '';
     const lines = `${S.ui.lines(countLines(code))}${why && ` ${why}`}`;
-    const message = `${S.ui.success} ${lines}`;
-    hud.showResult({ success: true, message: last ? `${message} ${S.ui.allDone}` : message, stars: starText(stars) }, last ? undefined : () => load(index + 1));
+    hud.showResult({ stars: starText(stars), lead: S.ui.success, lines, tail: last ? S.ui.allDone : '' }, last ? undefined : () => load(index + 1));
   } else {
     const bare = bareCall(code);
     if (bare) editor.markError(bare.line);
@@ -377,8 +378,11 @@ function frame(now: number) {
   if (!bubble.hidden) {
     const p = view.worldToScreen(head.copy(view.robot.position).setY(view.robot.position.y + 1.35));
     if (now > bubbleUntil || !p) bubble.hidden = true;
-    // Keep the bubble inside the 3D view even when the robot is near its edge.
-    else bubble.style.transform = `translate(${Math.min(Math.max(p.x, 70), canvas.clientWidth - 70)}px, ${Math.max(p.y, 40)}px) translate(-50%, -100%)`;
+    else {
+      // Keep the whole bubble inside the 3D view even when the robot is near its edge.
+      const half = bubble.offsetWidth / 2 + 4, h = bubble.offsetHeight + 4;
+      bubble.style.transform = `translate(${Math.min(Math.max(p.x, half), canvas.clientWidth - half)}px, ${Math.min(Math.max(p.y, h), canvas.clientHeight - 4)}px) translate(-50%, -100%)`;
+    }
   }
   view.render(dt);
   requestAnimationFrame(frame);

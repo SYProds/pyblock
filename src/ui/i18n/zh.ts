@@ -38,6 +38,7 @@ export const zh: Strings = {
     sound: '声音',
     cleanRun: '机器人有动作失败了。3 颗星要一次都不失误！',
     callParens: (name: string) => `调用函数时要加括号，比如 ${name}()`,
+    close: '关闭',
   },
   err: {
     SyntaxError: '这行写法不对。检查括号 ()、引号 ""、逗号 (,)、冒号 (:) 和缩进。',
