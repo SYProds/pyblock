@@ -27,6 +27,32 @@ export function suggest(word: string, options: string[]): string | null {
 }
 
 const unquote = (s: string) => s.replace(/^'(.*)'$/, '$1');
+const indent = (s: string) => s.length - s.trimStart().length;
+/** Each line without its strings and comments. */
+const bareLines = (code: string) => code.split('\n').map((l) => l.replace(/'[^']*'|"[^"]*"/g, '""').split('#')[0]);
+
+/** The first header line (for, if, else, while, def...) with no indented line under it, 1-based, up to line `upTo`. */
+function noBody(code: string, upTo: number) {
+  const lines = bareLines(code);
+  const i = lines.findIndex((l, i) => {
+    if (i >= upTo || !/^\s*(for|if|elif|else|while|def)\b.*:\s*$/.test(l)) return false;
+    const next = lines.slice(i + 1).find((x) => x.trim());
+    return next === undefined || indent(next) <= indent(l);
+  });
+  return i < 0 ? null : i + 1;
+}
+
+/** A call of a function inside its own def: { name, line } of the first one. */
+export function selfCall(code: string) {
+  const lines = bareLines(code);
+  for (const [d, l] of lines.entries()) {
+    const name = /^\s*def (\w+)\s*\(/.exec(l)?.[1];
+    if (!name) continue;
+    for (let i = d + 1; i < lines.length && (!lines[i].trim() || indent(lines[i]) > indent(l)); i++)
+      if (new RegExp(`\\b${name}\\s*\\(`).test(lines[i])) return { name, line: i + 1 };
+  }
+  return null;
+}
 
 /** Turns a MicroPython exception (type + traceback text) into a kid-friendly message; code is the program, for the line texts. */
 export function toPyError(type: string, traceback: string, code = ''): PyErrorInfo {
@@ -96,9 +122,14 @@ export function toPyError(type: string, traceback: string, code = ''): PyErrorIn
       return py(S.err.TypeError);
     }
     case 'SyntaxError': {
-      const at = bare(line), prev = bare(line && line - 1), indent = (s: string) => s.length - s.trimStart().length;
-      if (/^\s*(for|if|elif|else|while|def)\b/.test(at) && !at.includes(':')) return py(S.err.colon);
-      if (prev.trim().endsWith(':') && at.trim() && indent(at) <= indent(prev)) return py(S.err.colonIndent);
+      // MicroPython points at the line after an unclosed bracket (or past the end): name the line that opened it.
+      for (const n of line ? [line, line - 1] : []) {
+        const b = bare(n), open = [['(', ')'], ['[', ']']].find(([o, c]) => b.split(o).length > b.split(c).length);
+        if (open) return { ...py(S.err.unclosed(n, open[1])), line: n };
+      }
+      if (/^\s*(for|if|elif|else|while|def)\b/.test(bare(line)) && !bare(line).includes(':')) return py(S.err.colon);
+      const head = noBody(code, line ?? Infinity);
+      if (head) return { ...py(S.err.noBody(head)), line: head };
       return py(S.err.SyntaxError);
     }
     case 'IndentationError':
@@ -111,8 +142,11 @@ export function toPyError(type: string, traceback: string, code = ''): PyErrorIn
       return py(msg.includes('for integer') ? S.err.intConv : S.err.ValueError);
     case 'NotImplementedError':
       return py(msg.includes('slices with step') ? S.err.sliceStep : S.err.NotImplementedError);
-    case 'RuntimeError':
-      return py(msg.includes('recursion') ? S.err.recursion : S.err.other(type));
+    case 'RuntimeError': {
+      if (!msg.includes('recursion')) return py(S.err.other(type));
+      const self = selfCall(code); // mark the call, not the line the recursion happened to stop on
+      return self ? { ...py(S.err.selfCall(self.name, self.line)), line: self.line } : py(S.err.recursion);
+    }
     default:
       return py(S.err.other(type));
   }

@@ -22,7 +22,7 @@ export async function createRunner(o: { wasmUrl: string; onBeat?: (line: number)
       for (let i = 0; i < n; i++) {
         const r = stepForward(world, bot, dir);
         const from = bot.pos;
-        if (!push(r.ok ? { kind: 'move', line, from, to: r.to, ok: true } : { kind: 'move', line, from, to: from, ok: false, reason: r.reason })) return -1;
+        if (!push(r.ok ? { kind: 'move', line, from, to: r.to, ok: true } : { kind: 'move', line, from, to: from, ok: false, reason: r.reason, ...(dir === 'back' && { back: true as const }) })) return -1;
         if (!r.ok) break;
         bot = { ...bot, pos: r.to };
         moved++;

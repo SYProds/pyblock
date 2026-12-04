@@ -309,8 +309,9 @@ async function run() {
   hud.setRunning(false);
   view.follow(view.robot);
   // 2,000 events would take minutes to watch: replay the first few so the kid sees what the loop did, then keep the rest of the output.
+  // A function that calls itself without end: about 2 s of it, then the message.
   const tooMany = r.error?.type === 'TooManyActions';
-  const how = await replayer.play(tooMany ? r.events.slice(0, 30) : r.events);
+  const how = await replayer.play(tooMany ? r.events.slice(0, 30) : r.error?.type === 'RuntimeError' ? r.events.slice(0, 7) : r.events);
   if (how === 'cancelled' || id !== runId) return;
   if (tooMany) for (const e of r.events.slice(30)) if (e.kind === 'print') hud.log(e.text);
   const msgs = explain(runLevel, code, r);
@@ -337,7 +338,10 @@ async function run() {
     hud.showResult({ stars: starText(stars), lead: S.ui.success, lines, tail }, last ? undefined : () => load(index + 1));
   }
   // A success lists its failed actions in run order; otherwise the most important goes last, where the short phone console stays scrolled.
-  for (const m of r.success ? msgs : [...msgs].reverse()) hud.log(withLine(m));
+  // The same message again (a line failing on every pass of a loop) is one line with how many times.
+  const times = new Map<string, number>();
+  for (const m of r.success ? msgs : [...msgs].reverse()) times.set(withLine(m), (times.get(withLine(m)) ?? 0) + 1);
+  for (const [t, n] of times) hud.log(n > 1 ? `${t} (×${n})` : t);
   if (!r.success && msgs.length) say(text(msgs[0]));
   if (!r.error) editor.markError(msgs.find((m) => m.line)?.line ?? null); // an error marks its own line
 }

@@ -1,4 +1,5 @@
-import { toPyError } from '../src/python/errors';
+import { selfCall, toPyError } from '../src/python/errors';
+import { S } from '../src/ui/strings';
 import { beforeAll, expect, test } from 'bun:test';
 
 import type { ApiName, PyErrorInfo } from '../src/shared/types';
@@ -54,6 +55,37 @@ test('ValueError, ImportError and unsupported features get fitting messages', ()
   expect(toPyError('RuntimeError', 'Traceback (most recent call last):\n  File "user.py", line 2, in f\nRuntimeError: maximum recursion depth exceeded').ko).toContain('자기');
 });
 
+// Level 11 with pillar() indented into its own def: never run for real (see above), the message comes from the code.
+const SELF = 'def pillar():\n    bot.turn("right")\n    bot.place("stone")\n    bot.turn("left")\n    bot.move("forward", 3)\n    pillar()\n\npillar()\n';
+test('a function that calls itself names the call and marks its line, not where the recursion stopped', () => {
+  expect(selfCall(SELF)).toEqual({ name: 'pillar', line: 6 });
+  expect(selfCall('def f():\n    bot.move()\n\nf()\nf()\n')).toBeNull(); // calls outside the def
+  expect(selfCall('def f(n):\n    for i in range(n):\n        f(1)\n')).toEqual({ name: 'f', line: 3 });
+  const e = toPyError('RuntimeError', 'Traceback (most recent call last):\n  File "user.py", line 8, in <module>\n  File "user.py", line 2, in pillar\nRuntimeError: maximum recursion depth exceeded', SELF);
+  expect(e.ko).toBe(S.err.selfCall('pillar', 6));
+  expect(e.ko).toBe('pillar() 안에서 자기 자신을 또 부르고 있어요. 6번째 줄 앞 빈칸을 지워서 함수 밖으로 빼요.');
+  expect(e.line).toBe(6);
+  for (const t of Object.values(S.err)) if (typeof t === 'string') expect(t).not.toContain('멈추는 조건'); // never taught
+});
+
+test('a header with nothing indented under it names that line, at the end of the code too (C2)', () => {
+  for (const [code, line] of [['bot.move()\nfor i in range(3):', 2], ['for i in range(3):\n', 1], ['while True:\nbot.move()', 1], ['def f():\n\nbot.move()\n', 1], ['if True:\n    bot.move()\nelse:', 3]] as const) {
+    const e = err(code);
+    expect(e.ko, code).toBe(S.err.noBody(line));
+    expect(e.line, code).toBe(line);
+  }
+  expect(S.err.noBody(4)).toBe('4번째 줄 아래에 반복하거나 실행할 줄이 없어요. 다음 줄을 빈칸 4개로 들여쓰고 명령을 써요.');
+});
+
+test('a missing closing bracket names the line that opened it (F6)', () => {
+  for (const [code, line, br] of [['bot.move("forward", 6\nbot.move()', 1, ')'], ['bot.move("forward"\n', 1, ')'], ['x = [1, 2\nbot.move()\n', 1, ']'], ['bot.move()\nbot.say("(")\nbot.move(\n', 3, ')']] as const) {
+    const e = err(code);
+    expect(e.ko, code).toBe(S.err.unclosed(line, br));
+    expect(e.line, code).toBe(line);
+  }
+  expect(S.err.unclosed(2, ')')).toBe('2번째 줄에 닫는 괄호가 빠졌어요: )');
+});
+
 test('wrong argument kinds give friendly korean messages', () => {
   const a = err('bot.move(3)');
   expect(a.type).toBe('BotArgError');
@@ -89,11 +121,11 @@ test('indentation and syntax errors report their line', () => {
   const i = err('x = 1\n  y = 2');
   expect(i.type).toBe('IndentationError');
   expect(i.line).toBe(2);
-  // MicroPython calls a missing indent after ':' a SyntaxError, so that message must mention indentation too.
+  // MicroPython calls a missing indent after ':' a SyntaxError on the next line: the message names the header and indenting.
   const m = err('if True:\nbot.move()');
   expect(m.type).toBe('SyntaxError');
-  expect(m.line).toBe(2);
-  expect(m.ko).toContain('들여쓰기');
+  expect(m.line).toBe(1);
+  expect(m.ko).toContain('들여쓰');
   const s = err('bot.move(');
   expect(s.type).toBe('SyntaxError');
   expect(s.ko).toMatch(/[가-힣]/);

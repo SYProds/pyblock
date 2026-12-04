@@ -49,3 +49,28 @@ test('too many actions: the first steps replay before the error shows', async ({
   expect(await pos(page)).toEqual({ x: 3, y: 1, z: 0 }); // walked to the edge of the map, as the run did
   await expect(page.locator('#console')).toContainText(S.ui.atLine(2, S.ui.edge));
 });
+
+test('level 11: a function that calls itself is named within 5 s, with the call line marked', async ({ page }) => {
+  await page.goto('/?level=11');
+  const code = 'def pillar():\n    bot.turn("right")\n    bot.place("stone")\n    bot.place("stone", "up")\n    bot.turn("left")\n    bot.move("forward", 3)\n    pillar()\n\npillar()';
+  await runCode(page, code);
+  await expect(page.locator('#console .err')).toHaveText(S.err.selfCall('pillar', 7), { timeout: 5_000 });
+  await expect(page.locator('.cm-line.cm-error-line')).toHaveCount(1);
+  await expect(page.locator('.cm-line').nth(6)).toHaveClass(/cm-error-line/);
+});
+
+test('level 5: an extra move indented into the loop says so first, and its five failures are one console line', async ({ page }) => {
+  await page.goto('/?level=5');
+  await runCode(page, 'for i in range(6):\n    bot.place("plank", "down")\n    bot.move()\n    bot.move()');
+  await expect(page.locator('#result')).toBeVisible({ timeout: 20_000 });
+  const loop = S.ui.atLine(4, S.ui.loopRepeat('bot.move()'));
+  await expect(page.locator('#result-msg')).toContainText(loop);
+  await expect(page.locator('#console > div')).toHaveText([loop, `${S.ui.atLine(4, S.ui.waterPlace('plank'))} (×5)`]);
+});
+
+test('level 3: a missing ) is named on its own line, not the next one', async ({ page }) => {
+  await page.goto('/?level=3');
+  await runCode(page, 'bot.move("forward", 6\nbot.move()');
+  await expect(page.locator('#console .err')).toHaveText(S.err.unclosed(1, ')'), { timeout: 10_000 });
+  await expect(page.locator('.cm-line').nth(0)).toHaveClass(/cm-error-line/);
+});

@@ -87,6 +87,7 @@ function failures(level: Level, r: RunResult): Msg[] {
       out.push(e.reason === 'full' && placed.some((p) => same(p.at, e.at)) ? msg('placeAgain', {}, e.line)
         : e.reason === 'none' ? msg('placeNone', { block: e.block, bag }, e.line) : msg(PLACE_FAIL[e.reason!], {}, e.line));
     } else if (e.kind === 'dig') out.push(msg(DIG_FAIL[e.reason!], {}, e.line));
+    else if (e.back) out.push(msg(e.reason === 'edge' ? 'edge' : `${e.reason!}Back`, {}, e.line)); // a step backwards: what is behind
     else if (e.reason === 'wall') out.push(wall(level, r.world, bot, placed, e.line));
     else if (e.reason === 'water' || e.reason === 'hole') {
       // Where the kid carries blocks, water and holes are there to be filled; otherwise the flag may be round a corner.
@@ -116,8 +117,9 @@ function reach(level: Level, code: string, r: RunResult, g: Vec3): Msg | null {
   // With random variants the distance is the puzzle: only say how far when the run itself showed it.
   if (o.ahead > 0 && !o.right && !level.variants) return msg('reachAhead', { n: o.ahead });
   if (!o.ahead && !o.right) return msg('notYet');
-  const dir = Math.abs(o.right) > Math.abs(o.ahead) ? (o.right > 0 ? 'right' : 'left') : o.ahead > 0 ? 'ahead' : 'back';
-  return msg('reachFar', { dir: S.ui.dirs[dir] });
+  if (Math.abs(o.ahead) + Math.abs(o.right) === 1) return o.ahead > 0 ? msg('reachAhead', { n: 1 }) : msg('reachNext', { side: o.ahead < 0 ? 'back' : o.right > 0 ? 'right' : 'left' });
+  if (!level.variants) return msg('reachLeft', { ahead: o.ahead, right: o.right });
+  return msg('reachDir', { side: Math.abs(o.right) > Math.abs(o.ahead) ? (o.right > 0 ? 'right' : 'left') : o.ahead > 0 ? 'ahead' : 'back' });
 }
 
 /** The first goal cell (in goal order) that is not right yet. */
@@ -127,8 +129,11 @@ function blocks(goal: NonNullable<Goal['blocks']>, w: World): Msg {
   if (isSolid(at(c.at))) return msg('blockWrong', { i: i + 1, want: name(c.block), got: name(at(c.at)) });
   const below = goal.find((d) => d.at.x === c.at.x && d.at.z === c.at.z && d.at.y === c.at.y - 1);
   if (below && at(below.at) === below.block) return msg('pillarTop', { block: name(c.block) });
-  const empty = goal.filter((d) => !isSolid(at(d.at)));
-  return msg('blocksEmpty', { n: empty.length, names: [...new Set(empty.map((d) => name(d.block)))].join(', ') });
+  const empty = goal.filter((d) => !isSolid(at(d.at))), names = [...new Set(empty.map((d) => name(d.block)))].join(', ');
+  // Level 11's spots are pillars, cells stacked in a column: also say how many pillars are not finished.
+  const col = (c: Vec3) => `${c.x},${c.z}`, cols = new Set(goal.map((d) => col(d.at)));
+  if (cols.size * 2 <= goal.length) return msg('pillarsEmpty', { n: empty.length, p: new Set(empty.map((d) => col(d.at))).size, names });
+  return msg('blocksEmpty', { n: empty.length, names });
 }
 
 function goal(level: Level, code: string, r: RunResult): Msg | null {
@@ -140,17 +145,40 @@ function goal(level: Level, code: string, r: RunResult): Msg | null {
 }
 
 /**
+ * A command that failed again and again as the last line of a loop that already does it once:
+ * the extra line went into the loop by mistake (Enter after a loop line indents the next one).
+ */
+function loopRepeat(code: string, r: RunResult): Msg[] {
+  const lines = code.split('\n'), ind = (l: string) => l.length - l.trimStart().length, fails = new Map<number, number>();
+  for (const e of r.events) if ('ok' in e && !e.ok) fails.set(e.line, (fails.get(e.line) ?? 0) + 1);
+  for (const [n, k] of fails) {
+    const l = lines[n - 1] ?? '', cmd = /^\s*(bot\.\w+)/.exec(l)?.[1];
+    let h = n - 2; // the line that opens this line's block
+    while (h >= 0 && (!lines[h].trim() || ind(lines[h]) >= ind(l))) h--;
+    const after = lines.slice(n).find((x) => x.trim());
+    if (k >= 2 && cmd && h >= 0 && /^\s*(for|while)\b/.test(lines[h]) && (after === undefined || ind(after) <= ind(lines[h]))
+      && lines.slice(h + 1, n - 1).some((x) => x.trim().startsWith(cmd))) return [msg('loopRepeat', { cmd: l.trim() }, n)];
+  }
+  return [];
+}
+
+/**
  * What to tell the kid after a run on the concrete level it ran on, most important first.
  * A success lists its failed actions (they cost the third star); a failure gives what Python missed, the first failed action and what the goal still lacks.
  * A Python error's own text is r.error; this only adds what the code and the events show.
  */
 export function explain(level: Level, code: string, r: RunResult): Msg[] {
-  if (r.success) return failures(level, r);
-  const out = codeHints(code);
+  const loop = loopRepeat(code, r);
+  if (r.success) return [...loop, ...failures(level, r)];
+  const out = [...loop, ...codeHints(code)];
   if (r.error?.type === 'TooManyActions') {
     if (!moves(r).length && r.events.some((e) => e.kind === 'look')) out.push(msg('loopNoMove'));
     else if (level.goal.reach && overWall(level.goal.reach, r)) out.push(msg('overWall'));
   }
-  const first = failures(level, r)[0], left = r.error ? null : goal(level, code, r);
-  return [...out, ...(first ? [first] : []), ...(left ? [left] : [])];
+  const first = failures(level, r)[0];
+  let left = r.error ? null : goal(level, code, r);
+  // One flag direction per run: a failed step that already says where the flag is wins over where the robot ended.
+  if (/Turn$/.test(first?.key ?? '') && /^reach(Ahead|Left|Next|Dir)$/.test(left?.key ?? '')) left = null;
+  const spots = level.goal.blocks, off = spots ? r.events.filter((e) => e.kind === 'place' && e.ok && !spots.some((c) => same(c.at, e.at))).length : 0;
+  return [...out, ...(first ? [first] : []), ...(left && off ? [msg('offSpot', { n: off })] : []), ...(left ? [left] : [])];
 }

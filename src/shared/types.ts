@@ -44,7 +44,7 @@ export interface Level {
 }
 
 export type RunEvent =
-  | { kind: 'move'; line: number; from: Vec3; to: Vec3; ok: boolean; reason?: 'wall' | 'edge' | 'hole' | 'water' }
+  | { kind: 'move'; line: number; from: Vec3; to: Vec3; ok: boolean; reason?: 'wall' | 'edge' | 'hole' | 'water'; back?: true } // back: a failed step backwards
   | { kind: 'turn'; line: number; facing: Facing }
   | { kind: 'say'; line: number; text: string }
   | { kind: 'place'; line: number; at: Vec3; block: string; ok: boolean; reason?: 'full' | 'none' | 'edge' }

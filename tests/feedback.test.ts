@@ -46,13 +46,49 @@ test('reach: the wrong way (L1 start code), steps short, steps past, and not mov
   expect(last(play(3, 'bot.say("6")\n').msgs).key).toBe('notMoved');
 });
 
-test('reach off a straight line says the flag is still far and on which side', () => {
-  expect(last(play(2, 'bot.move("forward")\n').msgs)).toMatchObject({ key: 'reachFar', params: { dir: S.ui.dirs.right } });
+test('reach off a straight line says how many steps forward and to which side, from where the robot faces (L2, L6)', () => {
+  const l2 = last(play(2, 'bot.move("forward")\n').msgs);
+  expect(l2).toMatchObject({ key: 'reachLeft', params: { ahead: 1, right: 2 } });
+  expect(text(l2)).toBe('깃발까지 앞으로 1칸, 오른쪽으로 2칸 남았어요.');
+  // One step from the flag, beside the robot: "right next to it", not "still far".
+  const l6 = play(6, 'for i in range(2):\n    bot.move()\n    bot.turn("right")\n    bot.move()\n    bot.turn("left")\nbot.move()\n').msgs;
+  expect(l6).toEqual([{ key: 'reachNext', params: { side: 'right' }, line: null }]);
+  expect(text(l6[0])).toBe('깃발이 로봇 바로 오른쪽 옆이에요.');
 });
 
 test('a level with random variants never tells a distance the run did not show (L8 if instead of while)', () => {
   const m = last(play(8, 'if bot.look() != "brick":\n    bot.move()\n').msgs);
-  expect(m).toMatchObject({ key: 'reachFar', params: { dir: S.ui.dirs.ahead } });
+  expect(m).toMatchObject({ key: 'reachDir', params: { side: 'ahead' } });
+});
+
+test('a run says where the flag is once: a failed step that names its side drops the end-position one (L6)', () => {
+  const { msgs } = play(6, 'for i in range(3):\n    bot.move()\n    bot.turn("right")\n');
+  expect(msgs).toEqual([{ key: 'waterTurn', params: { dir: S.ui.dirs.left, side: 'left' }, line: 2 }]);
+});
+
+test('a step backwards into water or a hole says what is behind, not ahead (L3, L7)', () => {
+  expect(play(3, 'bot.move("back")\n').msgs[0]).toEqual({ key: 'waterBack', params: {}, line: 1 });
+  expect(text(play(3, 'bot.move("back")\n').msgs[0])).toContain('뒤는 물이에요');
+  expect(play(7, 'bot.turn("right")\nbot.turn("right")\nbot.move("back")\n', 1).msgs[0]).toEqual({ key: 'holeBack', params: {}, line: 3 });
+});
+
+test('a command that fails on every pass as the extra last line of a loop says it is inside the loop (L5), not on the L7 start code', () => {
+  const extra = 'for i in range(6):\n    bot.place("plank", "down")\n    bot.move()\n    bot.move()\n';
+  const won = play(5, extra);
+  expect(won.r.success).toBe(true);
+  expect(won.msgs[0]).toEqual({ key: 'loopRepeat', params: { cmd: 'bot.move()' }, line: 4 });
+  expect(text(won.msgs[0])).toBe('bot.move() 줄이 반복 안에 있어서 여러 번 실행됐어요. 반복이 끝난 뒤 한 번만 하려면 줄 앞 빈칸을 지워요.');
+  expect(won.msgs.slice(1).map((m) => m.key)).toEqual(Array(5).fill('waterPlace')); // the console shows these as one line (×5)
+  expect(play(5, extra.replace('6', '5')).msgs[0]).toMatchObject({ key: 'loopRepeat', line: 4 }); // a failed run too
+  for (const v of [0, 1, 2]) expect(play(7, LEVELS[6].startCode, v).msgs.map((m) => m.key)).not.toContain('loopRepeat');
+});
+
+test('blocks placed off the see-through spots are counted, and level 11 counts pillars', () => {
+  const walkedOff = play(11, `${L11_DEF}\npillar()\nbot.move("forward", 3)\npillar()\nbot.move("forward", 3)\npillar()\n`).msgs;
+  expect(walkedOff).toEqual([{ key: 'offSpot', params: { n: 2 }, line: null }, { key: 'pillarsEmpty', params: { n: 2, p: 1, names: 'stone' }, line: null }]);
+  expect(text(walkedOff[1])).toBe('아직 빈 자리가 2칸(기둥 1개) 있어요: stone');
+  expect(last(play(10, LEVELS[9].startCode).msgs)).toMatchObject({ key: 'blocksEmpty' }); // a wall, not pillars
+  expect(play(10, LEVELS[9].startCode).msgs.map((m) => m.key)).not.toContain('offSpot');
 });
 
 test('water ahead with the flag to the side names the side and the turn (L2)', () => {
@@ -170,8 +206,11 @@ test('a missing colon and a missing indent after a colon get their own messages'
     expect(e.ko).toBe(S.err.colon);
     expect(e.line).toBe(line);
   }
-  for (const code of ['if True:\nbot.move()', 'for i in range(2):\n    if i == 0:\n        bot.move()\n    else:\n    bot.move()\n']) expect(err(3, code).ko).toBe(S.err.colonIndent);
-  expect(err(3, 'bot.move(').ko).toBe(S.err.SyntaxError);
+  for (const [code, line] of [['if True:\nbot.move()', 1], ['for i in range(2):\n    if i == 0:\n        bot.move()\n    else:\n    bot.move()\n', 4]] as const) {
+    expect(err(3, code).ko).toBe(S.err.noBody(line));
+    expect(err(3, code).line).toBe(line);
+  }
+  expect(err(3, 'bot.move(').ko).toBe(S.err.unclosed(1, ')'));
 });
 
 test('steps written with a decimal point', () => {
