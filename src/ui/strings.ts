@@ -30,6 +30,7 @@ export const S = {
     steps: (given: string) => `칸 수는 1 이상의 정수로 써 줘요. ${given}는 쓸 수 없어요.`,
     locked: (name: string) => `'${name}' 명령은 아직 배우지 않았어요. 다음 레벨에서 만나요!`,
     tired: '로봇이 지쳤어요! 끝나지 않는 반복이 있나 봐요.',
+    load: '파이썬을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.',
     other: (type: string) => `코드를 실행하다가 문제가 생겼어요. (${type})`,
   },
 };

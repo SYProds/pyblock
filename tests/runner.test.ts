@@ -68,3 +68,8 @@ test('consecutive runs do not leak state', () => {
   expect(r.error?.type).toBe('NameError');
   expect(run('bot.move("forward", 3)').final.pos).toEqual({ x: 4, y: 1, z: 5 });
 });
+
+test('changes a kid makes to bot do not carry into the next run', () => {
+  expect(run('bot.turn = "left"').error).toBeNull();
+  expect(run('bot.turn("left")').error).toBeNull();
+});

@@ -50,15 +50,13 @@ class Bot:
         _check("say")
         _done(_bot.say(str(text), _cur[0]))
 
-bot = Bot()
-
 def _print(*args, sep=" ", end="\n"):
     _done(_bot.out(sep.join([str(a) for a in args]), _cur[0]))
 
 def _run(src, allowed):
     _allowed[:] = allowed.split(",")
     _cur[0] = 0
-    g = {"bot": bot, "print": _print, "__name__": "__main__"}
+    g = {"bot": Bot(), "print": _print, "__name__": "__main__"}  # fresh each run: edits to bot must not leak
     sys.settrace(_tr)
     try:
         exec(compile(src, "user.py", "exec"), g)

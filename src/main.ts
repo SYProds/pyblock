@@ -32,6 +32,7 @@ let index = Math.max(0, LEVELS.findIndex((l) => l.id === Number(new URLSearchPar
 let level: Level, world: World, shown: BotState;
 let runId = 0; // bumped whenever a run is superseded (new run, stop, level change)
 let bubbleUntil = 0;
+let lastResult: RunResult | null = null;
 
 const controls = createAvatarControls({ avatar: view.avatar, orbit: view.orbit, canvas, getWorld: () => world, getSpawn: () => level.player });
 const yawOf = (f: Facing) => (-f * Math.PI) / 2;
@@ -118,6 +119,7 @@ async function run() {
   hud.setRunning(true);
   const r = await client.run(level, editor.getCode());
   if (id !== runId) return;
+  lastResult = r;
   hud.setRunning(false);
   view.follow(view.robot);
   // 2,000 events of an endless loop would take minutes to watch; show the error right away.
@@ -167,4 +169,4 @@ function frame(now: number) {
 requestAnimationFrame(frame);
 
 // Test hook (e2e): read-only handles to the live scene.
-Object.assign(window, { __pyblock: { view, get levelIndex() { return index; }, get shown() { return shown; } } });
+Object.assign(window, { __pyblock: { view, get levelIndex() { return index; }, get shown() { return shown; }, get lastResult() { return lastResult; } } });

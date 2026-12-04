@@ -50,6 +50,8 @@ export function toPyError(type: string, traceback: string): PyErrorInfo {
       if (kind === 'steps') return own(S.err.steps(given));
       return own(S.err.locked(given));
     }
+    case 'LoadError':
+      return own(S.err.load);
     case 'TooManyActions':
     case 'Timeout':
       return own(S.err.tired);
