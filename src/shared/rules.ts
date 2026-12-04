@@ -1,5 +1,5 @@
-import { Block, isSolid } from './blocks';
-import type { BotState, Facing, Level, Vec3 } from './types';
+import { BLOCKS, Block, blockByName, isSolid } from './blocks';
+import type { BotState, Facing, Inventory, Level, Vec3 } from './types';
 import { World } from './world';
 
 const DIRS: [number, number][] = [[0, -1], [1, 0], [0, 1], [-1, 0]];
@@ -27,6 +27,48 @@ export function stepForward(w: World, bot: BotState, dir: 'forward' | 'back'): S
   if (isSolid(w.get(tx, y - 1, tz))) return { ok: true, to: { x: tx, y, z: tz } };
   if (isSolid(w.get(tx, y - 2, tz))) return { ok: true, to: { x: tx, y: y - 1, z: tz } };
   return { ok: false, reason: w.get(tx, y - 1, tz) === Block.Water || w.get(tx, y - 2, tz) === Block.Water ? 'water' : 'edge' };
+}
+
+export type Where = 'forward' | 'up' | 'down';
+
+/** The cell a place/dig/look works on: the cell in front, at the same height, one up, or one down. */
+export function targetCell(bot: BotState, where: Where): Vec3 {
+  const [dx, dz] = DIRS[bot.facing];
+  const { x, y, z } = bot.pos;
+  return { x: x + dx, y: y + (where === 'up' ? 1 : where === 'down' ? -1 : 0), z: z + dz };
+}
+
+/** Places into air or water (water is overwritten). Uses one block unless the inventory is Infinity. */
+export function place(w: World, bot: BotState, inv: Inventory, name: string, where: Where):
+  { ok: true; at: Vec3 } | { ok: false; at: Vec3; reason: 'full' | 'none' | 'edge' } {
+  const at = targetCell(bot, where);
+  if (!w.inBounds(at.x, at.y, at.z)) return { ok: false, at, reason: 'edge' };
+  if (isSolid(w.get(at.x, at.y, at.z))) return { ok: false, at, reason: 'full' };
+  const b = blockByName(name);
+  if (b === undefined || !(inv[name] > 0)) return { ok: false, at, reason: 'none' };
+  w.set(at.x, at.y, at.z, b);
+  if (inv[name] !== Infinity) inv[name]--;
+  return { ok: true, at };
+}
+
+/** Digs a solid block into the inventory. The goal block is too hard to dig. */
+export function dig(w: World, bot: BotState, inv: Inventory, where: Where):
+  { ok: true; at: Vec3; block: string } | { ok: false; at: Vec3; reason: 'empty' | 'hard' | 'edge' } {
+  const at = targetCell(bot, where);
+  if (!w.inBounds(at.x, at.y, at.z)) return { ok: false, at, reason: 'edge' };
+  const b = w.get(at.x, at.y, at.z);
+  if (!isSolid(b)) return { ok: false, at, reason: 'empty' };
+  if (b === Block.Goal) return { ok: false, at, reason: 'hard' };
+  const block = BLOCKS[b].name;
+  w.set(at.x, at.y, at.z, Block.Air);
+  inv[block] = (inv[block] ?? 0) + 1;
+  return { ok: true, at, block };
+}
+
+/** Name of the block the robot would work on; out-of-map cells read as air. */
+export function look(w: World, bot: BotState, where: Where): string {
+  const { x, y, z } = targetCell(bot, where);
+  return BLOCKS[w.get(x, y, z)].name;
 }
 
 export function turn(f: Facing, side: 'left' | 'right'): Facing {

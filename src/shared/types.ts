@@ -6,6 +6,9 @@ export type Facing = 0 | 1 | 2 | 3;
 /** pos is the cell the 1-block-tall robot occupies. */
 export type BotState = { pos: Vec3; facing: Facing };
 
+/** Block name to count; Infinity means unlimited and never goes down. */
+export type Inventory = Record<string, number>;
+
 export type ApiName = 'move' | 'turn' | 'say';
 
 export interface Level {
