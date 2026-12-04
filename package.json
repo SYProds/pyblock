@@ -1,0 +1,26 @@
+{
+  "name": "pyblock",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "bun test tests",
+    "typecheck": "tsc --noEmit",
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --port 4173 --strictPort",
+    "e2e": "playwright test --trace off"
+  },
+  "dependencies": {
+    "@codemirror/lang-python": "6.2.1",
+    "@micropython/micropython-webassembly-pyscript": "1.29.0-6",
+    "codemirror": "6.0.2",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "@types/bun": "1.4.5",
+    "@types/three": "0.187.0",
+    "typescript": "7.0.2",
+    "vite": "8.4.1"
+  }
+}
