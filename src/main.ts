@@ -140,7 +140,7 @@ function load(i: number) {
   placeRobot(level.bot);
   view.setGoal(runLevel.goal);
   controls.place(level.player);
-  view.orbit.yaw = yawOf(level.bot.facing) + 0.35; // start behind the robot so "forward" points into the screen
+  view.orbit.yaw = yawOf(level.bot.facing) + (level.cameraYaw ?? 0.35); // start behind the robot so "forward" points into the screen
   view.follow(touch ? view.robot : view.avatar);
   view.snap();
   bubble.hidden = true;
@@ -260,4 +260,4 @@ function frame(now: number) {
 requestAnimationFrame(frame);
 
 // Test hook (e2e): read-only handles to the live scene.
-Object.assign(window, { __pyblock: { view, get levelIndex() { return index; }, get shown() { return shown; }, get lastResult() { return lastResult; }, get runLevel() { return runLevel; } } });
+Object.assign(window, { __pyblock: { view, get levelIndex() { return index; }, get shown() { return shown; }, get lastResult() { return lastResult; }, get runLevel() { return runLevel; }, get world() { return world; } } });

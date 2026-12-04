@@ -34,6 +34,10 @@ export interface Level {
   reference: string;
   /** Most code lines for 3 stars and for 2 stars; more earns 1. */
   stars: [number, number];
+  /** Start camera angle in radians from straight behind the robot (default 0.35); larger shows the level from the side. */
+  cameraYaw?: number;
+  /** A new concept: the start code is played as a ghost demo (Task 6). */
+  demo?: true;
 }
 
 export type RunEvent =

@@ -49,7 +49,7 @@ test('say text is kept in the console and the NPC reacts to success', async ({ p
   await runCode(page, 'bot.say("안녕")\nbot.move("forward", 6)');
   await expect(page.locator('#result')).toBeVisible({ timeout: 10_000 });
   await expect(page.locator('#console')).toContainText('안녕');
-  await expect(page.locator('#npc')).toHaveText(S.ui.npcAllDone);
+  await expect(page.locator('#npc')).toHaveText(S.ui.npcSuccess);
 });
 
 test('a horizontal trackpad swipe does not zoom, and a released drag does not keep orbiting', async ({ page }) => {

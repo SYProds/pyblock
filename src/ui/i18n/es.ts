@@ -6,7 +6,7 @@ export const es: Strings = {
     run: '▶ Ejecutar',
     stop: '■ Parar',
     next: 'Siguiente nivel ▶',
-    success: '¡Lo lograste! El robot llegó a la bandera.',
+    success: '¡Lo lograste! Objetivo cumplido.',
     notYet: 'Todavía no llega a la bandera. Cuenta cuántas casillas faltan.',
     unbuilt: 'La construcción aún no está terminada. Mira otra vez dónde están los bloques transparentes.',
     wrongSay: 'El robot no dijo la respuesta correcta. Piensa qué debería decir.',
@@ -76,8 +76,113 @@ export const es: Strings = {
     other: (type: string) => `Algo salió mal al ejecutar tu código. (${type})`,
   },
   levels: {
-    1: { title: 'Primeros pasos', npc: "¡La bandera está justo delante del robot! ¿Cambias 'back' (atrás) por 'forward' (adelante)?" },
-    2: { title: 'La curva', npc: '¡El camino gira a la derecha! Camina hasta la esquina y gira con bot.turn("right").' },
-    3: { title: 'El puente largo', npc: '¡Qué puente tan largo! El número entre paréntesis es cuántas casillas avanzas de una vez. ¿Cuántas hay hasta la bandera?' },
+    1: {
+      title: 'Primeros pasos',
+      npc: "¡La bandera está justo delante del robot! ¿Cambias 'back' (atrás) por 'forward' (adelante)?",
+      hints: [
+        'La bandera está hacia donde mira el robot. ¡Solo una casilla!',
+        'La palabra entre los paréntesis de bot.move es la dirección: forward es adelante y back es atrás.',
+        'Prueba esto: bot.move("forward")',
+      ],
+    },
+    2: {
+      title: 'La curva',
+      npc: '¡El camino gira a la derecha! Camina hasta la esquina y gira con bot.turn("right").',
+      hints: [
+        'Hay dos casillas hasta la esquina y, después de girar, otras dos hasta la bandera.',
+        'Los comandos se ejecutan línea por línea, de arriba abajo. Avanza, gira y vuelve a avanzar.',
+        'Avanza dos veces, añade esta línea y avanza dos más: bot.turn("right")',
+      ],
+    },
+    3: {
+      title: 'El puente largo',
+      npc: '¡Qué puente tan largo! El número entre paréntesis es cuántas casillas avanzas de una vez. ¿Cuántas hay hasta la bandera?',
+      hints: [
+        'Cuenta las casillas entre el robot y la bandera.',
+        'El segundo valor de bot.move es el número de casillas. Con una línea puedes avanzar muchas.',
+        'La bandera está a 6 casillas: bot.move("forward", 6)',
+      ],
+    },
+    4: {
+      title: 'Puente y muro',
+      npc: '¡Al puente le falta una casilla y luego un muro de piedra corta el paso! Tapa el agua con un tablón y cava el muro.',
+      hints: [
+        'Pon el tablón, cruza por donde estaba el agua y camina hasta el muro.',
+        'bot.place pone un bloque en la casilla de delante y bot.dig saca el bloque de delante. Para tapar agua, usa "down" (abajo) como lugar.',
+        'Después del tablón, sigue así: bot.move("forward", 2), bot.dig() ¡y luego hasta la bandera!',
+      ],
+    },
+    5: {
+      title: 'Puente de tablones',
+      npc: '¡Hay seis casillas de agua! Un bucle for repite poner un tablón y dar un paso. ¿Cuántas veces?',
+      hints: [
+        'Cuenta cuántos tablones necesitas para cruzar. ¡Después del último, un paso más hasta la bandera!',
+        'Las líneas con sangría bajo for i in range(6): se repiten 6 veces. Lo que va después del bucle no lleva sangría.',
+        'Cámbialo a for i in range(6): y añade bot.move() al final del todo, fuera del bucle.',
+      ],
+    },
+    6: {
+      title: 'Camino en zigzag',
+      npc: '¡El camino hace zigzag como una escalera! Un bucle puede tener varios comandos dentro. ¿Qué hace en cada vuelta?',
+      hints: [
+        'Una casilla adelante, gira a la derecha, una casilla, gira a la izquierda. Eso se repite tres veces.',
+        'Las líneas con la misma sangría bajo for se repiten juntas como un grupo, en el mismo orden.',
+        'El número es 3 y dentro del bucle van dos líneas más: bot.move() y bot.turn("left")',
+      ],
+    },
+    7: {
+      title: '¿Mineral o agujero?',
+      npc: 'Cada casilla tiene un mineral que tapa el paso o un agujero. Cambia en cada ejecución: ¡mira delante y decide qué hacer!',
+      hints: [
+        'Si es mineral, cávalo; si es un agujero, pon un tablón; luego da un paso. Hazlo en cada casilla.',
+        'if ejecuta las líneas de debajo si la condición se cumple; si no, se ejecutan las de else. bot.look() te dice el nombre del bloque de delante.',
+        'La línea bajo else: es bot.place("plank", "down"). Mételo todo dentro de for i in range(8): ¡y añade otro bot.move() al final!',
+      ],
+    },
+    8: {
+      title: 'Hasta el muro',
+      npc: '¡La distancia al muro cambia en cada ejecución! Haz que el robot siga avanzando hasta ver ladrillos.',
+      hints: [
+        'No cuentes casillas. Solo mira si la casilla de delante es de ladrillo.',
+        'Las líneas bajo while condición: se repiten mientras la condición se cumpla. == significa igual y != significa distinto.',
+        'Cambia solo el ==: while bot.look() != "brick":',
+      ],
+    },
+    9: {
+      title: 'Contar minerales',
+      npc: '¡Recorre el pasillo hasta el final, cava los minerales por el camino y di cuántos cavaste! El número cambia en cada ejecución.',
+      hints: [
+        'Mira cada casilla; si es mineral, cávalo y suma uno. Al llegar, di cuántos contaste.',
+        'Una variable es una caja que guarda un valor. n = n + 1 hace que el valor de n crezca en 1.',
+        'Dentro del bucle, bajo if bot.look() == "ore": van dos líneas, bot.dig() y n = n + 1. Al terminar el bucle: bot.say(n)',
+      ],
+    },
+    10: {
+      title: 'Muro arcoíris',
+      npc: '¡Llena los huecos transparentes con bloques del arcoíris! Pon nombres de colores en la lista y el bucle los usa uno por uno.',
+      hints: [
+        'El orden es rojo, naranja, amarillo, verde y azul. Añade más colores a la lista.',
+        'Una lista guarda varios valores entre [ ], separados por comas. La línea for c in colors: pone cada valor en c, uno tras otro.',
+        'Añade tres colores más: colors = ["red", "orange", "yellow", ...]',
+      ],
+    },
+    11: {
+      title: 'Tres columnas',
+      npc: '¡Construye tres columnas iguales de dos bloques! Escribe una columna una sola vez en una función y llámala varias veces.',
+      hints: [
+        'Construye una columna y muévete dos casillas a un lado. Hazlo tres veces.',
+        'Las líneas con sangría bajo def pillar(): son la función. Cada vez que escribes pillar(), esas líneas se ejecutan.',
+        'Una línea más en la función: bot.place("stone", "up"). Para ir de lado: bot.turn("right"), bot.move("forward", 2), bot.turn("left")',
+      ],
+    },
+    12: {
+      title: 'Muro de colores',
+      npc: '¡Construye un muro seguido: 3 rojos, 2 azules y 1 amarillo! Si le das valores a la función, construye algo distinto cada vez.',
+      hints: [
+        'Llama a la misma función tres veces. Solo cambian el color y el largo.',
+        'block y n, entre los paréntesis tras el nombre de la función, son parámetros. Al llamar wall("blue", 2), block vale blue y n vale 2.',
+        'Después de wall("red", 3), llámala igual para 2 azules y 1 amarillo.',
+      ],
+    },
   },
 };
