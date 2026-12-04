@@ -235,3 +235,65 @@ test('a function named without () is told to add the brackets, on its line', asy
   await expect(page.locator('#console')).toContainText(S.ui.callParens('pillar'), { timeout: 10_000 });
   await expect(page.locator('.cm-line').nth(code.split('\n').indexOf('pillar'))).toHaveClass(/cm-error-line/);
 });
+
+test('💡 during a run shows only the hint; after a success, the demo first hides the result panel', async ({ page }) => {
+  const w = watch(page);
+  await page.goto('/?level=5');
+  await robotIs(page, 'ghost');
+  await robotIs(page, 'solid');
+  await setCode(page, L5.reference);
+  await page.locator('#run').click();
+  await page.waitForFunction((z) => (window as any).__pyblock.shown.pos.z < z, L5.bot.pos.z, { timeout: 10_000 });
+  await page.locator('#hint').click();
+  await page.locator('#hint').click();
+  await expect(page.locator('#npc')).toContainText(TABLES.ko.levels[5].hints[1]);
+  await expect(page.locator('#result')).toContainText(S.ui.success, { timeout: 20_000 });
+  expect(await page.evaluate(() => { let s = true; (window as any).__pyblock.view.robot.traverse((m: any) => m.material && m.material.opacity < 1 && (s = false)); return s; })).toBe(true);
+  await page.locator('#hint').click();
+  await page.locator('#hint').click(); // hint 2 again, now with nothing running: the demo
+  await expect(page.locator('#result')).toBeHidden();
+  await robotIs(page, 'ghost');
+  expect(w.errors).toEqual([]);
+});
+
+const rotation = (page: Page) => page.evaluate(() => {
+  const p = (window as any).__pyblock, r = p.view.robot;
+  return { x: r.rotation.x, y: r.rotation.y, z: r.rotation.z, yaw: (-p.shown.facing * Math.PI) / 2, lift: r.position.y - p.shown.pos.y };
+});
+
+test('Stop in the middle of a turn or a bonk leaves the robot upright, facing the way it shows', async ({ page }) => {
+  await page.goto('/?level=2');
+  await runCode(page, 'for i in range(20):\n    bot.turn("left")');
+  await page.waitForFunction(() => (window as any).__pyblock.shown.facing !== 0, null, { timeout: 10_000 });
+  await page.waitForTimeout(120);
+  await page.locator('#stop').click();
+  await page.waitForTimeout(100);
+  let r = await rotation(page);
+  expect(r.y).toBeCloseTo(r.yaw, 5);
+  await runCode(page, 'for i in range(20):\n    bot.move("back")'); // water behind: every step is a bonk
+  await page.waitForFunction(() => (window as any).__pyblock.lastResult?.events.length === 20, null, { timeout: 10_000 });
+  await page.waitForTimeout(450);
+  await page.locator('#stop').click();
+  await page.waitForTimeout(100);
+  r = await rotation(page);
+  expect([r.x, r.z, r.lift]).toEqual([0, 0, 0]);
+  expect(r.y).toBeCloseTo(r.yaw, 5);
+});
+
+test('the ghost demo makes no sound, while a real run does', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as any, start = AudioBufferSourceNode.prototype.start;
+    w.__sounds = 0;
+    AudioBufferSourceNode.prototype.start = function (...a: any[]) { w.__sounds++; return start.apply(this, a as any); };
+  });
+  await page.goto('/?level=5');
+  await robotIs(page, 'ghost');
+  await robotIs(page, 'solid');
+  await page.locator('#hint').click(); // the first click also unlocks audio
+  await page.locator('#hint').click(); // hint 2: the demo again, now that sound could play
+  await ghostMoved(page, L5.bot.pos.z);
+  await robotIs(page, 'solid');
+  expect(await page.evaluate(() => (window as any).__sounds)).toBe(0);
+  await runCode(page, L5.startCode);
+  await page.waitForFunction(() => (window as any).__sounds > 0, null, { timeout: 10_000 });
+});

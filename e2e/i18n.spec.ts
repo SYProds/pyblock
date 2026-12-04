@@ -31,3 +31,11 @@ test('the language picker switches right away and is remembered after reload', a
   await runCode(page, 'bot.move("forward")');
   await expect(page.locator('#result')).toContainText(TABLES.zh.ui.success, { timeout: 10_000 });
 });
+
+test('switching language after a success keeps the success line in the NPC box', async ({ page }) => {
+  await page.goto('/');
+  await runCode(page, 'bot.move("forward")');
+  await expect(page.locator('#result')).toBeVisible({ timeout: 10_000 });
+  await page.locator('#lang').selectOption('en');
+  await expect(page.locator('#npc')).toHaveText(TABLES.en.ui.npcSuccess);
+});

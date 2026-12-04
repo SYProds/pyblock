@@ -18,6 +18,8 @@ export function createHud() {
     speed.ariaLabel = S.ui.speed;
     sound.ariaLabel = S.ui.sound;
   };
+  // A mouse or touch press lets go of the button, so a later Space jumps instead of pressing it again; keys keep focus (detail 0).
+  const press = (id: string, cb: () => void) => ($(id).onclick = (e) => (e.detail > 0 && $(id).blur(), cb()));
   let onNext: (() => void) | undefined;
   next.onclick = () => onNext?.();
   return {
@@ -53,8 +55,8 @@ export function createHud() {
     },
     hideResult: () => (result.hidden = true),
     setRunning: (on: boolean) => ($<HTMLButtonElement>('run').disabled = on),
-    onRun: (cb: () => void) => ($('run').onclick = cb),
-    onStop: (cb: () => void) => ($('stop').onclick = cb),
-    onHint: (cb: () => void) => ($('hint').onclick = cb),
+    onRun: (cb: () => void) => press('run', cb),
+    onStop: (cb: () => void) => press('stop', cb),
+    onHint: (cb: () => void) => press('hint', cb),
   };
 }

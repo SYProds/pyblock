@@ -74,3 +74,25 @@ test('Space activates a focused Run button', async ({ page }) => {
   await page.keyboard.press('Space');
   await expect(page.locator('#result')).toBeVisible({ timeout: 10_000 });
 });
+
+test('after a click on Run, Stop or 💡, Space goes to the world; a key press keeps the focus', async ({ page }) => {
+  await page.goto('/');
+  await setCode(page, 'bot.move("forward")');
+  await page.locator('#run').click();
+  await expect(page.locator('#result')).toBeVisible({ timeout: 10_000 });
+  await page.evaluate(() => { (window as any).__last = (window as any).__pyblock.lastResult; });
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(1000);
+  expect(await page.evaluate(() => (window as any).__pyblock.lastResult === (window as any).__last)).toBe(true);
+  await expect(page.locator('#result')).toBeVisible();
+  for (const id of ['#run', '#stop', '#hint']) {
+    if (id !== '#run') await page.locator(id).click();
+    await expect(page.locator(id)).not.toBeFocused();
+  }
+  await page.keyboard.press('Space'); // the world, not 💡 again
+  await expect(page.locator('#npc')).toContainText('1/3');
+  await page.locator('#hint').focus();
+  await page.keyboard.press('Space');
+  await expect(page.locator('#npc')).toContainText('2/3');
+  await expect(page.locator('#hint')).toBeFocused();
+});

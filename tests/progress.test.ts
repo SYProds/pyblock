@@ -26,3 +26,9 @@ test('a throwing storage still progresses in memory', () => {
 test('garbage in storage means no progress', () => {
   expect(loadProgress({ getItem: () => '{oops', setItem: () => {} }).stars).toEqual({});
 });
+
+test('saved stars are whole numbers from 0 to 3; anything else is clamped or dropped', () => {
+  const s = { getItem: () => JSON.stringify({ stars: { 1: 5, 2: -1, 3: 2.7, 4: 'x', 5: null, 6: 3 } }), setItem: () => {} };
+  expect(loadProgress(s).stars).toEqual({ 1: 3, 2: 0, 3: 2, 6: 3 });
+  expect(loadProgress({ getItem: () => '{"stars": 7}', setItem: () => {} }).stars).toEqual({});
+});

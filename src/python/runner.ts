@@ -29,13 +29,17 @@ export async function createRunner(o: { wasmUrl: string; onBeat?: (line: number)
       }
       return moved;
     },
+    // Record first, change after: a kid's try/except around the cap must not leave a change without its event.
     turn(side: 'left' | 'right', line: number): number {
-      bot = { ...bot, facing: turn(bot.facing, side) };
-      return push({ kind: 'turn', line, facing: bot.facing }) ? 0 : -1;
+      const facing = turn(bot.facing, side);
+      if (!push({ kind: 'turn', line, facing })) return -1;
+      bot = { ...bot, facing };
+      return 0;
     },
     say(text: string, line: number): number {
+      if (!push({ kind: 'say', line, text })) return -1;
       said = text;
-      return push({ kind: 'say', line, text }) ? 0 : -1;
+      return 0;
     },
     // place/dig/look answer -1 at the event cap (bot_py raises TooManyActions)
     place(block: string, where: Where, line: number): number {

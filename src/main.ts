@@ -36,8 +36,11 @@ const view = (() => {
   }
 })();
 let progress = loadProgress();
-// ?level=N opens that level, or the highest open one before it.
-let index = Math.max(0, LEVELS.findIndex((l) => l.id === Number(new URLSearchParams(location.search).get('level'))));
+// ?level=N opens that level, or the highest open one before it; otherwise the level the kid was on, if still open.
+const asked = new URLSearchParams(location.search).get('level');
+const savedLevel = (() => { try { return localStorage.getItem('pyblock.level'); } catch { return null; } })();
+let index = Math.max(0, LEVELS.findIndex((l) => l.id === Number(asked ?? savedLevel)));
+if (asked === null && !isUnlocked(progress, index)) index = 0;
 while (!isUnlocked(progress, index)) index--;
 const starText = (n: number) => '★'.repeat(n) + '☆'.repeat(3 - n);
 const speedSaved = (() => { try { return localStorage.getItem('pyblock.speed'); } catch { return null; } })();
@@ -51,6 +54,7 @@ let runId = 0; // bumped whenever a run is superseded (new run, stop, level chan
 let bubbleUntil = 0;
 let lastResult: RunResult | null = null;
 let hintStep = 0; // 0 = the NPC line, 1-3 = that hint
+let cheer: 'npcSuccess' | 'npcAllDone' | null = null; // the NPC's success line, shown until a hint or another level
 let ghost = false; // a demo is playing: the robot is see-through
 const demoSeen = new Set<number>(); // levels whose demo played on entry this page session
 
@@ -176,15 +180,14 @@ function apply(ev: RunEvent, t: number) {
   }
 }
 
-const replayOpts: ConstructorParameters<typeof Replayer>[0] = {
+const replayer = new Replayer({
   apply,
   onLine: (n) => editor.highlightLine(n),
   // A demo is not the kid's run: its output stays out of their console.
   onSay: (t) => (say(t), ghost || hud.log(`🤖 ${t}`)),
   onPrint: (t: string) => ghost || hud.log(t),
   stepMs: fast ? 150 : 300,
-};
-const replayer = new Replayer(replayOpts);
+});
 
 function load(i: number) {
   runId++;
@@ -192,6 +195,7 @@ function load(i: number) {
   client.stop();
   index = i;
   level = LEVELS[i];
+  try { localStorage.setItem('pyblock.level', String(level.id)); } catch {}
   setStage(applyVariant(level, 0)); // variant 0 until a run picks one
   controls.place(level.player);
   view.orbit.yaw = yawOf(level.bot.facing) + (level.cameraYaw ?? 0.35); // start behind the robot so "forward" points into the screen
@@ -199,6 +203,7 @@ function load(i: number) {
   view.snap();
   bubble.hidden = true;
   hintStep = 0;
+  cheer = null;
   showLevelText();
   refreshLevels();
   hud.hideResult();
@@ -215,7 +220,7 @@ function showLevelText() {
   const t = S.levels[level.id];
   hud.setTitle(S.ui.level(level.id, t.title));
   hud.setSpeed(fast ? '×2' : '×1');
-  hud.setNpc(hintStep ? `💡 ${hintStep}/3 ${t.hints[hintStep - 1]}` : t.npc);
+  hud.setNpc(cheer ? S.ui[cheer] : hintStep ? `💡 ${hintStep}/3 ${t.hints[hintStep - 1]}` : t.npc);
 }
 
 /** Plays the start code once on variant 0 with a see-through robot, then puts the level back (spec §6.2). Not a run: no result or message. */
@@ -223,6 +228,7 @@ async function playDemo() {
   const id = ++runId;
   replayer.cancel();
   hud.setRunning(false);
+  hud.hideResult();
   setStage(applyVariant(level, 0));
   setGhost(true);
   view.follow(view.robot);
@@ -301,7 +307,8 @@ async function run() {
     say('🎉');
     sound.play('success');
     hintStep = 0;
-    hud.setNpc(last ? S.ui.npcAllDone : S.ui.npcSuccess);
+    cheer = last ? 'npcAllDone' : 'npcSuccess';
+    hud.setNpc(S.ui[cheer]);
     const stars = starsFor(level, code, r.events);
     progress = saveStars(progress, level.id, stars);
     refreshLevels();
@@ -323,7 +330,7 @@ hud.onRun(run);
 hud.onPick((id) => load(LEVELS.findIndex((l) => l.id === id)));
 hud.onSpeed(() => {
   fast = !fast;
-  replayOpts.stepMs = fast ? 150 : 300;
+  replayer.setSpeed(fast ? 150 : 300);
   hud.setSpeed(fast ? '×2' : '×1');
   try { localStorage.setItem('pyblock.speed', fast ? '2' : '1'); } catch {}
 });
@@ -344,15 +351,18 @@ hud.onStop(() => {
   runId++;
   client.stop();
   replayer.cancel();
-  resetFx();
+  placeRobot(shown); // no robot left mid-step, mid-turn or tilted from a bonk
   hud.setRunning(false);
   if (ghost) return setStage(runLevel); // a stopped demo leaves nothing behind
   hud.log(S.ui.stopped);
 });
 hud.onHint(() => {
   hintStep = Math.min(3, hintStep + 1);
+  cheer = null;
   showLevelText();
-  if (hintStep === 2 && level.demo) playDemo();
+  // The kid's own run keeps going: a hint pressed during it is text only.
+  const kidRun = !ghost && (replayer.playing || client.busy);
+  if (hintStep === 2 && level.demo && !kidRun) playDemo();
 });
 load(index);
 
@@ -376,4 +386,4 @@ function frame(now: number) {
 requestAnimationFrame(frame);
 
 // Test hook (e2e): handles to the live scene, and load() to enter a level again.
-Object.assign(window, { __pyblock: { view, load, get levelIndex() { return index; }, get shown() { return shown; }, get lastResult() { return lastResult; }, get runLevel() { return runLevel; }, get world() { return world; }, get inv() { return inv; } } });
+Object.assign(window, { __pyblock: { view, load, replayer, get levelIndex() { return index; }, get shown() { return shown; }, get lastResult() { return lastResult; }, get runLevel() { return runLevel; }, get world() { return world; }, get inv() { return inv; } } });

@@ -7,7 +7,9 @@ const store = (): Pick<Storage, 'getItem' | 'setItem'> | undefined => { try { re
 export function loadProgress(storage = store()): Progress {
   try {
     const s = JSON.parse(storage?.getItem(KEY) ?? '{}')?.stars;
-    return { stars: s && typeof s === 'object' ? s : {} };
+    // A hand-edited or corrupt value must not break the star text: keep whole numbers 0-3 only.
+    const ok = Object.entries(s && typeof s === 'object' ? s : {}).filter((e): e is [string, number] => Number.isFinite(e[1]));
+    return { stars: Object.fromEntries(ok.map(([id, n]) => [id, Math.min(3, Math.max(0, Math.trunc(n)))])) };
   } catch {
     return { stars: {} };
   }

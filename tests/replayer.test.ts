@@ -4,7 +4,7 @@ import type { RunEvent } from '../src/shared/types';
 
 const mv = (line: number): RunEvent => ({ kind: 'move', line, from: { x: 0, y: 1, z: 0 }, to: { x: 0, y: 1, z: -1 }, ok: true });
 
-function make() {
+function make(stepMs = 300) {
   const log: string[] = [];
   const applied: [number, number][] = [];
   const r = new Replayer({
@@ -12,7 +12,7 @@ function make() {
     onLine: (n) => log.push(`line ${n}`),
     onSay: (t) => log.push(`say ${t}`),
     onPrint: (t) => log.push(`print ${t}`),
-    stepMs: 300,
+    stepMs,
   });
   return { r, log, applied };
 }
@@ -74,4 +74,29 @@ test('long programs replay faster so they finish in reasonable time', async () =
   const p = r.play(Array.from({ length: 400 }, (_, i) => mv(i + 1)));
   r.update(16_000);
   expect(await p).toBe('done');
+});
+
+test('a new speed applies mid-replay, keeping how far the current event has got', async () => {
+  const { r, applied } = make();
+  const p = r.play([mv(1), mv(2)]);
+  r.update(150);
+  r.setSpeed(150);
+  r.update(1);
+  expect(applied.at(-1)![1]).toBeCloseTo(76 / 150);
+  r.update(74);
+  expect(applied.filter(([, t]) => t === 1).map(([l]) => l)).toEqual([1]);
+  r.update(150);
+  expect(await p).toBe('done');
+});
+
+test('×2 also halves the sped-up step of a long program', async () => {
+  const { r } = make(150);
+  let done = false;
+  r.play(Array.from({ length: 400 }, (_, i) => mv(i + 1))).then(() => (done = true));
+  r.update(7_900);
+  await Promise.resolve();
+  expect(done).toBe(false);
+  r.update(200);
+  await Promise.resolve();
+  expect(done).toBe(true);
 });

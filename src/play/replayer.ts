@@ -25,11 +25,23 @@ export class Replayer {
     return ev.kind === 'print' ? 0 : ev.kind === 'say' ? 2 * this.step : this.step;
   }
 
+  /** Long programs speed up so a replay stays around 15 s at ×1 (never below 40 ms a step); a faster base scales all of it. */
+  private setStep() {
+    const old = this.step;
+    this.step = ((this.o.stepMs ?? 300) / 300) * Math.max(40, Math.min(300, 15000 / Math.max(1, this.events.length)));
+    this.elapsed *= this.step / old; // the event in progress keeps how far it has got
+  }
+
+  /** Takes effect at once, also in the middle of a replay. */
+  setSpeed(stepMs: number) {
+    this.o.stepMs = stepMs;
+    this.setStep();
+  }
+
   play(events: RunEvent[]): Promise<'done' | 'cancelled'> {
     this.cancel();
     this.events = events;
-    // Long programs speed up so a replay stays around 15 s (never below 40 ms a step).
-    this.step = Math.max(40, Math.min(this.o.stepMs ?? 300, 15000 / Math.max(1, events.length)));
+    this.setStep();
     this.i = 0;
     this.elapsed = 0;
     this.started = false;
@@ -38,6 +50,10 @@ export class Replayer {
 
   cancel() {
     this.finish('cancelled');
+  }
+
+  get playing() {
+    return !!this.resolve;
   }
 
   private finish(how: 'done' | 'cancelled') {

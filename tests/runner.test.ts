@@ -164,3 +164,15 @@ test('place and dig stop changing the world once the event cap is reached', () =
   expect(r.events.length).toBe(MAX_EVENTS);
   expect(r.world.get(4, 0, 7)).toBe(Block.Air); // the 2,000th event was a dig; the 2,001st place changed nothing
 });
+
+test('a kid catching the event cap cannot turn or speak without an event', () => {
+  const t = run('try:\n    for i in range(2001):\n        bot.turn("left")\nexcept:\n    pass');
+  expect(t.error).toBeNull();
+  const last = t.events.at(-1)!;
+  expect(last.kind === 'turn' && last.facing).toBe(t.final.facing);
+  const code = 'try:\n    for i in range(2000):\n        bot.turn("left")\n    bot.say("hi")\nexcept:\n    pass';
+  const s = run(code, { ...fixtureLevel(), goal: { say: 'hi' } });
+  expect(s.events.some((e) => e.kind === 'say')).toBe(false);
+  expect(s.said).toBeNull();
+  expect(s.success).toBe(false);
+});

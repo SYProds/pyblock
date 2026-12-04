@@ -72,6 +72,10 @@ export class PyClient {
     });
   }
 
+  get busy() {
+    return !!this.finish;
+  }
+
   /** Abandons a run in progress; its promise resolves with no events and no error. */
   stop() {
     if (this.finish) this.kill(null);
