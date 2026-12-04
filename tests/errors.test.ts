@@ -13,10 +13,42 @@ beforeAll(async () => {
   };
 });
 
-test('direction typo gets the spec message', () => {
+test('direction typo suggests the closest direction', () => {
   const e = err('bot.move("foward")');
-  expect(e.ko).toBe("'foward'는 없는 방향이에요. 'forward'를 말한 건가요?");
+  expect(e.ko).toContain("'forward'");
   expect(e.line).toBe(1);
+});
+
+test('a turn word given to move points to bot.turn', () => {
+  for (const code of ['bot.move("right")', 'bot.move("left")', 'bot.right()']) expect(err(code).ko).toContain('bot.turn');
+});
+
+test('a bot command written without bot. says to add it', () => {
+  expect(err('turn("right")').ko).toContain('bot.turn');
+  expect(err('move("forward")').ko).toContain('bot.move');
+  expect(err('Bot.move("forward")').ko).toContain('bot');
+});
+
+test('no message asks a kid to define something, and none glues a particle to a value', () => {
+  const msgs = ['z + 1', 'bot.move("앞")', 'bot.move("back", "x")', 'bot.turn("오른쪽")', 'bot.trun("left")', 'bot.mvoe()'].map((c) => err(c).ko);
+  for (const m of msgs) {
+    expect(m).not.toContain('먼저 만들어');
+    expect(m).not.toMatch(/'[^']*'(는|은|를|을|라는|이라는)/);
+  }
+});
+
+test('each bot command explains what goes inside its brackets', () => {
+  expect(err('bot.turn()').ko).toContain('bot.turn("right")');
+  expect(err('bot.say()').ko).toContain('bot.say(');
+  expect(err('bot.move("forward", 1, 2)').ko).toContain('bot.move("forward", 6)');
+});
+
+test('ValueError, ImportError and unsupported features get fitting messages', () => {
+  expect(err('raise ValueError("x")').ko).not.toContain('숫자로 바꾸');
+  expect(err('int("a")').ko).toContain('숫자');
+  expect(err('import turtle').ko).toContain('random');
+  expect(err('print("abc"[::-1])').ko).toContain('[::-1]');
+  expect(err('def f():\n    return f()\nf()').ko).toContain('자기');
 });
 
 test('wrong argument kinds give friendly korean messages', () => {
@@ -27,6 +59,7 @@ test('wrong argument kinds give friendly korean messages', () => {
     const e = err(code);
     expect(e.type).toBe('BotArgError');
     expect(e.ko).toContain('칸 수');
+    expect(e.ko).toContain('따옴표 없이');
   }
   const t = err('\nbot.turn()');
   expect(t.type).toBe('TypeError');
@@ -37,7 +70,7 @@ test('wrong argument kinds give friendly korean messages', () => {
 test('unknown bot command suggests the closest one', () => {
   const e = err('bot.mvoe()');
   expect(e.type).toBe('AttributeError');
-  expect(e.ko).toContain("'move'");
+  expect(e.ko).toContain('bot.move');
 });
 
 test('NameError names the missing variable and keeps the english original', () => {
@@ -103,4 +136,5 @@ test('a long but finite program names the 2,000 limit', () => {
   const e = err('for i in range(3000):\n    print(i)');
   expect(e.type).toBe('TooManyActions');
   expect(e.ko).toContain('2,000');
+  expect(e.ko).toContain('print');
 });

@@ -41,7 +41,7 @@ test('korean text in comments, say and print survives with correct lines', () =>
 test('blocked move records one failed event, returns 0 and keeps running', () => {
   const r = run('n = bot.move("forward", 3)\nprint(n)', fixtureLevel({ waterAt: { x: 4, z: 7 } }));
   expect(r.error).toBeNull();
-  expect(r.events[0]).toMatchObject({ kind: 'move', ok: false, reason: 'edge', line: 1 });
+  expect(r.events[0]).toMatchObject({ kind: 'move', ok: false, reason: 'water', line: 1 });
   expect(r.events[1]).toEqual({ kind: 'print', line: 2, text: '0' });
   expect(r.final.pos).toEqual({ x: 4, y: 1, z: 8 });
 });
@@ -72,4 +72,16 @@ test('consecutive runs do not leak state', () => {
 test('changes a kid makes to bot do not carry into the next run', () => {
   expect(run('bot.turn = "left"').error).toBeNull();
   expect(run('bot.turn("left")').error).toBeNull();
+});
+
+test('a bot call after a function call is recorded on its own line', () => {
+  expect(lines(run('def f():\n    return 2\nbot.move("forward", f())'), 'move')).toEqual([3, 3]);
+  expect(lines(run('def f():\n    x = 1\n    return x\nx = f(); bot.turn("left")'), 'turn')).toEqual([4]);
+});
+
+test('walking into water is told apart from walking off the map', () => {
+  const water = run('bot.move("forward", 3)', fixtureLevel({ waterAt: { x: 4, z: 7 } }));
+  expect(water.events[0]).toMatchObject({ ok: false, reason: 'water' });
+  const edge = run('bot.turn("left")\nbot.turn("left")\nbot.move("forward", 3)');
+  expect(edge.events.at(-1)).toMatchObject({ ok: false, reason: 'edge' });
 });

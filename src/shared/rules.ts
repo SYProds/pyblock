@@ -1,4 +1,4 @@
-import { isSolid } from './blocks';
+import { Block, isSolid } from './blocks';
 import type { BotState, Facing, Level, Vec3 } from './types';
 import { World } from './world';
 
@@ -10,7 +10,7 @@ export function buildWorld(level: Level): World {
   return w;
 }
 
-export type StepResult = { ok: true; to: Vec3 } | { ok: false; reason: 'wall' | 'edge' };
+export type StepResult = { ok: true; to: Vec3 } | { ok: false; reason: 'wall' | 'edge' | 'water' };
 
 /** Robot movement rules from spec §6.4: climbs or drops one block, never more; water is not standable. */
 export function stepForward(w: World, bot: BotState, dir: 'forward' | 'back'): StepResult {
@@ -26,7 +26,7 @@ export function stepForward(w: World, bot: BotState, dir: 'forward' | 'back'): S
   }
   if (isSolid(w.get(tx, y - 1, tz))) return { ok: true, to: { x: tx, y, z: tz } };
   if (isSolid(w.get(tx, y - 2, tz))) return { ok: true, to: { x: tx, y: y - 1, z: tz } };
-  return { ok: false, reason: 'edge' };
+  return { ok: false, reason: w.get(tx, y - 1, tz) === Block.Water || w.get(tx, y - 2, tz) === Block.Water ? 'water' : 'edge' };
 }
 
 export function turn(f: Facing, side: 'left' | 'right'): Facing {

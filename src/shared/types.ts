@@ -24,7 +24,7 @@ export interface Level {
 }
 
 export type RunEvent =
-  | { kind: 'move'; line: number; from: Vec3; to: Vec3; ok: boolean; reason?: 'wall' | 'edge' }
+  | { kind: 'move'; line: number; from: Vec3; to: Vec3; ok: boolean; reason?: 'wall' | 'edge' | 'water' }
   | { kind: 'turn'; line: number; facing: Facing }
   | { kind: 'say'; line: number; text: string }
   | { kind: 'print'; line: number; text: string };

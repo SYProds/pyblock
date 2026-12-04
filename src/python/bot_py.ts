@@ -12,9 +12,17 @@ _cur = [0]
 _last = [0]
 _allowed = []
 
+_calls = []
+
 def _tr(frame, ev, arg):
     if frame.f_code.co_filename != "user.py":
         return None
+    if ev == "call":
+        _calls.append(_cur[0])  # the caller's line, restored when this frame returns
+    elif ev == "return":
+        if _calls:
+            _cur[0] = _calls.pop()
+        return _tr
     _cur[0] = frame.f_lineno
     now = time.ticks_ms()
     if time.ticks_diff(now, _last[0]) > 100:
@@ -60,6 +68,7 @@ def _input(*args):
 def _run(src, allowed):
     _allowed[:] = allowed.split(",")
     _cur[0] = 0
+    _calls.clear()
     g = {"bot": Bot(), "print": _print, "input": _input, "__name__": "__main__"}  # fresh each run: edits to bot must not leak
     sys.settrace(_tr)
     try:
