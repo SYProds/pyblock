@@ -4,6 +4,7 @@ export const ko = {
     language: '언어',
     run: '▶ 실행',
     stop: '■ 멈춤',
+    hint: '힌트',
     next: '다음 레벨 ▶',
     success: '성공! 목표를 이뤘어요.',
     notYet: '아직 깃발까지 못 갔어요. 몇 칸 더 가야 할지 세어 봐요.',

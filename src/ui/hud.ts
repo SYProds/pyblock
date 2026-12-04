@@ -8,6 +8,8 @@ export function createHud() {
   const relabel = (l: Lang) => {
     $('run').textContent = S.ui.run;
     $('stop').textContent = S.ui.stop;
+    // The word hides on narrow screens (CSS), so the button is also named for screen readers.
+    $('hint').ariaLabel = $('hint').lastElementChild!.textContent = S.ui.hint;
     next.textContent = S.ui.next;
     picker.value = l;
     picker.ariaLabel = S.ui.language;
@@ -37,5 +39,6 @@ export function createHud() {
     setRunning: (on: boolean) => ($<HTMLButtonElement>('run').disabled = on),
     onRun: (cb: () => void) => ($('run').onclick = cb),
     onStop: (cb: () => void) => ($('stop').onclick = cb),
+    onHint: (cb: () => void) => ($('hint').onclick = cb),
   };
 }

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { LEVELS } from '../src/levels';
-import { S } from '../src/ui/strings';
+import { Block } from '../src/shared/blocks';
+import { S, TABLES } from '../src/ui/strings';
 import { runCode, setCode, watch } from './helpers';
 
 test('running empty code during a replay lets the replay finish', async ({ page }) => {
@@ -102,4 +103,118 @@ test('water ahead on a level with blocks to place says to fill it, not to stop',
   await page.goto('/?level=5');
   await runCode(page, 'bot.move("forward", 3)');
   await expect(page.locator('#console')).toContainText(S.ui.waterPlace('plank'), { timeout: 10_000 });
+});
+
+/** Waits until every robot part is see-through ('ghost') or every part is solid ('solid'). */
+const robotIs = (page: Page, want: 'ghost' | 'solid') =>
+  page.waitForFunction((w) => {
+    const o: number[] = [];
+    (window as any).__pyblock.view.robot.traverse((m: any) => m.material && o.push(m.material.opacity));
+    return w === 'ghost' ? o.every((v) => v < 1) : o.every((v) => v === 1);
+  }, want, { timeout: 10_000 });
+
+/** The robot has left its start cell while still see-through: the demo is mid-replay. */
+const ghostMoved = (page: Page, z: number) =>
+  page.waitForFunction((z) => {
+    let ghost = true;
+    (window as any).__pyblock.view.robot.traverse((m: any) => m.material && m.material.opacity === 1 && (ghost = false));
+    return ghost && (window as any).__pyblock.shown.pos.z < z;
+  }, z, { timeout: 10_000 });
+
+const L5 = LEVELS[4];
+
+test('entering a demo level plays its start code with a see-through robot, then puts everything back', async ({ page }) => {
+  const w = watch(page);
+  await page.goto('/?level=5');
+  await ghostMoved(page, L5.bot.pos.z);
+  await robotIs(page, 'solid');
+  const after = await page.evaluate(() => { const p = (window as any).__pyblock; return { shown: p.shown, bridge: p.world.get(2, 0, 9), last: p.lastResult }; });
+  expect(after.shown).toEqual(L5.bot);
+  expect(after.bridge).toBe(Block.Water); // the demo's planks are gone
+  // A demo is not a run: no result, no message, nothing recorded, and the start code stays for the kid to edit.
+  expect(after.last).toBeNull();
+  await expect(page.locator('#result')).toBeHidden();
+  await expect(page.locator('#console')).toBeEmpty();
+  await expect(page.locator('.cm-content')).toContainText('range(2)');
+  expect(w.errors).toEqual([]);
+});
+
+test('the demo plays on the first entry to each level only, and again after a reload', async ({ page }) => {
+  await page.goto('/?level=5');
+  await robotIs(page, 'ghost');
+  await robotIs(page, 'solid');
+  const solidNow = () => page.evaluate(() => { let s = true; (window as any).__pyblock.view.robot.traverse((m: any) => m.material && m.material.opacity < 1 && (s = false)); return s; });
+  await page.evaluate(() => (window as any).__pyblock.load(4)); // level 5 again
+  expect(await solidNow()).toBe(true);
+  await page.evaluate(() => (window as any).__pyblock.load(3)); // level 4 for the first time
+  expect(await solidNow()).toBe(false);
+  await page.reload();
+  await robotIs(page, 'ghost');
+});
+
+test('💡 shows hints 1, 2 and 3 in order, then stays on 3; hint 2 replays the demo', async ({ page }) => {
+  await page.goto('/?level=5');
+  await robotIs(page, 'ghost');
+  await robotIs(page, 'solid');
+  const hints = TABLES.ko.levels[5].hints, npc = page.locator('#npc');
+  await page.locator('#hint').click();
+  await expect(npc).toContainText(hints[0]);
+  await expect(npc).toContainText('1/3');
+  await page.locator('#hint').click();
+  await expect(npc).toContainText(hints[1]);
+  await expect(npc).toContainText('2/3');
+  await robotIs(page, 'ghost');
+  await page.locator('#hint').click();
+  await expect(npc).toContainText(hints[2]);
+  await page.locator('#hint').click();
+  await expect(npc).toContainText(hints[2]);
+  await expect(npc).toContainText('3/3');
+});
+
+test('Run during the demo cancels it: one solid robot and a normal result', async ({ page }) => {
+  const w = watch(page);
+  await page.goto('/?level=5');
+  await robotIs(page, 'ghost');
+  await robotIs(page, 'solid');
+  await setCode(page, L5.reference);
+  await page.locator('#hint').click();
+  await page.locator('#hint').click(); // hint 2 replays the demo
+  await ghostMoved(page, L5.bot.pos.z);
+  await page.locator('#run').click();
+  await expect(page.locator('#result')).toContainText(S.ui.success, { timeout: 20_000 });
+  await page.waitForTimeout(300); // anything the cancelled demo might still do
+  const end = await page.evaluate(() => {
+    const p = (window as any).__pyblock, diff: string[] = [], o: number[] = [];
+    p.view.robot.traverse((m: any) => m.material && o.push(m.material.opacity));
+    const { x: X, y: Y, z: Z } = p.world.size;
+    for (let y = 0; y < Y; y++) for (let z = 0; z < Z; z++) for (let x = 0; x < X; x++)
+      if (p.world.get(x, y, z) !== p.lastResult.world.get(x, y, z)) diff.push(`${x},${y},${z}`);
+    return { robots: p.view.scene.children.filter((c: any) => c.userData.arms).length, solid: o.every((v) => v === 1), shown: p.shown, final: p.lastResult.final, diff };
+  });
+  expect(end.shown).toEqual(end.final);
+  expect({ ...end, shown: 0, final: 0 }).toEqual({ robots: 1, solid: true, shown: 0, final: 0, diff: [] });
+  expect(w.errors).toEqual([]);
+});
+
+test('Stop during the demo puts the robot back at the start, solid', async ({ page }) => {
+  await page.goto('/?level=5');
+  await ghostMoved(page, L5.bot.pos.z);
+  await page.locator('#stop').click();
+  await robotIs(page, 'solid');
+  await page.waitForTimeout(300);
+  const after = await page.evaluate(() => { const p = (window as any).__pyblock; return { shown: p.shown, bridge: p.world.get(2, 0, 9) }; });
+  expect(after).toEqual({ shown: L5.bot, bridge: Block.Water });
+});
+
+test('a new level starts the hints from the beginning', async ({ page }) => {
+  await page.goto('/?level=5');
+  await page.locator('#hint').click();
+  await page.locator('#hint').click();
+  await solve(page, L5.reference);
+  await expect(page.locator('#npc')).toHaveText(S.ui.npcSuccess);
+  await page.locator('#next').click();
+  await expect(page.locator('#npc')).toHaveText(TABLES.ko.levels[6].npc);
+  await page.locator('#hint').click();
+  await expect(page.locator('#npc')).toContainText(TABLES.ko.levels[6].hints[0]);
+  await expect(page.locator('#npc')).toContainText('1/3');
 });

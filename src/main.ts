@@ -38,6 +38,9 @@ let level: Level, runLevel: Level, world: World, shown: BotState;
 let runId = 0; // bumped whenever a run is superseded (new run, stop, level change)
 let bubbleUntil = 0;
 let lastResult: RunResult | null = null;
+let hintStep = 0; // 0 = the NPC line, 1-3 = that hint
+let ghost = false; // a demo is playing: the robot is see-through
+const demoSeen = new Set<number>(); // levels whose demo played on entry this page session
 
 // Phones and tablets have no keyboard to walk with: hide the avatar and keep the camera on the robot.
 const touch = matchMedia('(hover: none) and (pointer: coarse)').matches;
@@ -61,6 +64,27 @@ function placeRobot(b: BotState) {
   shown = { pos: { ...b.pos }, facing: b.facing };
   view.robot.position.set(b.pos.x + 0.5, b.pos.y, b.pos.z + 0.5);
   view.robot.rotation.set(0, yawOf(b.facing), 0);
+}
+
+function setGhost(on: boolean) {
+  if (ghost === on) return;
+  ghost = on;
+  view.robot.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return;
+    o.material.transparent = on;
+    o.material.opacity = on ? 0.45 : 1;
+    o.material.needsUpdate = true; // three.js compiles opaque materials without alpha
+  });
+}
+
+/** Builds the world, goal and robot of one concrete level from scratch; the robot is solid again (ends any demo). */
+function setStage(l: Level) {
+  runLevel = l;
+  world = buildWorld(l);
+  view.setWorld(world);
+  view.setGoal(l.goal);
+  placeRobot(l.bot);
+  setGhost(false);
 }
 
 function say(text: string, ms = 2500) {
@@ -124,8 +148,9 @@ function apply(ev: RunEvent, t: number) {
 const replayer = new Replayer({
   apply,
   onLine: (n) => editor.highlightLine(n),
-  onSay: (t) => (say(t), hud.log(`🤖 ${t}`)),
-  onPrint: (t) => hud.log(t),
+  // A demo is not the kid's run: its output stays out of their console.
+  onSay: (t) => (say(t), ghost || hud.log(`🤖 ${t}`)),
+  onPrint: (t) => ghost || hud.log(t),
 });
 
 function load(i: number) {
@@ -134,26 +159,43 @@ function load(i: number) {
   client.stop();
   index = i;
   level = LEVELS[i];
-  runLevel = applyVariant(level, 0); // variant 0 until a run picks one
-  world = buildWorld(runLevel);
-  view.setWorld(world);
-  placeRobot(level.bot);
-  view.setGoal(runLevel.goal);
+  setStage(applyVariant(level, 0)); // variant 0 until a run picks one
   controls.place(level.player);
   view.orbit.yaw = yawOf(level.bot.facing) + (level.cameraYaw ?? 0.35); // start behind the robot so "forward" points into the screen
   view.follow(touch ? view.robot : view.avatar);
   view.snap();
   bubble.hidden = true;
+  hintStep = 0;
   showLevelText();
   hud.hideResult();
   hud.clearLog();
   hud.setRunning(false);
   editor.setCode(level.startCode);
+  if (level.demo && !demoSeen.has(level.id)) {
+    demoSeen.add(level.id);
+    playDemo();
+  }
 }
 
 function showLevelText() {
-  hud.setTitle(S.ui.level(level.id, S.levels[level.id].title));
-  hud.setNpc(S.levels[level.id].npc);
+  const t = S.levels[level.id];
+  hud.setTitle(S.ui.level(level.id, t.title));
+  hud.setNpc(hintStep ? `💡 ${hintStep}/3 ${t.hints[hintStep - 1]}` : t.npc);
+}
+
+/** Plays the start code once on variant 0 with a see-through robot, then puts the level back (spec §6.2). Not a run: no result or message. */
+async function playDemo() {
+  const id = ++runId;
+  replayer.cancel();
+  hud.setRunning(false);
+  setStage(applyVariant(level, 0));
+  setGhost(true);
+  view.follow(view.robot);
+  say('👀');
+  const r = await client.run(runLevel, level.startCode);
+  if (id !== runId) return; // Run, Stop or a level change took over and set the stage themselves
+  await replayer.play(r.events);
+  if (id === runId) setStage(runLevel);
 }
 
 const PLACE_FAIL = { full: 'placeFull', none: 'placeNone', edge: 'outside' } as const;
@@ -193,11 +235,7 @@ async function run() {
   hud.clearLog();
   hud.hideResult();
   // One concrete level per run: the worker, the page world, the flag and the messages all use it.
-  runLevel = applyVariant(level, level.variants ? Math.floor(Math.random() * level.variants.length) : 0);
-  world = buildWorld(runLevel);
-  view.setWorld(world);
-  view.setGoal(runLevel.goal);
-  placeRobot(runLevel.bot);
+  setStage(applyVariant(level, level.variants ? Math.floor(Math.random() * level.variants.length) : 0));
   hud.setRunning(true);
   const r = await client.run(runLevel, editor.getCode());
   if (id !== runId) return;
@@ -216,6 +254,7 @@ async function run() {
   } else if (r.success) {
     const last = index === LEVELS.length - 1;
     say('🎉');
+    hintStep = 0;
     hud.setNpc(last ? S.ui.npcAllDone : S.ui.npcSuccess);
     hud.showResult({ success: true, message: last ? `${S.ui.success} ${S.ui.allDone}` : S.ui.success }, last ? undefined : () => load(index + 1));
   } else {
@@ -239,7 +278,13 @@ hud.onStop(() => {
   replayer.cancel();
   resetFx();
   hud.setRunning(false);
+  if (ghost) return setStage(runLevel); // a stopped demo leaves nothing behind
   hud.log(S.ui.stopped);
+});
+hud.onHint(() => {
+  hintStep = Math.min(3, hintStep + 1);
+  showLevelText();
+  if (hintStep === 2 && level.demo) playDemo();
 });
 load(index);
 
@@ -262,5 +307,5 @@ function frame(now: number) {
 }
 requestAnimationFrame(frame);
 
-// Test hook (e2e): read-only handles to the live scene.
-Object.assign(window, { __pyblock: { view, get levelIndex() { return index; }, get shown() { return shown; }, get lastResult() { return lastResult; }, get runLevel() { return runLevel; }, get world() { return world; } } });
+// Test hook (e2e): handles to the live scene, and load() to enter a level again.
+Object.assign(window, { __pyblock: { view, load, get levelIndex() { return index; }, get shown() { return shown; }, get lastResult() { return lastResult; }, get runLevel() { return runLevel; }, get world() { return world; } } });

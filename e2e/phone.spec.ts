@@ -53,12 +53,14 @@ async function touchDrag(page: Page, from: { x: number; y: number }, dx: number,
       await setCode(page, ['colors = ["red", "orange", "yellow", "green", "blue", "purple"]', ...Array.from({ length: 40 }, (_, i) => `x${i} = ${i}`)].join('\n'));
       const m = await page.evaluate(() => {
         const r = document.getElementById('run')!.getBoundingClientRect(), w = document.getElementById('world')!.getBoundingClientRect();
-        const stopRight = document.getElementById('stop')!.getBoundingClientRect().right;
+        const h = document.getElementById('hint')!.getBoundingClientRect(), stopRight = document.getElementById('stop')!.getBoundingClientRect().right;
         const sc = document.querySelector('.cm-scroller')!;
-        return { stopRight, runBottom: r.bottom, worldH: w.height, docH: document.documentElement.scrollHeight, scrolls: sc.scrollHeight > sc.clientHeight };
+        return { stopRight, hintRight: h.right, rowTops: [r.top, h.top], runBottom: r.bottom, worldH: w.height, docH: document.documentElement.scrollHeight, scrolls: sc.scrollHeight > sc.clientHeight };
       });
       expect(m.runBottom).toBeLessThanOrEqual(vp.height);
       expect(m.stopRight).toBeLessThanOrEqual(vp.width);
+      expect(m.hintRight).toBeLessThanOrEqual(vp.width);
+      expect(m.rowTops[1]).toBe(m.rowTops[0]); // Run, Stop and 💡 on one row
       expect(m.docH).toBeLessThanOrEqual(vp.height + 1);
       expect(m.worldH).toBeGreaterThanOrEqual(150);
       expect(m.scrolls).toBe(true);

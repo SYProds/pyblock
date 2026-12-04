@@ -5,6 +5,7 @@ export const fr: Strings = {
     language: 'Langue',
     run: '▶ Lancer',
     stop: '■ Arrêter',
+    hint: 'Indice',
     next: 'Niveau suivant ▶',
     success: 'Bravo ! Objectif atteint.',
     notYet: 'Pas encore au drapeau. Compte combien de cases il reste.',

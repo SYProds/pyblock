@@ -5,6 +5,7 @@ export const en: Strings = {
     language: 'Language',
     run: '▶ Run',
     stop: '■ Stop',
+    hint: 'Hint',
     next: 'Next level ▶',
     success: 'You did it! Goal complete.',
     notYet: 'Not at the flag yet. Count how many more squares to go.',

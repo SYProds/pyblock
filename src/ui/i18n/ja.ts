@@ -5,6 +5,7 @@ export const ja: Strings = {
     language: '言語',
     run: '▶ 実行',
     stop: '■ ストップ',
+    hint: 'ヒント',
     next: '次のレベル ▶',
     success: 'やったね！クリアだよ。',
     notYet: 'まだ旗に着いていないよ。あと何マスか数えてみよう。',

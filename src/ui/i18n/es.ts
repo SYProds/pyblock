@@ -5,6 +5,7 @@ export const es: Strings = {
     language: 'Idioma',
     run: '▶ Ejecutar',
     stop: '■ Parar',
+    hint: 'Pista',
     next: 'Siguiente nivel ▶',
     success: '¡Lo lograste! Objetivo cumplido.',
     notYet: 'Todavía no llega a la bandera. Cuenta cuántas casillas faltan.',

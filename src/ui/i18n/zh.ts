@@ -6,6 +6,7 @@ export const zh: Strings = {
     language: '语言',
     run: '▶ 运行',
     stop: '■ 停止',
+    hint: '提示',
     next: '下一关 ▶',
     success: '成功！完成目标了。',
     notYet: '还没到旗子哦。数一数还要走几格。',
