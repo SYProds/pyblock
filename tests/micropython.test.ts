@@ -1,19 +1,14 @@
 import { expect, test, beforeAll } from 'bun:test';
-import { loadMicroPython, type MicroPython } from '@micropython/micropython-webassembly-pyscript';
+import { fixtureLevel, getRunner } from './fixtures';
 
-import { WASM_PATH } from './fixtures';
+let r: Awaited<ReturnType<typeof getRunner>>;
+beforeAll(async () => { r = await getRunner(); });
 
-let mp: MicroPython;
-let out: string[] = [];
-beforeAll(async () => {
-  mp = await loadMicroPython({ url: WASM_PATH, stdout: (l) => out.push(l) });
-  mp.runPython('def _run(src):\n    exec(compile(src, "user.py", "exec"), {})\n');
-});
-
+/** Runs src as user code and returns its print output. */
 function py(src: string): string {
-  out = [];
-  mp.globals.get('_run')(src);
-  return out.join('\n');
+  const res = r.run(fixtureLevel(), src);
+  if (res.error) throw new Error(res.error.raw || res.error.type);
+  return res.events.map((e) => (e.kind === 'print' ? e.text : '')).join('\n');
 }
 
 // Every construct the 12-level curriculum relies on (spec §6.3).

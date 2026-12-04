@@ -1,11 +1,11 @@
 import { beforeAll, expect, test } from 'bun:test';
-import { createRunner } from '../src/python/runner';
+
 import type { PyErrorInfo } from '../src/shared/types';
-import { fixtureLevel, WASM_PATH } from './fixtures';
+import { fixtureLevel, getRunner } from './fixtures';
 
 let err: (code: string, api?: ('move' | 'turn' | 'say')[]) => PyErrorInfo;
 beforeAll(async () => {
-  const r = await createRunner({ wasmUrl: WASM_PATH });
+  const r = await getRunner();
   err = (code, api) => {
     const e = r.run(fixtureLevel({ api }), code).error;
     if (!e) throw new Error('expected an error for: ' + code);

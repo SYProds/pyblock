@@ -7,6 +7,7 @@ import { toPyError } from './errors';
 
 export const MAX_EVENTS = 2000;
 
+/** One per JS realm (page or worker): MicroPython keeps its proxy tables on globalThis. */
 export async function createRunner(o: { wasmUrl: string; onBeat?: (line: number) => void }) {
   const mp = await loadMicroPython({ url: o.wasmUrl });
   // State of the run in progress; the JS module below closes over it.

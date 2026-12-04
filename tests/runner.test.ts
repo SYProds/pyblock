@@ -1,11 +1,11 @@
 import { beforeAll, expect, test } from 'bun:test';
-import { createRunner, MAX_EVENTS } from '../src/python/runner';
+import { MAX_EVENTS } from '../src/python/runner';
 import type { RunResult } from '../src/shared/types';
-import { fixtureLevel, WASM_PATH } from './fixtures';
+import { fixtureLevel, getRunner } from './fixtures';
 
 let run: (code: string, level?: ReturnType<typeof fixtureLevel>) => RunResult;
 beforeAll(async () => {
-  const r = await createRunner({ wasmUrl: WASM_PATH });
+  const r = await getRunner();
   run = (code, level = fixtureLevel()) => r.run(level, code);
 });
 

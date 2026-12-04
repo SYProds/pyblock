@@ -14,3 +14,8 @@ export function fixtureLevel(o: { api?: ApiName[]; waterAt?: { x: number; z: num
     api: o.api ?? ['move', 'turn', 'say'], startCode: '', reference: '',
   };
 }
+
+import { createRunner } from '../src/python/runner';
+// MicroPython keeps proxy tables on globalThis, so all test files must share one instance.
+let shared: ReturnType<typeof createRunner> | undefined;
+export const getRunner = () => (shared ??= createRunner({ wasmUrl: WASM_PATH }));
