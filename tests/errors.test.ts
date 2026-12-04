@@ -171,3 +171,8 @@ test('wrong argument counts for the new commands name the command', () => {
 test('place without bot. says to add it', () => {
   expect(err('place("plank")').ko).toContain('bot.place');
 });
+
+test('a non-string argument never gets a name suggestion', () => {
+  for (const c of ['bot.look(1)', 'bot.place("plank", 1)', 'bot.place(None)', 'bot.dig(2)']) expect(err(c).ko).not.toContain('혹시');
+  expect(err('bot.place("plnk")').ko).toContain('혹시');
+});

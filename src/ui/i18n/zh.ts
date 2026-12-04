@@ -14,6 +14,7 @@ export const zh: Strings = {
     passed: '走过旗子啦！试着少走几格。',
     water: '前面是水！在那里停下，或者转个方向。',
     edge: '再走就出地图啦！',
+    hole: '前面是个深坑！用方块把它填上吧。',
     wall: '方块太高，爬不上去！',
     stopped: '已停止。',
     empty: '代码框是空的。写一条以 bot. 开头的命令吧。',
@@ -49,7 +50,7 @@ export const zh: Strings = {
     side: (given: string, sug: string | null) =>
       sug ? `不认识的方向：${given}。你是想写 '${sug}' 吗？` : `不认识的方向：${given}。请用 'left'(左) 或 'right'(右)。`,
     where: (given: string, sug: string | null) =>
-      sug ? `不认识的位置：${given}。你是想写 '${sug}' 吗？` : `不认识的位置：${given}。请用 'forward'(前)、'up'(上) 或 'down'(下)。`,
+      sug ? `不认识的位置：${given}。你是想写 '${sug}' 吗？` : `不认识的位置：${given}。请用 'forward'(前面一格)、'up'(前面一格的上方) 或 'down'(前面一格的下方)。`,
     block: (given: string, sug: string | null) =>
       sug ? `不认识的方块：${given}。你是想写 '${sug}' 吗？` : `不认识的方块：${given}。方块名字要放在引号里。例如：bot.place("plank")`,
     directionNum: (given: string) => `方向的位置要写 'forward' 或 'back'。格数放在第二个，像 bot.move("forward", ${given}) 这样。`,

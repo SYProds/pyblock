@@ -146,3 +146,21 @@ test('the new commands are locked unless the level lists them', () => {
     expect(e?.ko).toContain(name);
   }
 });
+
+test('a dug block can be placed again, but water and goal cannot', () => {
+  const lv = fixtureLevel({ waterAt: { x: 4, z: 7 } });
+  lv.fills.push({ from: { x: 4, y: 1, z: 7 }, to: { x: 4, y: 1, z: 7 }, block: Block.Ore });
+  const r = run('bot.dig()\nprint(bot.place("ore"))', lv);
+  expect(r.error).toBeNull();
+  expect(prints(r)).toEqual(['True']);
+  expect(r.world.get(4, 1, 7)).toBe(Block.Ore);
+  expect(run('bot.place("water")').error?.type).toBe('BotArgError');
+  expect(run('bot.place("goal")').error?.type).toBe('BotArgError');
+});
+
+test('place and dig stop changing the world once the event cap is reached', () => {
+  const r = run('while True:\n    bot.place("plank", "down")\n    bot.dig("down")', fixtureLevel({ waterAt: { x: 4, z: 7 }, inventory: { plank: Infinity } }));
+  expect(r.error?.type).toBe('TooManyActions');
+  expect(r.events.length).toBe(MAX_EVENTS);
+  expect(r.world.get(4, 0, 7)).toBe(Block.Air); // the 2,000th event was a dig; the 2,001st place changed nothing
+});

@@ -22,8 +22,8 @@ export const BLOCKS: { name: string; solid: boolean }[] = [
   { name: 'purple', solid: true },
 ];
 
-/** Blocks a kid may place (names are the Python API's block names). */
-export const PLACEABLE = ['plank', 'stone', 'brick', 'sand', 'glass', 'wood', 'red', 'orange', 'yellow', 'green', 'blue', 'purple'];
+/** Blocks a kid may place (Python API names): all but air, water and the goal flag, so dug blocks can go back. */
+export const PLACEABLE = BLOCKS.map((b) => b.name).filter((n) => !['air', 'water', 'goal'].includes(n));
 
 export const blockByName = (name: string): Block | undefined => {
   const i = BLOCKS.findIndex((b) => b.name === name);

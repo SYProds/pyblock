@@ -13,6 +13,7 @@ export const ja: Strings = {
     passed: '旗を通りすぎたよ！マスの数を減らしてみよう。',
     water: '前は水だよ！そこで止まるか、向きを変えてみよう。',
     edge: 'これ以上進むとマップの外だよ！',
+    hole: '前は深い穴だよ！ブロックでうめてみよう。',
     wall: 'ブロックが高すぎて登れないよ！',
     stopped: '止めたよ。',
     empty: 'コード欄が空っぽだよ。bot. で始まる命令を書いてみよう。',
@@ -48,7 +49,7 @@ export const ja: Strings = {
     side: (given: string, sug: string | null) =>
       sug ? `知らない向きだよ: ${given}。もしかして '${sug}'？` : `知らない向きだよ: ${given}。'left'(左) か 'right'(右) を使おう。`,
     where: (given: string, sug: string | null) =>
-      sug ? `知らない場所だよ: ${given}。もしかして '${sug}'？` : `知らない場所だよ: ${given}。'forward'(前)、'up'(上)、'down'(下) のどれかを使おう。`,
+      sug ? `知らない場所だよ: ${given}。もしかして '${sug}'？` : `知らない場所だよ: ${given}。'forward'(前のマス)、'up'(前のマスの上)、'down'(前のマスの下) のどれかを使おう。`,
     block: (given: string, sug: string | null) =>
       sug ? `知らないブロックだよ: ${given}。もしかして '${sug}'？` : `知らないブロックだよ: ${given}。ブロックの名前は引用符で囲もう。例: bot.place("plank")`,
     directionNum: (given: string) => `向きの場所には 'forward' か 'back' を書くよ。マス数は bot.move("forward", ${given}) のように2番目に書こう。`,

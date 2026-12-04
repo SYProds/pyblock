@@ -12,6 +12,7 @@ export const ko = {
     passed: '깃발을 지나쳤어요! 칸 수를 줄여 봐요.',
     water: '앞은 물이에요! 거기서 멈추거나 몸을 돌려 봐요.',
     edge: '더 가면 맵 밖이에요!',
+    hole: '앞이 깊은 구멍이에요! 블록으로 메워 봐요.',
     wall: '앞이 너무 높아서 못 올라가요!',
     stopped: '멈췄어요.',
     empty: '코드 칸이 비어 있어요. bot.으로 시작하는 명령을 써 봐요.',
@@ -47,7 +48,7 @@ export const ko = {
     side: (given: string, sug: string | null) =>
       sug ? `없는 방향이에요: ${given}. 혹시 '${sug}' 말인가요?` : `없는 방향이에요: ${given}. 'left'(왼쪽)나 'right'(오른쪽) 중 하나로 써요.`,
     where: (given: string, sug: string | null) =>
-      sug ? `없는 위치예요: ${given}. 혹시 '${sug}' 말인가요?` : `없는 위치예요: ${given}. 'forward'(앞), 'up'(위), 'down'(아래) 중 하나로 써요.`,
+      sug ? `없는 위치예요: ${given}. 혹시 '${sug}' 말인가요?` : `없는 위치예요: ${given}. 'forward'(앞 칸), 'up'(앞 칸의 위), 'down'(앞 칸의 아래) 중 하나로 써요.`,
     block: (given: string, sug: string | null) =>
       sug ? `없는 블록이에요: ${given}. 혹시 '${sug}' 말인가요?` : `없는 블록이에요: ${given}. 블록 이름은 따옴표로 감싸서 써요. 예: bot.place("plank")`,
     directionNum: (given: string) => `방향 자리에는 'forward'나 'back'을 써요. 칸 수는 bot.move("forward", ${given})처럼 두 번째에 써요.`,

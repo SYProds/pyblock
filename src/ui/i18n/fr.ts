@@ -13,6 +13,7 @@ export const fr: Strings = {
     passed: 'Tu as dépassé le drapeau ! Essaie avec moins de cases.',
     water: "De l'eau devant ! Arrête-toi là ou tourne.",
     edge: 'Encore un pas et tu sors de la carte !',
+    hole: 'Un trou profond devant ! Bouche-le avec un bloc.',
     wall: 'Ce bloc est trop haut pour grimper !',
     stopped: 'Arrêté.',
     empty: 'La zone de code est vide. Écris une commande qui commence par bot.',
@@ -48,7 +49,7 @@ export const fr: Strings = {
     side: (given: string, sug: string | null) =>
       sug ? `Direction inconnue : ${given}. Tu voulais dire '${sug}' ?` : `Direction inconnue : ${given}. Utilise 'left' (gauche) ou 'right' (droite).`,
     where: (given: string, sug: string | null) =>
-      sug ? `Endroit inconnu : ${given}. Tu voulais dire '${sug}' ?` : `Endroit inconnu : ${given}. Utilise 'forward' (devant), 'up' (en haut) ou 'down' (en bas).`,
+      sug ? `Endroit inconnu : ${given}. Tu voulais dire '${sug}' ?` : `Endroit inconnu : ${given}. Utilise 'forward' (la case devant), 'up' (au-dessus de cette case) ou 'down' (en dessous de cette case).`,
     block: (given: string, sug: string | null) =>
       sug ? `Bloc inconnu : ${given}. Tu voulais dire '${sug}' ?` : `Bloc inconnu : ${given}. Écris le nom du bloc entre guillemets. Exemple : bot.place("plank")`,
     directionNum: (given: string) => `La direction vient en premier : 'forward' ou 'back'. Le nombre vient en second, comme bot.move("forward", ${given}).`,

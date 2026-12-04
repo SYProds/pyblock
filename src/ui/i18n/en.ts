@@ -13,6 +13,7 @@ export const en: Strings = {
     passed: 'You went past the flag! Try fewer squares.',
     water: 'Water ahead! Stop there or turn.',
     edge: 'One more step would leave the map!',
+    hole: 'A deep hole ahead! Fill it with a block.',
     wall: 'That block is too high to climb!',
     stopped: 'Stopped.',
     empty: 'The code box is empty. Write a command that starts with bot.',
@@ -48,7 +49,7 @@ export const en: Strings = {
     side: (given: string, sug: string | null) =>
       sug ? `Unknown direction: ${given}. Did you mean '${sug}'?` : `Unknown direction: ${given}. Use 'left' or 'right'.`,
     where: (given: string, sug: string | null) =>
-      sug ? `Unknown place: ${given}. Did you mean '${sug}'?` : `Unknown place: ${given}. Use 'forward', 'up' or 'down'.`,
+      sug ? `Unknown place: ${given}. Did you mean '${sug}'?` : `Unknown place: ${given}. Use 'forward' (the square ahead), 'up' (above that square) or 'down' (below that square).`,
     block: (given: string, sug: string | null) =>
       sug ? `Unknown block: ${given}. Did you mean '${sug}'?` : `Unknown block: ${given}. Write block names in quotes. Example: bot.place("plank")`,
     directionNum: (given: string) => `The direction goes first: 'forward' or 'back'. Put the number second, like bot.move("forward", ${given}).`,

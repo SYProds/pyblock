@@ -13,6 +13,7 @@ export const es: Strings = {
     passed: '¡Te pasaste de la bandera! Prueba con menos casillas.',
     water: '¡Hay agua delante! Para ahí o gira.',
     edge: '¡Un paso más y saldrías del mapa!',
+    hole: '¡Hay un hueco profundo delante! Rellénalo con un bloque.',
     wall: '¡Ese bloque es demasiado alto para subir!',
     stopped: 'Detenido.',
     empty: 'El cuadro de código está vacío. Escribe una orden que empiece con bot.',
@@ -48,7 +49,7 @@ export const es: Strings = {
     side: (given: string, sug: string | null) =>
       sug ? `Dirección desconocida: ${given}. ¿Quisiste decir '${sug}'?` : `Dirección desconocida: ${given}. Usa 'left' (izquierda) o 'right' (derecha).`,
     where: (given: string, sug: string | null) =>
-      sug ? `Lugar desconocido: ${given}. ¿Quisiste decir '${sug}'?` : `Lugar desconocido: ${given}. Usa 'forward' (delante), 'up' (arriba) o 'down' (abajo).`,
+      sug ? `Lugar desconocido: ${given}. ¿Quisiste decir '${sug}'?` : `Lugar desconocido: ${given}. Usa 'forward' (la casilla de delante), 'up' (encima de esa casilla) o 'down' (debajo de esa casilla).`,
     block: (given: string, sug: string | null) =>
       sug ? `Bloque desconocido: ${given}. ¿Quisiste decir '${sug}'?` : `Bloque desconocido: ${given}. Escribe el nombre del bloque entre comillas. Ejemplo: bot.place("plank")`,
     directionNum: (given: string) => `Primero va la dirección: 'forward' o 'back'. El número va segundo, así: bot.move("forward", ${given}).`,

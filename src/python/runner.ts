@@ -39,10 +39,12 @@ export async function createRunner(o: { wasmUrl: string; onBeat?: (line: number)
     },
     // place/dig/look answer -1 at the event cap (bot_py raises TooManyActions)
     place(block: string, where: Where, line: number): number {
+      if (events.length >= MAX_EVENTS) return -1; // check before touching the world
       const r = place(world, bot, inv, block, where);
       return push({ kind: 'place', line, at: r.at, block, ok: r.ok, ...(r.ok ? {} : { reason: r.reason }) }) ? +r.ok : -1;
     },
     dig(where: Where, line: number): string | number {
+      if (events.length >= MAX_EVENTS) return -1;
       const seen = look(world, bot, where);
       const r = dig(world, bot, inv, where);
       return push({ kind: 'dig', line, at: r.at, block: r.ok ? r.block : seen, ok: r.ok, ...(r.ok ? {} : { reason: r.reason }) }) ? (r.ok ? r.block : '') : -1;

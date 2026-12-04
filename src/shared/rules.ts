@@ -10,7 +10,7 @@ export function buildWorld(level: Level): World {
   return w;
 }
 
-export type StepResult = { ok: true; to: Vec3 } | { ok: false; reason: 'wall' | 'edge' | 'water' };
+export type StepResult = { ok: true; to: Vec3 } | { ok: false; reason: 'wall' | 'edge' | 'hole' | 'water' };
 
 /** Robot movement rules from spec §6.4: climbs or drops one block, never more; water is not standable. */
 export function stepForward(w: World, bot: BotState, dir: 'forward' | 'back'): StepResult {
@@ -26,7 +26,7 @@ export function stepForward(w: World, bot: BotState, dir: 'forward' | 'back'): S
   }
   if (isSolid(w.get(tx, y - 1, tz))) return { ok: true, to: { x: tx, y, z: tz } };
   if (isSolid(w.get(tx, y - 2, tz))) return { ok: true, to: { x: tx, y: y - 1, z: tz } };
-  return { ok: false, reason: w.get(tx, y - 1, tz) === Block.Water || w.get(tx, y - 2, tz) === Block.Water ? 'water' : 'edge' };
+  return { ok: false, reason: w.get(tx, y - 1, tz) === Block.Water || w.get(tx, y - 2, tz) === Block.Water ? 'water' : 'hole' };
 }
 
 export type Where = 'forward' | 'up' | 'down';

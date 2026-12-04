@@ -46,7 +46,7 @@ export function toPyError(type: string, traceback: string): PyErrorInfo {
       const [kind, ...rest] = msg.split('|');
       const opts = (rest.pop() ?? '').split(',').filter(Boolean);
       const given = rest.join('|');
-      const sug = suggest(unquote(given), opts);
+      const sug = given.startsWith("'") ? suggest(unquote(given), opts) : null; // numbers, None... get no guess
       if (kind === 'direction' && TURN_WORDS.includes(unquote(given))) return own(S.err.turnWord(unquote(given)));
       if (kind === 'direction') return own(given.startsWith("'") ? S.err.direction(given, sug) : S.err.directionNum(given));
       if (kind === 'side') return own(S.err.side(given, sug));

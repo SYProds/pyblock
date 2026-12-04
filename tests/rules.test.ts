@@ -32,10 +32,10 @@ test('two-block wall blocks', () => {
   expect(stepForward(w, north(), 'forward')).toEqual({ ok: false, reason: 'wall' });
 });
 
-test('a hole is an edge and water is water', () => {
+test('a hole is a hole and water is water', () => {
   const w = floor();
   w.set(2, 0, 1, Block.Air);
-  expect(stepForward(w, north(), 'forward')).toEqual({ ok: false, reason: 'edge' });
+  expect(stepForward(w, north(), 'forward')).toEqual({ ok: false, reason: 'hole' });
   w.set(2, 0, 1, Block.Water);
   expect(stepForward(w, north(), 'forward')).toEqual({ ok: false, reason: 'water' });
 });
