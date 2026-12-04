@@ -5,18 +5,15 @@ const BOT_METHODS = ['move', 'turn', 'say', 'place', 'dig', 'look', 'count'];
 const EXAMPLE: Record<string, string> = { move: 'bot.move("forward")', turn: 'bot.turn("right")', say: 'bot.say("안녕")', place: 'bot.place("plank")', dig: 'bot.dig()', look: 'bot.look()', count: 'bot.count("plank")' };
 const TURN_WORDS = ['left', 'right'];
 
+/** Edits between two words; swapping two letters next to each other counts as one (optimal string alignment). */
 function distance(a: string, b: string): number {
-  const d = Array.from({ length: b.length + 1 }, (_, i) => i);
-  for (let i = 1; i <= a.length; i++) {
-    let prev = d[0];
-    d[0] = i;
+  const d = Array.from({ length: a.length + 1 }, (_, i) => Array.from({ length: b.length + 1 }, (_, j) => (i ? (j ? 0 : i) : j)));
+  for (let i = 1; i <= a.length; i++)
     for (let j = 1; j <= b.length; j++) {
-      const t = d[j];
-      d[j] = Math.min(d[j] + 1, d[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
-      prev = t;
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
     }
-  }
-  return d[b.length];
+  return d[a.length][b.length];
 }
 
 /** Closest option within edit distance 2, else null. */
@@ -31,10 +28,13 @@ export function suggest(word: string, options: string[]): string | null {
 
 const unquote = (s: string) => s.replace(/^'(.*)'$/, '$1');
 
-/** Turns a MicroPython exception (type + traceback text) into a kid-friendly Korean message. */
-export function toPyError(type: string, traceback: string): PyErrorInfo {
-  const lines = [...traceback.matchAll(/File "user\.py", line (\d+)/g)];
-  const line = lines.length ? Number(lines[lines.length - 1][1]) : null;
+/** Turns a MicroPython exception (type + traceback text) into a kid-friendly message; code is the program, for the line texts. */
+export function toPyError(type: string, traceback: string, code = ''): PyErrorInfo {
+  const frames = [...traceback.matchAll(/File "user\.py", line (\d+)(?:, in (\S+))?/g)];
+  const line = frames.length ? Number(frames[frames.length - 1][1]) : null;
+  const src = (n: number | null) => (n ? (code.split('\n')[n - 1] ?? '') : '');
+  const bare = (n: number | null) => src(n).replace(/'[^']*'|"[^"]*"/g, '""').split('#')[0]; // without strings and comments
+  const params = (fn: string) => code.match(new RegExp(`def ${fn}\\s*\\((.*?)\\)`))?.[1];
   const raw = traceback.trim().split('\n').pop() ?? '';
   const msg = raw.slice(raw.indexOf(':') + 1).trim();
   const own = (ko: string): PyErrorInfo => ({ type, line, ko, raw: '' });
@@ -47,16 +47,22 @@ export function toPyError(type: string, traceback: string): PyErrorInfo {
       const opts = (rest.pop() ?? '').split(',').filter(Boolean);
       const given = rest.join('|');
       const sug = given.startsWith("'") ? suggest(unquote(given), opts) : null; // numbers, None... get no guess
+      // A def's parameter in quotes is only text: show the line without the quotes (no guess at a similar name).
+      const defParams = [...code.matchAll(/^\s*def \w+\s*\((.*?)\)/gm)].flatMap((m) => m[1].split(',').map((p) => p.split('=')[0].trim()));
+      if (given.startsWith("'") && defParams.includes(unquote(given))) return own(S.err.paramQuoted(src(line).trim().replace(/(["'])(\w+)\1/g, (q, _, w) => (w === unquote(given) ? w : q))));
       if (kind === 'direction' && TURN_WORDS.includes(unquote(given))) return own(S.err.turnWord(unquote(given)));
       if (kind === 'direction') return own(given.startsWith("'") ? S.err.direction(given, sug) : S.err.directionNum(given));
       if (kind === 'side') return own(S.err.side(given, sug));
       if (kind === 'where') return own(S.err.where(given, sug));
       // ["orange" "yellow"] is one string to Python: a missing comma, not missing quotes.
       if (kind === 'block' && !sug && new RegExp(`^(${opts.join('|')}){2,}$`).test(unquote(given))) return own(S.err.missingComma(given));
+      // A whole list where one name goes: name the list's variable for the for loop, as written on the line.
+      if (kind === 'block' && /^[[(]/.test(given)) return own(S.err.blockList(bare(line).match(/\bbot\.\w+\(\s*(\w+)/)?.[1] ?? 'colors'));
       if (kind === 'block') return own(S.err.block(given, sug));
+      if (kind === 'steps' && /^\d+\.\d+$/.test(given)) return own(S.err.stepsFloat(Math.max(1, Math.trunc(Number(given)))));
       if (kind === 'steps') return own(S.err.steps(given));
       if (kind === 'input') return own(S.err.input);
-      return own(S.err.locked(given));
+      return own(S.err.locked(given, opts.map((o) => `bot.${o}`).join(', ')));
     }
     case 'LoadError':
       return own(S.err.load);
@@ -81,9 +87,20 @@ export function toPyError(type: string, traceback: string): PyErrorInfo {
       const bot = msg.match(/^(move|turn|say|place|dig|look|count)\(\) takes/);
       if (bot) return own(S.err.botArgs[bot[1]]);
       if (/unsupported types for __add__: '(str', 'int|int', 'str)'/.test(msg)) return py(S.err.strNum);
+      const fn = msg.match(/^(\w+)\(\) takes (\d+) positional arguments but (\d+) were given/);
+      if (fn) return py(+fn[2] ? S.err.argCount(fn[1], params(fn[1]) ?? '', +fn[2], +fn[3]) : S.err.argNone(fn[1]));
+      // `for i in range(n)` with text in n, inside a function: the values of the call are likely swapped, so mark the call.
+      const inner = frames[frames.length - 1]?.[2];
+      if (/unsupported types for __lt__: '(int', 'str|str', 'int)'/.test(msg) && frames.length > 1 && inner && params(inner) !== undefined)
+        return { ...py(S.err.argOrder(inner, params(inner)!)), line: Number(frames[frames.length - 2][1]) };
       return py(S.err.TypeError);
     }
-    case 'SyntaxError':
+    case 'SyntaxError': {
+      const at = bare(line), prev = bare(line && line - 1), indent = (s: string) => s.length - s.trimStart().length;
+      if (/^\s*(for|if|elif|else|while|def)\b/.test(at) && !at.includes(':')) return py(S.err.colon);
+      if (prev.trim().endsWith(':') && at.trim() && indent(at) <= indent(prev)) return py(S.err.colonIndent);
+      return py(S.err.SyntaxError);
+    }
     case 'IndentationError':
     case 'ZeroDivisionError':
     case 'IndexError':

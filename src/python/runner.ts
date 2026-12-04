@@ -76,7 +76,7 @@ export async function createRunner(o: { wasmUrl: string; onBeat?: (line: number)
       try {
         pyRun(code, level.api.join(','));
       } catch (e: any) {
-        error = toPyError(e?.type ?? e?.name ?? 'Error', String(e?.message ?? e));
+        error = toPyError(e?.type ?? e?.name ?? 'Error', String(e?.message ?? e), code);
       }
       return { events, error, success: !error && isGoalMet(level, bot, world, said), final: bot, world, said };
     },

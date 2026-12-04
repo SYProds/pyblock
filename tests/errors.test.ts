@@ -58,7 +58,8 @@ test('wrong argument kinds give friendly korean messages', () => {
   const a = err('bot.move(3)');
   expect(a.type).toBe('BotArgError');
   expect(a.ko).toContain('3');
-  for (const code of ['bot.move("forward", -1)', 'bot.move("forward", "3")', 'bot.move("forward", 1.5)', 'bot.move("forward", True)']) {
+  // A decimal like 1.5 has its own message (tests/feedback.test.ts).
+  for (const code of ['bot.move("forward", -1)', 'bot.move("forward", "3")', 'bot.move("forward", True)']) {
     const e = err(code);
     expect(e.type).toBe('BotArgError');
     expect(e.ko).toContain('칸 수');

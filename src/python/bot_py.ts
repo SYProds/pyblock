@@ -36,7 +36,7 @@ def _tr(frame, ev, arg):
 
 def _check(name):
     if name not in _allowed:
-        raise BotArgError("locked|" + name + "|")
+        raise BotArgError("locked|" + name + "|" + ",".join(_allowed))
 
 def _done(n):
     if n < 0:

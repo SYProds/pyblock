@@ -1,6 +1,7 @@
 import { afterEach, beforeAll, expect, test } from 'bun:test';
 import { LEVELS } from '../src/levels';
 import { explain, text, type Msg } from '../src/play/feedback';
+import { suggest } from '../src/python/errors';
 import { applyVariant } from '../src/shared/rules';
 import { LANGS, S, setLang, type Lang } from '../src/ui/strings';
 import { getRunner } from './fixtures';
@@ -19,10 +20,16 @@ function play(id: number, code: string, v = 0) {
   return { r, msgs: explain(level, code, r) };
 }
 const last = (m: Msg[]) => m[m.length - 1];
+const err = (id: number, code: string) => {
+  const e = play(id, code).r.error;
+  if (!e) throw new Error('expected an error for: ' + code);
+  return e;
+};
 
 const L4_REF = LEVELS[3].reference;
 const L4_STONE = L4_REF.replace('"plank"', '"stone"');
 const L11_DEF = 'def pillar():\n    bot.turn("right")\n    bot.place("stone")\n    bot.place("stone", "up")\n    bot.turn("left")\n';
+const L12_DEF = 'def bridge(block, n):\n    for i in range(n):\n        bot.place(block, "down")\n        bot.move()\n\n';
 
 test('the first failed action is reported, not the last: L4 stone names the block, the bag and line 2', () => {
   const { msgs } = play(4, L4_STONE);
@@ -130,6 +137,62 @@ test('a success with failed actions lists each one with its line (L4 extra dig, 
   expect(twice.r.success).toBe(true);
   expect(twice.msgs).toEqual([{ key: 'placeAgain', params: {}, line: 3 }]);
   expect(play(4, L4_REF).msgs).toEqual([]);
+});
+
+test('a quoted parameter name says to drop the quotes, without a block-name guess (L12)', () => {
+  const e = err(12, L12_DEF.replace('place(block', 'place("block"') + 'bridge("red", 3)\n');
+  expect(e.ko).toContain('bot.place(block, "down")');
+  expect(e.ko).not.toContain('brick');
+  expect(e.line).toBe(3);
+});
+
+test('a function given the wrong number of values names both counts and marks the call (L12, L11)', () => {
+  const e = err(12, L12_DEF + 'bridge("blue")\n');
+  expect(e.ko).toContain('def bridge(block, n)');
+  expect(e.ko).toContain('1');
+  expect(e.ko).toContain('2');
+  expect(e.line).toBe(6);
+  const p = err(11, L11_DEF + '\npillar(3)\n');
+  expect(p.ko).toContain('pillar()');
+  expect(p.line).toBe(7);
+});
+
+test('values swapped in a function call point at their order and at the call line (L12)', () => {
+  const e = err(12, L12_DEF + 'bridge(3, "red")\n');
+  expect(e.ko).toContain('def bridge(block, n)');
+  expect(e.ko).not.toBe(S.err.TypeError);
+  expect(e.line).toBe(6);
+});
+
+test('a missing colon and a missing indent after a colon get their own messages', () => {
+  for (const [code, line] of [['for i in range(6)\n    bot.move()\n', 1], ['x = 1\nwhile x < 3\n    x = x + 1\n', 2], ['def f()\n    pass\n', 1], ['if True:\n    bot.move()\nelse\n    bot.move()\n', 3]] as const) {
+    const e = err(3, code);
+    expect(e.ko).toBe(S.err.colon);
+    expect(e.line).toBe(line);
+  }
+  for (const code of ['if True:\nbot.move()', 'for i in range(2):\n    if i == 0:\n        bot.move()\n    else:\n    bot.move()\n']) expect(err(3, code).ko).toBe(S.err.colonIndent);
+  expect(err(3, 'bot.move(').ko).toBe(S.err.SyntaxError);
+});
+
+test('steps written with a decimal point', () => {
+  const e = err(3, 'bot.move("forward", 6.5)\n');
+  expect(e.ko).toBe(S.err.stepsFloat(6));
+  expect(err(3, 'bot.move("forward", 6.0)\n').ko).toBe(S.err.stepsFloat(6));
+});
+
+test('a locked command lists the commands this level allows (L1)', () => {
+  expect(err(1, 'bot.turn("right")\n').ko).toBe(S.err.locked('turn', 'bot.move'));
+  expect(err(3, 'bot.dig()\n').ko).toContain('bot.move, bot.turn, bot.say');
+});
+
+test('a whole list given to bot.place says to take the names one at a time (L10)', () => {
+  expect(err(10, 'colors = ["red", "orange", "yellow", "green", "blue"]\nbot.place(colors)\n').ko).toBe(S.err.blockList('colors'));
+});
+
+test('swapped letters count as one edit, so fowrad still suggests forward', () => {
+  expect(suggest('fowrad', ['forward', 'back'])).toBe('forward');
+  expect(err(1, 'bot.move("fowrad")\n').ko).toContain("'forward'");
+  expect(suggest('zzz', ['forward', 'back'])).toBeNull();
 });
 
 test('the first message of each run fits the speech bubble in every language', () => {
