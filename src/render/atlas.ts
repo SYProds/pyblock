@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { Block } from '../shared/blocks';
-import type { Face } from './mesher';
+import { ATLAS_COLS, type Face } from './mesher';
 
-const T = { grassTop: 0, grassSide: 1, dirt: 2, stone: 3, woodSide: 4, woodTop: 5, plank: 6, glass: 7, sand: 8, water: 9, ore: 10, brick: 11, goal: 12 };
+const T = { grassTop: 0, grassSide: 1, dirt: 2, stone: 3, woodSide: 4, woodTop: 5, plank: 6, glass: 7, sand: 8, water: 9, ore: 10, brick: 11, goal: 12, red: 13, orange: 14, yellow: 15, green: 16, blue: 17, purple: 18 };
 
 function rng(seed: number) {
   return () => {
@@ -19,6 +19,10 @@ const jitter = (c: [number, number, number], r: () => number, amt = 18): [number
   return [c[0] + d, c[1] + d, c[2] + d];
 };
 
+/** Flat colour with a darker 1px border and a little noise, so colour blocks read at phone size. */
+const flat = (c: [number, number, number]): Px => (x, y, r) =>
+  x === 0 || y === 0 || x === 15 || y === 15 ? [c[0] * 0.72, c[1] * 0.72, c[2] * 0.72] : jitter(c, r, 12);
+
 // y = 0 is the top row of the tile.
 const PAINT: Record<number, Px> = {
   [T.grassTop]: (_x, _y, r) => jitter([88, 168, 72], r, 30),
@@ -34,11 +38,18 @@ const PAINT: Record<number, Px> = {
   [T.ore]: (x, y, r) => ((x * 5 + y * 3) % 13 < 2 ? jitter([60, 200, 210], r, 30) : jitter([140, 142, 148], r, 20)),
   [T.brick]: (x, y, r) => (y % 4 === 3 || (y % 8 < 4 ? x % 8 === 0 : x % 8 === 4) ? [200, 196, 186] : jitter([170, 74, 56], r, 18)),
   [T.goal]: (x, y) => ((x >> 2) + (y >> 2)) % 2 === 0 ? [255, 214, 64] : [255, 248, 220],
+  [T.red]: flat([225, 40, 40]),
+  [T.orange]: flat([255, 135, 20]),
+  [T.yellow]: flat([255, 224, 20]), // solid, so it is never mistaken for the checkered goal
+  [T.green]: flat([50, 175, 60]),
+  [T.blue]: flat([35, 105, 235]),
+  [T.purple]: flat([150, 50, 200]),
 };
 
 const TILE: Partial<Record<Block, number>> = {
   [Block.Dirt]: T.dirt, [Block.Stone]: T.stone, [Block.Plank]: T.plank, [Block.Glass]: T.glass, [Block.Sand]: T.sand,
   [Block.Water]: T.water, [Block.Ore]: T.ore, [Block.Brick]: T.brick, [Block.Goal]: T.goal,
+  [Block.Red]: T.red, [Block.Orange]: T.orange, [Block.Yellow]: T.yellow, [Block.Green]: T.green, [Block.Blue]: T.blue, [Block.Purple]: T.purple,
 };
 
 export function tileOf(b: Block, face: Face): number {
@@ -47,19 +58,19 @@ export function tileOf(b: Block, face: Face): number {
   return TILE[b] ?? T.stone;
 }
 
-/** 16 tiles of 16×16 px in one row, painted from code (spec §9). */
+/** 32 tiles of 16×16 px in one row, painted from code (spec §9). */
 export function createAtlas(): { texture: THREE.CanvasTexture; tile: typeof tileOf } {
   const canvas = document.createElement('canvas');
-  canvas.width = 256;
+  canvas.width = ATLAS_COLS * 16;
   canvas.height = 16;
   const ctx = canvas.getContext('2d')!;
-  const img = ctx.createImageData(256, 16);
+  const img = ctx.createImageData(ATLAS_COLS * 16, 16);
   for (const [t, paint] of Object.entries(PAINT)) {
     const r = rng(Number(t) * 977 + 13);
     for (let y = 0; y < 16; y++)
       for (let x = 0; x < 16; x++) {
         const [cr, cg, cb] = paint(x, y, r);
-        const i = (y * 256 + Number(t) * 16 + x) * 4;
+        const i = (y * ATLAS_COLS * 16 + Number(t) * 16 + x) * 4;
         img.data[i] = cr; img.data[i + 1] = cg; img.data[i + 2] = cb; img.data[i + 3] = 255;
       }
   }

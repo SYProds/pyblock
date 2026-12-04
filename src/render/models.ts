@@ -26,9 +26,11 @@ export function createRobot(): THREE.Group {
   part(0.08, 0.1, 0.02, 0x6ff7ff, 0.1, 0.02, -0.255, head, 0x3aa9b5);
   part(0.03, 0.18, 0.03, 0x9aa3ad, 0, 0.27, 0, head); // antenna
   part(0.08, 0.08, 0.08, 0xff6b5a, 0, 0.38, 0, head, 0x7a1d10);
-  part(0.1, 0.3, 0.12, 0x2fb5a8, -0.36, 0.34, 0, body); // arms
-  part(0.1, 0.3, 0.12, 0x2fb5a8, 0.36, 0.34, 0, body);
+  const armL = part(0.1, 0.3, 0.12, 0x2fb5a8, -0.36, 0.34, 0, body); // arms
+  const armR = part(0.1, 0.3, 0.12, 0x2fb5a8, 0.36, 0.34, 0, body);
   g.userData.body = body;
+  g.userData.head = head;
+  g.userData.arms = [armL, armR];
   return g;
 }
 

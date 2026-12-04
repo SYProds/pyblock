@@ -16,7 +16,7 @@ const FACES: { n: V; u: V; v: V }[] = [
 ];
 const CORNERS: [number, number][] = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
 const BRIGHT = [0.45, 0.65, 0.82, 1];
-const ATLAS_COLS = 16; // shortcut: one row of 16 tiles, enough for the phase-1 block set; add rows past 16 tiles
+export const ATLAS_COLS = 32; // shortcut: one row of 32 tiles (13 + 6 colours used), add rows past 32 tiles
 const INSET = 0.5 / 16; // half a texel of a 16px tile, stops neighbouring tiles bleeding in
 
 export function aoLevel(side1: boolean, side2: boolean, corner: boolean): 0 | 1 | 2 | 3 {

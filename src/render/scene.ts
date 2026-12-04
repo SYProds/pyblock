@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { BLOCKS } from '../shared/blocks';
+import { BLOCKS, type Block } from '../shared/blocks';
 import type { Goal } from '../shared/types';
 import type { World } from '../shared/world';
 import { createAtlas } from './atlas';
-import { buildMesh } from './mesher';
+import { ATLAS_COLS, buildMesh } from './mesher';
 import { createAvatar, createFlag, createRobot } from './models';
 
 const GHOST: Record<string, string> = {
@@ -45,6 +45,12 @@ export function createScene(canvas: HTMLCanvasElement) {
   const atlas = createAtlas();
   const material = new THREE.MeshLambertMaterial({ map: atlas.texture, vertexColors: true });
   let worldMesh: THREE.Mesh | null = null;
+  // The small block that drops in while the robot places one: one mesh, its tile picked by offset.
+  const dropTex = atlas.texture.clone();
+  dropTex.repeat.set(1 / ATLAS_COLS, 1);
+  const dropBox = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.5), new THREE.MeshLambertMaterial({ map: dropTex }));
+  dropBox.visible = false;
+  scene.add(dropBox);
   const robot = createRobot(), avatar = createAvatar(), flag = createFlag();
   scene.add(robot, avatar, flag);
   // Goal preview: see-through boxes, slightly oversized so a finished build does not z-fight with them.
@@ -66,7 +72,10 @@ export function createScene(canvas: HTMLCanvasElement) {
   resize();
 
   return {
-    scene, camera, canvas, robot, avatar, flag, orbit,
+    scene, camera, canvas, robot, avatar, flag, orbit, dropBox,
+    setDropBlock(b: Block) {
+      dropTex.offset.x = atlas.tile(b, 4) / ATLAS_COLS;
+    },
     setWorld(w: World) {
       if (worldMesh) {
         worldMesh.geometry.dispose();

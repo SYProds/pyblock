@@ -4,6 +4,7 @@ import { Replayer } from './play/replayer';
 import { PyClient } from './python/client';
 import { createAvatarControls } from './render/avatar';
 import { createScene } from './render/scene';
+import { Block, blockByName } from './shared/blocks';
 import { applyVariant, buildWorld, isGoalMet } from './shared/rules';
 import type { BotState, Facing, Goal, Level, RunEvent, RunResult } from './shared/types';
 import type { World } from './shared/world';
@@ -45,7 +46,18 @@ const controls = createAvatarControls({ avatar: view.avatar, orbit: view.orbit, 
 const yawOf = (f: Facing) => (-f * Math.PI) / 2;
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
+const { head: robotHead, body, arms } = view.robot.userData as { head: THREE.Object3D; body: THREE.Object3D; arms: THREE.Object3D[] };
+
+/** Puts the animated bits back to rest (also when a replay was cut short). */
+function resetFx() {
+  view.dropBox.visible = false;
+  robotHead.rotation.set(0, 0, 0);
+  body.rotation.set(0, 0, 0);
+  for (const a of arms) a.rotation.set(0, 0, 0);
+}
+
 function placeRobot(b: BotState) {
+  resetFx();
   shown = { pos: { ...b.pos }, facing: b.facing };
   view.robot.position.set(b.pos.x + 0.5, b.pos.y, b.pos.z + 0.5);
   view.robot.rotation.set(0, yawOf(b.facing), 0);
@@ -57,6 +69,14 @@ function say(text: string, ms = 2500) {
   bubbleUntil = performance.now() + ms;
 }
 
+/** "Bonk": a small hop and a wobble in place. */
+function bonk(at: { x: number; y: number; z: number }, t: number) {
+  const r = view.robot;
+  r.position.set(at.x + 0.5, at.y + Math.sin(Math.PI * t) * 0.15, at.z + 0.5);
+  r.rotation.z = Math.sin(t * Math.PI * 4) * 0.2 * (1 - t);
+  if (t === 1) r.rotation.z = 0;
+}
+
 /** Draws one recorded event at progress t (0→1); t === 1 commits it to `shown`. */
 function apply(ev: RunEvent, t: number) {
   const r = view.robot;
@@ -65,11 +85,7 @@ function apply(ev: RunEvent, t: number) {
     if (ev.ok) {
       const hop = Math.sin(Math.PI * t) * (to.y !== from.y ? 0.5 : 0.08);
       r.position.set(lerp(from.x, to.x, t) + 0.5, lerp(from.y, to.y, t) + hop, lerp(from.z, to.z, t) + 0.5);
-    } else {
-      // "Bonk": a small hop and a wobble in place.
-      r.position.set(from.x + 0.5, from.y + Math.sin(Math.PI * t) * 0.15, from.z + 0.5);
-      r.rotation.z = Math.sin(t * Math.PI * 4) * 0.2 * (1 - t);
-    }
+    } else bonk(from, t);
     if (t === 1) {
       shown.pos = { ...to };
       r.rotation.z = 0;
@@ -78,6 +94,30 @@ function apply(ev: RunEvent, t: number) {
     const a = yawOf(shown.facing), d = yawOf(ev.facing) - a;
     r.rotation.y = a + Math.atan2(Math.sin(d), Math.cos(d)) * t;
     if (t === 1) shown.facing = ev.facing;
+  } else if (ev.kind === 'place' || ev.kind === 'dig') {
+    const { at } = ev, p = shown.pos;
+    if (!ev.ok) return bonk(p, t);
+    if (ev.kind === 'place') {
+      // The block drops from in front of the robot's head into its cell.
+      const box = view.dropBox;
+      view.setDropBlock(blockByName(ev.block) ?? Block.Stone);
+      box.visible = t < 1;
+      box.position.set(lerp(p.x + 0.5 + (at.x - p.x) * 0.5, at.x + 0.5, t), lerp(p.y + 1.4, at.y + 0.25, t * t), lerp(p.z + 0.5 + (at.z - p.z) * 0.5, at.z + 0.5, t));
+    } else {
+      for (const a of arms) a.rotation.x = Math.sin(t * Math.PI * 6) * 0.9;
+      body.rotation.z = Math.sin(t * Math.PI * 8) * 0.06;
+    }
+    if (t === 1) {
+      resetFx();
+      world.set(at.x, at.y, at.z, ev.kind === 'place' ? blockByName(ev.block)! : Block.Air);
+      view.setWorld(world);
+    }
+  } else if (ev.kind === 'look') {
+    // Head tilts toward the cell: up, down, or a small side nod for straight ahead.
+    const k = Math.sin(Math.PI * t), dy = ev.at.y - shown.pos.y;
+    robotHead.rotation.x = dy * 0.5 * k;
+    robotHead.rotation.z = dy === 0 ? 0.25 * k : 0;
+    if (t === 1) resetFx();
   }
 }
 
@@ -116,15 +156,28 @@ function showLevelText() {
   hud.setNpc(S.levels[level.id].npc);
 }
 
+const PLACE_FAIL = { full: 'placeFull', none: 'placeNone', edge: 'outside' } as const;
+const DIG_FAIL = { empty: 'digEmpty', hard: 'digHard', edge: 'outside' } as const;
+
+/** Kid-friendly text for a failed move, place or dig. */
+function failText(e: RunEvent): string | null {
+  if (e.kind === 'move' && !e.ok) return e.reason ? S.ui[e.reason] : null;
+  if (e.kind === 'place' && !e.ok) return e.reason ? S.ui[PLACE_FAIL[e.reason]] : null;
+  if (e.kind === 'dig' && !e.ok) return e.reason ? S.ui[DIG_FAIL[e.reason]] : null;
+  return null;
+}
+
+const lastFail = (r: RunResult) => [...r.events].reverse().map(failText).find(Boolean);
+
 function failMessage(r: RunResult): string {
   const g = runLevel.goal;
   const met = (goal: Goal) => isGoalMet({ ...runLevel, goal }, r.final, r.world, r.said);
   if (g.reach && !met({ reach: g.reach })) {
     if (r.events.some((e) => e.kind === 'move' && e.ok && e.to.x === g.reach!.x && e.to.y === g.reach!.y && e.to.z === g.reach!.z)) return S.ui.passed;
-    const last = [...r.events].reverse().find((e) => e.kind === 'move' && !e.ok);
-    return last?.kind === 'move' && last.reason ? S.ui[last.reason] : S.ui.notYet;
+    return lastFail(r) ?? S.ui.notYet;
   }
-  return g.blocks && !met({ blocks: g.blocks }) ? S.ui.unbuilt : S.ui.wrongSay;
+  if (g.blocks && !met({ blocks: g.blocks })) return lastFail(r) ?? S.ui.unbuilt;
+  return S.ui.wrongSay;
 }
 
 async function run() {
@@ -180,6 +233,7 @@ hud.onStop(() => {
   runId++;
   client.stop();
   replayer.cancel();
+  resetFx();
   hud.setRunning(false);
   hud.log(S.ui.stopped);
 });

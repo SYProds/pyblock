@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
-import { aoLevel, buildMesh, type MeshData } from '../src/render/mesher';
+import { tileOf } from '../src/render/atlas';
+import { aoLevel, ATLAS_COLS, buildMesh, type MeshData } from '../src/render/mesher';
 import { Block } from '../src/shared/blocks';
 import { World } from '../src/shared/world';
 
@@ -49,4 +50,13 @@ test('aoLevel follows the 0fps rule', () => {
   expect(aoLevel(true, true, false)).toBe(0);
   expect(aoLevel(false, false, false)).toBe(3);
   expect(aoLevel(true, false, true)).toBe(1);
+});
+
+test('the six colour blocks each get their own tile inside the atlas', () => {
+  const colours = [Block.Red, Block.Orange, Block.Yellow, Block.Green, Block.Blue, Block.Purple];
+  const tiles = colours.map((b) => tileOf(b, 4));
+  expect(new Set(tiles).size).toBe(6);
+  for (const t of tiles) expect(t).toBeLessThan(ATLAS_COLS);
+  expect(tiles).not.toContain(tileOf(Block.Stone, 4)); // not the fallback
+  expect(tiles).not.toContain(tileOf(Block.Goal, 4));
 });
