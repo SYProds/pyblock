@@ -12,6 +12,7 @@ export const S = {
     stopped: '멈췄어요.',
     level: (id: number, title: string) => `레벨 ${id}: ${title}`,
     allDone: '1단계 끝! 다음 레벨은 곧 나와요.',
+    noWebgl: '이 기기에서는 3D 화면을 켤 수 없어요. 다른 브라우저나 컴퓨터에서 열어 주세요.',
   },
   err: {
     SyntaxError: '문법이 맞지 않아요. 괄호, 따옴표, 콜론(:), 들여쓰기를 확인해 봐요.',

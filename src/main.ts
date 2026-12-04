@@ -16,7 +16,18 @@ const bubble = document.getElementById('bubble')!;
 const hud = createHud();
 const client = new PyClient();
 const editor = createEditor(document.getElementById('editor')!, '');
-const view = createScene(canvas);
+const view = (() => {
+  try {
+    return createScene(canvas);
+  } catch (e) {
+    // No WebGL (blocked GPU, old device): say so instead of leaving a dead page.
+    const note = document.createElement('p');
+    note.id = 'no-webgl';
+    note.textContent = S.ui.noWebgl;
+    canvas.replaceWith(note);
+    throw e;
+  }
+})();
 let index = Math.max(0, LEVELS.findIndex((l) => l.id === Number(new URLSearchParams(location.search).get('level'))));
 let level: Level, world: World, shown: BotState;
 let runId = 0; // bumped whenever a run is superseded (new run, stop, level change)

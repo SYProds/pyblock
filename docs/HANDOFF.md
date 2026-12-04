@@ -35,3 +35,12 @@
 - 일부 사용: majidmanzarpour/threejs-game-skills (별 3.4k, MIT, 2026-11-27) ✔ — `gameplay-systems`, `qa-release`만. 에셋 생성 스킬은 유료 API 키 요구 + `.bashrc/.zshrc` 읽음 → 제외.
 - 아이디어만: QAI level-design (못 푸는 레벨 검사), Xyloforge/claude-game-skills (모바일 성능 규칙), yanacuti voxel-engine-from-scratch (개념).
 - 제외: magros voxel 스킬(코드에 문법 오류), Blender MCP, Claude-Code-Game-Studios(과함, 훅 스크립트).
+
+## 1단계 결과 (2026-12-04)
+- 브랜치 `phase1-vertical-slice` (로컬 git만, 원격 없음). 계획: `docs/superpowers/plans/2026-12-04-pyblock-phase1-vertical-slice.md`
+- 게시: 아티팩트 "파이블록" https://claude.ai/artifact/N2488bWWKcc5rBtchKgRvb (비공개, 소유자만). `bun run build` 후 `dist/` 전체를 publish_files(mode replace)로 다시 올린다.
+- 확인됨: 아티팩트 뷰어 안에서 Worker + `micropython-settrace.wasm` 로드·실행 정상(레벨 1 정답 77ms) → wasm base64 대안 불필요.
+- 크기: dist 원본 1.6MB, gzip 531KB (목표 3MB 이하).
+- 알게 된 것: MicroPython 로더가 프록시 표를 `globalThis`에 둬서 한 실행 환경(페이지/워커)에 인스턴스는 하나만. 들여쓰기 누락은 MicroPython에서 SyntaxError로 나온다. `bun upgrade`는 이 이미지에서 고장 → `npm i -g bun@<ver>`.
+- 미확인(사용자 확인 필요): CodeMirror 한글 IME, 실제 기기 fps(헤드리스는 GPU 없이 프레임당 약 100ms), 아티팩트 안 3D 화면(검사 도구에 WebGL 없음).
+- 다음: 2단계 계획(블록 놓기·캐기·look·count, 레벨 4~12, 힌트, 별, 진행 저장, 효과음, 고스트 시연, 배속).
