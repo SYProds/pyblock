@@ -56,6 +56,7 @@ let bubbleUntil = 0;
 let lastResult: RunResult | null = null;
 let hintStep = 0; // 0 = the NPC line, 1-3 = that hint
 let cheer: 'npcSuccess' | 'npcAllDone' | null = null; // the NPC's success line, shown until a hint or another level
+let chip: string | null = null; // the chip whose meaning the NPC box shows, until the next run, hint or level
 let ghost = false; // a demo is playing: the robot is see-through
 const demoSeen = new Set<number>(); // levels whose demo played on entry this page session
 
@@ -207,7 +208,13 @@ function load(i: number) {
   bubble.hidden = true;
   hintStep = 0;
   cheer = null;
+  chip = null;
   showLevelText();
+  hud.setChips(level.chips, (c) => {
+    editor.insert(c);
+    chip = c;
+    showLevelText();
+  });
   refreshLevels();
   hud.hideResult();
   hud.clearLog();
@@ -223,7 +230,7 @@ function showLevelText() {
   const t = S.levels[level.id];
   hud.setTitle(S.ui.level(level.id, t.title));
   hud.setSpeed(fast ? '×2' : '×1');
-  hud.setNpc(cheer ? S.ui[cheer] : hintStep ? `💡 ${hintStep}/3 ${t.hints[hintStep - 1]}` : t.npc);
+  hud.setNpc(cheer ? S.ui[cheer] : hintStep ? `💡 ${hintStep}/3 ${t.hints[hintStep - 1]}` : t.npc, chip ? `${chip} → ${S.chips[chip]}` : '');
 }
 
 /** Plays the start code once on variant 0 with a see-through robot, then puts the level back (spec §6.2). Not a run: no result or message. */
@@ -255,6 +262,7 @@ async function run() {
   hud.clearLog();
   hud.hideResult();
   cheer = null; // a success line from an earlier run must not stay over this one
+  chip = null;
   showLevelText();
   // One concrete level per run: the worker, the page world, the flag and the messages all use it.
   setStage(applyVariant(level, level.variants ? Math.floor(Math.random() * level.variants.length) : 0));
@@ -331,6 +339,7 @@ hud.onStop(() => {
 hud.onHint(() => {
   hintStep = Math.min(3, hintStep + 1);
   cheer = null;
+  chip = null;
   showLevelText();
   // The kid's own run keeps going: a hint pressed during it is text only.
   const kidRun = !ghost && (replayer.playing || client.busy);

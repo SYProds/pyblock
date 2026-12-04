@@ -10,6 +10,7 @@ const shownPos = (page: Page) => page.evaluate<Pos>(() => ({ ...(window as any).
 test.use({ deviceScaleFactor: 2 });
 
 test('levels 1 to 3 can be played through with their reference solutions', async ({ page }) => {
+  test.setTimeout(60_000); // three replays at 2x pixel density took 28-30 s
   const w = watch(page);
   await page.goto('/');
   await page.waitForTimeout(800);

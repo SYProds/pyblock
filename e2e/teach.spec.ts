@@ -1,0 +1,42 @@
+import { expect, test, type Page } from '@playwright/test';
+import { LEVELS } from '../src/levels';
+import { TABLES } from '../src/ui/strings';
+import { setCode } from './helpers';
+
+const lines = (page: Page) => page.locator('.cm-line').allInnerTexts();
+
+test('a chip puts its code at the cursor and the NPC box says what it means until the next action', async ({ page }) => {
+  await page.goto('/?level=4');
+  await setCode(page, 'bot.move("forward", 2)'); // the cursor is at the end of a finished line
+  const meaning = TABLES.ko.chips['bot.dig()'];
+  await page.locator('#chips button', { hasText: 'bot.dig()' }).click();
+  expect(await lines(page)).toEqual(['bot.move("forward", 2)', 'bot.dig()']); // a statement gets its own line
+  await expect(page.locator('#npc')).toContainText(meaning);
+  await expect(page.locator('#npc')).toContainText(TABLES.ko.levels[4].npc); // the goal stays
+  await page.locator('#hint').click();
+  await expect(page.locator('#npc')).not.toContainText(meaning);
+  // A value goes right where the cursor is.
+  await page.goto('/?level=1');
+  await setCode(page, 'bot.move()');
+  await page.keyboard.press('ArrowLeft');
+  await page.locator('#chips button', { hasText: '"forward"' }).click();
+  expect(await lines(page)).toEqual(['bot.move("forward")']);
+});
+
+test('a fresh level puts the cursor at the end of the start code, so a chip lands on a new line', async ({ page }) => {
+  await page.goto('/?level=2');
+  await page.locator('#chips button', { hasText: 'bot.turn("right")' }).click();
+  expect((await lines(page)).join('\n')).toBe(`${LEVELS[1].startCode}bot.turn("right")`);
+});
+
+for (const vp of [{ width: 390, height: 664 }, { width: 1280, height: 720 }])
+  test(`chips at ${vp.width}x${vp.height}: one row on a phone, at most two on a desktop, every level`, async ({ page }) => {
+    await page.setViewportSize(vp);
+    await page.goto('/');
+    for (const [i, level] of LEVELS.entries()) {
+      await page.evaluate((i) => (window as any).__pyblock.load(i), i);
+      await expect(page.locator('#chips button')).toHaveCount(level.chips.length);
+      const tops = await page.locator('#chips button').evaluateAll((b) => [...new Set(b.map((e) => Math.round(e.getBoundingClientRect().top)))]);
+      expect(tops.length, `level ${level.id}`).toBeLessThanOrEqual(vp.width < 760 ? 1 : 2);
+    }
+  });

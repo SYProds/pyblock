@@ -63,7 +63,15 @@ export function createEditor(parent: HTMLElement, doc: string) {
   return {
     view,
     getCode: () => view.state.doc.toString(),
-    setCode: (s: string) => view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: s } }),
+    /** The cursor goes to the end, where new code is added. */
+    setCode: (s: string) => view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: s }, selection: { anchor: s.length } }),
+    /** Puts a snippet at the cursor; a statement after a finished line (ends in ), ] or :) starts a new line, indented to match. */
+    insert(s: string) {
+      const sel = view.state.selection.main, line = view.state.doc.lineAt(sel.from), before = line.text.slice(0, sel.from - line.from);
+      const own = /^\w/.test(s) && /[)\]:]\s*$/.test(before);
+      const text = own ? `\n${/^\s*/.exec(line.text)![0]}${before.trimEnd().endsWith(':') ? '    ' : ''}${s}` : s;
+      view.dispatch({ changes: { from: sel.from, to: sel.to, insert: text }, selection: { anchor: sel.from + text.length }, scrollIntoView: true });
+    },
     highlightLine: (n: number | null) => mark({ run: n }),
     markError: (n: number | null) => mark({ err: n }),
   };

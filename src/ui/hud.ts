@@ -38,7 +38,22 @@ export function createHud() {
     setSound: (on: boolean) => (sound.textContent = on ? '🔊' : '🔇'),
     onSound: (cb: () => void) => (sound.onclick = cb),
     setInv: (text: string | null) => ((inv.hidden = text === null), (inv.textContent = text)),
-    setNpc: (t: string) => ($('npc').textContent = t),
+    /** The goal line, and under it what the kid just asked for (a chip's meaning); '' hides that line. */
+    setNpc(goal: string, tip = '') {
+      $('goal').textContent = goal;
+      $('tip').textContent = tip;
+      $('tip').hidden = !tip;
+    },
+    /** One button per code snippet; a mouse press keeps the editor's focus and cursor. */
+    setChips(codes: string[], onTap: (code: string) => void) {
+      $('chips').replaceChildren(...codes.map((c) => {
+        const b = document.createElement('button');
+        b.textContent = c;
+        b.onmousedown = (e) => e.preventDefault();
+        b.onclick = () => onTap(c);
+        return b;
+      }));
+    },
     setTitle: (t: string) => ($('title').textContent = t),
     log(text: string, kind: 'out' | 'err' | 'raw' = 'out') {
       const line = document.createElement('div');

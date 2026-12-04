@@ -32,6 +32,8 @@ export interface Level {
   inventory?: Inventory;
   startCode: string;
   reference: string;
+  /** Code snippets shown as tappable chips above the editor: what this level needs that is new; meanings in S.chips. */
+  chips: string[];
   /** Most code lines for 3 stars and for 2 stars; more earns 1. */
   stars: [number, number];
   /** Start camera angle in radians from straight behind the robot (default 0.35); larger shows the level from the side. */

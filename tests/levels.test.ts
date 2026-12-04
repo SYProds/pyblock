@@ -9,6 +9,9 @@ import { getRunner } from './fixtures';
 let r: Awaited<ReturnType<typeof getRunner>>;
 beforeAll(async () => { r = await getRunner(); });
 
+/** The bot commands, syntax keywords and quoted values in some code. Commands first used on a level must so be on that level. */
+const needs = (code: string) => [...new Set([...code.matchAll(/bot\.\w+|\b(?:for|if|else|while|def)\b|[!=]=|"[^"]*"/g)].map((m) => m[0]))];
+
 /** Every concrete level a run can pick. */
 const variantsOf = (l: Level) => (l.variants ?? [null]).map((_, i) => applyVariant(l, i));
 
@@ -52,6 +55,16 @@ for (const level of LEVELS) {
       const a = l.goal.reach;
       if (a) expect(buildWorld(l).get(a.x, a.y - 1, a.z)).toBe(Block.Goal);
     }
+  });
+
+  test(`level ${level.id}: the start code, its chips or the bag show every command, keyword and value the reference needs`, () => {
+    const shown = needs([level.startCode, ...level.chips, ...Object.keys(level.inventory ?? {}).map((k) => `"${k}"`)].join('\n'));
+    for (const n of needs(level.reference)) expect(shown, n).toContain(n);
+  });
+
+  test(`level ${level.id}: every chip has a meaning`, () => {
+    expect(level.chips.length).toBeGreaterThan(0);
+    for (const c of level.chips) expect(TABLES.ko.chips[c]?.trim(), c).toBeTruthy();
   });
 
   test(`level ${level.id}: the api has every command the reference uses`, () => {

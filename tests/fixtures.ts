@@ -11,7 +11,7 @@ export function fixtureLevel(o: { api?: ApiName[]; waterAt?: { x: number; z: num
     id: 0, size: { x: 9, y: 4, z: 9 }, fills,
     bot: { pos: { x: 4, y: 1, z: 8 }, facing: 0 }, player: { x: 1, y: 1, z: 1 },
     goal: { reach: { x: 4, y: 1, z: 5 } },
-    api: o.api ?? ['move', 'turn', 'say', 'place', 'dig', 'look', 'count'], inventory: o.inventory, startCode: '', reference: '', stars: [1, 2],
+    api: o.api ?? ['move', 'turn', 'say', 'place', 'dig', 'look', 'count'], inventory: o.inventory, startCode: '', reference: '', chips: [], stars: [1, 2],
   };
 }
 
