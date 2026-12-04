@@ -34,6 +34,9 @@ let runId = 0; // bumped whenever a run is superseded (new run, stop, level chan
 let bubbleUntil = 0;
 let lastResult: RunResult | null = null;
 
+// Phones and tablets have no keyboard to walk with: hide the avatar and keep the camera on the robot.
+const touch = matchMedia('(hover: none) and (pointer: coarse)').matches;
+view.avatar.visible = !touch;
 const controls = createAvatarControls({ avatar: view.avatar, orbit: view.orbit, canvas, getWorld: () => world, getSpawn: () => level.player });
 const yawOf = (f: Facing) => (-f * Math.PI) / 2;
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -77,7 +80,7 @@ function apply(ev: RunEvent, t: number) {
 const replayer = new Replayer({
   apply,
   onLine: (n) => editor.highlightLine(n),
-  onSay: (t) => say(t),
+  onSay: (t) => (say(t), hud.log(`🤖 ${t}`)),
   onPrint: (t) => hud.log(t),
 });
 
@@ -93,7 +96,7 @@ function load(i: number) {
   view.flag.position.set(level.goal.at.x + 0.5, level.goal.at.y, level.goal.at.z + 0.5);
   controls.place(level.player);
   view.orbit.yaw = yawOf(level.bot.facing) + 0.35; // start behind the robot so "forward" points into the screen
-  view.follow(view.avatar);
+  view.follow(touch ? view.robot : view.avatar);
   view.snap();
   bubble.hidden = true;
   hud.setTitle(S.ui.level(level.id, level.title));
@@ -105,6 +108,8 @@ function load(i: number) {
 }
 
 function failMessage(r: RunResult): string {
+  const g = level.goal.at;
+  if (r.events.some((e) => e.kind === 'move' && e.ok && e.to.x === g.x && e.to.y === g.y && e.to.z === g.z)) return S.ui.passed;
   const last = [...r.events].reverse().find((e) => e.kind === 'move' && !e.ok);
   return last?.kind === 'move' && last.reason ? S.ui[last.reason] : S.ui.notYet;
 }
@@ -136,6 +141,7 @@ async function run() {
   } else if (r.success) {
     const last = index === LEVELS.length - 1;
     say('🎉');
+    hud.setNpc(last ? S.ui.npcAllDone : S.ui.npcSuccess);
     hud.showResult({ success: true, message: last ? `${S.ui.success} ${S.ui.allDone}` : S.ui.success }, last ? undefined : () => load(index + 1));
   } else {
     const msg = failMessage(r);
@@ -159,13 +165,14 @@ const head = new THREE.Vector3();
 function frame(now: number) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
-  controls.update(dt);
+  if (!touch) controls.update(dt);
   if (controls.moving) view.follow(view.avatar);
   replayer.update(dt * 1000);
   if (!bubble.hidden) {
     const p = view.worldToScreen(head.copy(view.robot.position).setY(view.robot.position.y + 1.35));
     if (now > bubbleUntil || !p) bubble.hidden = true;
-    else bubble.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -100%)`;
+    // Keep the bubble inside the 3D view even when the robot is near its edge.
+    else bubble.style.transform = `translate(${Math.min(Math.max(p.x, 70), canvas.clientWidth - 70)}px, ${Math.max(p.y, 40)}px) translate(-50%, -100%)`;
   }
   view.render(dt);
   requestAnimationFrame(frame);

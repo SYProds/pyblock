@@ -1,8 +1,10 @@
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; font-family: system-ui, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; background: #1d2330; color: #eef2f7; }
-#app { display: grid; grid-template-columns: 1fr minmax(320px, 34%); height: 100vh; }
+html, body { margin: 0; height: 100%; overflow: hidden; font-family: system-ui, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; background: #1d2330; color: #eef2f7; }
+#app { display: grid; grid-template-columns: 1fr minmax(320px, 34%); height: 100vh; height: 100dvh; }
 #stage { position: relative; overflow: hidden; }
-#world { display: block; width: 100%; height: 100%; outline: none; }
+/* touch-action: none gives drags and pinches to the 3D view instead of the browser */
+#world { display: block; width: 100%; height: 100%; outline: none; touch-action: none; }
+#world:focus-visible { outline: 3px solid #ffcf3f; outline-offset: -3px; }
 #title { position: absolute; left: 12px; bottom: 12px; padding: 6px 12px; border-radius: 8px; background: #0009; font-weight: 600; }
 #bubble { position: absolute; left: 0; top: 0; padding: 6px 12px; border-radius: 12px; background: #fff; color: #222; font-size: 15px; white-space: nowrap; pointer-events: none; }
 #panel { display: flex; flex-direction: column; gap: 8px; padding: 10px; background: #262d3b; min-height: 0; }
@@ -15,16 +17,25 @@ html, body { margin: 0; height: 100%; font-family: system-ui, 'Apple SD Gothic N
 #console .err { color: #ff9b9b; font-size: 15px; }
 #console .raw { color: #8a93a3; font-size: 12px; }
 #buttons { display: flex; gap: 8px; }
-#buttons button, #result button { flex: 1; padding: 10px; border: 0; border-radius: 8px; font-size: 16px; font-weight: 700; cursor: pointer; }
+#buttons button, #result button { flex: 1; min-height: 44px; padding: 10px; border: 0; border-radius: 8px; font-size: 16px; font-weight: 700; cursor: pointer; }
 #run { background: #4cc38a; color: #0b2a1b; }
 #stop { background: #5b6476; color: #fff; }
 #run:disabled { opacity: 0.5; cursor: default; }
-#result { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); padding: 20px 28px; border-radius: 16px; background: #fffbe8; color: #222; text-align: center; box-shadow: 0 10px 40px #0008; font-size: 20px; }
+#result { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); padding: 20px 28px; border-radius: 16px; background: #fffbe8; color: #222; text-align: center; box-shadow: 0 10px 40px #0008; font-size: 20px; max-width: calc(100% - 24px); }
 #result button { background: #ffcf3f; color: #3b2b00; }
 #no-webgl { margin: 0; padding: 40px 24px; font-size: 18px; line-height: 1.5; }
-@media (max-width: 760px) {
-  #app { grid-template-columns: 1fr; grid-template-rows: 50vh auto; height: auto; }
-  #editor { min-height: 220px; }
-  #result { bottom: 8px; padding: 10px 16px; font-size: 16px; white-space: nowrap; }
+/* Phones in portrait: 3D view on top, panel below, everything inside one screen (the editor scrolls inside). */
+@media (max-width: 760px) and (orientation: portrait) {
+  #app { grid-template-columns: 1fr; grid-template-rows: minmax(150px, 40%) minmax(0, 1fr); }
+  #console { height: 64px; }
+}
+/* Short screens (phones in landscape): smaller panel parts so the editor keeps room. */
+@media (max-height: 520px) {
+  #panel { gap: 6px; padding: 6px; }
+  #npc { padding: 6px 10px; font-size: 14px; }
+  #console { height: 28vh; }
+}
+@media (max-width: 760px), (max-height: 520px) {
+  #result { bottom: 8px; padding: 10px 16px; font-size: 16px; }
   #result p { margin: 0 0 8px; }
 }

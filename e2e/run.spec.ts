@@ -24,7 +24,7 @@ test('an endless loop times out kindly and the next run still works', async ({ p
 test('a direction typo shows the korean hint and marks line 1', async ({ page }) => {
   await page.goto('/');
   await runCode(page, 'bot.move("foward")');
-  await expect(page.locator('#console')).toContainText("'foward'는 없는 방향이에요. 'forward'를 말한 건가요?");
+  await expect(page.locator('#console')).toContainText("없는 방향이에요: 'foward'. 혹시 'forward' 말인가요?");
   await expect(page.locator('.cm-line.cm-error-line')).toHaveCount(1);
   await expect(page.locator('.cm-line').nth(0)).toHaveClass(/cm-error-line/);
 });

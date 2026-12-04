@@ -17,8 +17,10 @@ export function createAvatarControls(o: {
   let vy = 0, grounded = false, walk = 0, moving = false;
   // Typing in the editor (or any text field) must never move the avatar.
   const typing = (e: KeyboardEvent) => (e.target as HTMLElement | null)?.closest?.('#editor, input, textarea, [contenteditable="true"]');
+  // Space/Enter on a focused button must press the button, not jump.
+  const pressing = (e: KeyboardEvent) => (e.code === 'Space' || e.code === 'Enter') && (e.target as HTMLElement | null)?.closest?.('button');
   window.addEventListener('keydown', (e) => {
-    if (typing(e)) return;
+    if (typing(e) || pressing(e)) return;
     keys.add(e.code);
     if (e.code === 'Space') e.preventDefault();
   });
@@ -26,21 +28,34 @@ export function createAvatarControls(o: {
   window.addEventListener('blur', () => keys.clear());
 
   o.canvas.tabIndex = 0;
-  let drag: { x: number; y: number } | null = null;
+  // One pointer orbits, two pointers pinch-zoom. Pointers are captured, so a release outside the canvas still ends them.
+  const pts = new Map<number, { x: number; y: number }>();
+  const zoom = (factor: number) => (o.orbit.dist = Math.min(20, Math.max(3, o.orbit.dist * factor)));
+  const spread = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
   o.canvas.addEventListener('pointerdown', (e) => {
     o.canvas.focus();
-    drag = { x: e.clientX, y: e.clientY };
+    o.canvas.setPointerCapture(e.pointerId);
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
   });
-  window.addEventListener('pointerup', () => (drag = null));
-  window.addEventListener('pointermove', (e) => {
-    if (!drag) return;
-    o.orbit.yaw -= (e.clientX - drag.x) * 0.008;
-    o.orbit.pitch = Math.min(1.3, Math.max(0.05, o.orbit.pitch + (e.clientY - drag.y) * 0.006));
-    drag = { x: e.clientX, y: e.clientY };
+  o.canvas.addEventListener('pointermove', (e) => {
+    const p = pts.get(e.pointerId);
+    if (!p) return;
+    if (e.pointerType === 'mouse' && e.buttons === 0) return void pts.delete(e.pointerId); // missed the release
+    if (pts.size === 2) {
+      const before = spread();
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (before > 0) zoom(before / spread());
+      return;
+    }
+    o.orbit.yaw -= (e.clientX - p.x) * 0.008;
+    o.orbit.pitch = Math.min(1.3, Math.max(0.05, o.orbit.pitch + (e.clientY - p.y) * 0.006));
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
   });
+  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) o.canvas.addEventListener(t, (e) => pts.delete(e.pointerId));
   o.canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
-    o.orbit.dist = Math.min(20, Math.max(3, o.orbit.dist * (e.deltaY > 0 ? 1.1 : 0.9)));
+    if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; // sideways trackpad swipe
+    zoom(Math.exp(e.deltaY * (e.ctrlKey ? 0.01 : 0.002))); // ctrlKey = trackpad pinch
   }, { passive: false });
 
   const place = (p: Vec3) => {

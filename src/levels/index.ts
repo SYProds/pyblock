@@ -8,7 +8,7 @@ export const LEVELS: Level[] = [
   {
     id: 1,
     title: '첫 걸음',
-    npcLine: "깃발은 로봇 바로 앞에 있어! 'back'을 바꿔 볼래?",
+    npcLine: "깃발은 로봇 바로 앞에 있어! 'back'(뒤) 대신 'forward'(앞)로 바꿔 볼래?",
     size: { x: 7, y: 4, z: 7 },
     fills: [box(0, 0, 0, 6, 0, 6, Block.Grass), box(3, 0, 3, 3, 0, 3, Block.Goal)],
     bot: { pos: { x: 3, y: 1, z: 4 }, facing: 0 },
@@ -21,7 +21,7 @@ export const LEVELS: Level[] = [
   {
     id: 2,
     title: '꺾인 길',
-    npcLine: '길이 오른쪽으로 꺾여 있어. bot.turn("right")로 몸을 돌릴 수 있어!',
+    npcLine: '길이 오른쪽으로 꺾여 있어. 꺾이는 곳까지 간 다음, bot.turn("right")로 몸을 돌려 봐!',
     size: { x: 9, y: 4, z: 9 },
     fills: [
       box(0, 0, 0, 8, 0, 8, Block.Water),
@@ -40,7 +40,7 @@ export const LEVELS: Level[] = [
   {
     id: 3,
     title: '긴 다리',
-    npcLine: '다리가 길다! 숫자를 바꾸면 한 번에 여러 칸 갈 수 있어.',
+    npcLine: '다리가 길다! 괄호 안의 숫자만큼 한 번에 갈 수 있어. 깃발까지 몇 칸일까?',
     size: { x: 7, y: 4, z: 11 },
     fills: [
       box(0, 0, 0, 6, 0, 10, Block.Water),
