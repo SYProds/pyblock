@@ -1,0 +1,51 @@
+import { expect, test } from '@playwright/test';
+import { LEVELS } from '../src/levels';
+import { S } from '../src/ui/strings';
+import { runCode, watch } from './helpers';
+
+const pos = (page: import('@playwright/test').Page) => page.evaluate(() => (window as any).__pyblock.shown.pos);
+
+test('level 4: the first failed action is told on its line, not the water after it', async ({ page }) => {
+  const w = watch(page);
+  await page.goto('/?level=4');
+  await runCode(page, LEVELS[3].reference.replace('"plank"', '"stone"'));
+  const first = S.ui.placeNone('stone', 'plank 1');
+  await expect(page.locator('#console')).toContainText(S.ui.atLine(2, first), { timeout: 15_000 });
+  await expect(page.locator('#bubble')).toHaveText(first);
+  await expect(page.locator('.cm-line.cm-error-line')).toHaveCount(1);
+  await expect(page.locator('.cm-line').nth(1)).toHaveClass(/cm-error-line/);
+  expect(w.errors).toEqual([]);
+});
+
+test('level 4: a success with a failed dig names that line in the panel and the console, and marks it', async ({ page }) => {
+  await page.goto('/?level=4');
+  await runCode(page, LEVELS[3].reference.replace('bot.dig()\n', 'bot.dig()\nbot.dig()\n'));
+  await expect(page.locator('#result')).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('#result-stars')).toHaveText('★★☆');
+  const note = S.ui.atLine(5, S.ui.digEmpty);
+  await expect(page.locator('#result-msg')).toContainText(note);
+  await expect(page.locator('#console')).toContainText(note);
+  await expect(page.locator('.cm-line.cm-error-line')).toHaveCount(1);
+  await expect(page.locator('.cm-line').nth(4)).toHaveClass(/cm-error-line/);
+});
+
+test('a failed run after a success shows the level line again, not the cheer', async ({ page }) => {
+  await page.goto('/');
+  await runCode(page, 'bot.move("forward")');
+  await expect(page.locator('#npc')).toHaveText(S.ui.npcSuccess, { timeout: 10_000 });
+  await runCode(page, 'bot.move("back")');
+  await expect(page.locator('#npc')).toHaveText(S.levels[1].npc);
+  await expect(page.locator('#console')).toContainText(S.ui.reachAway, { timeout: 10_000 });
+  await expect(page.locator('#npc')).toHaveText(S.levels[1].npc);
+});
+
+test('too many actions: the first steps replay before the error shows', async ({ page }) => {
+  await page.goto('/');
+  await runCode(page, 'while True:\n    bot.move("forward")');
+  // The robot walks while the console still has no error: the error waits for the short replay.
+  await page.waitForFunction(() => (window as any).__pyblock.shown.pos.z < 4, null, { timeout: 10_000 });
+  await expect(page.locator('#console .err')).toHaveCount(0);
+  await expect(page.locator('#console .err')).toContainText(S.err.tooMany, { timeout: 20_000 });
+  expect(await pos(page)).toEqual({ x: 3, y: 1, z: 0 }); // walked to the edge of the map, as the run did
+  await expect(page.locator('#console')).toContainText(S.ui.atLine(2, S.ui.edge));
+});

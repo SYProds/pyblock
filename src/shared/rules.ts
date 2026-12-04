@@ -2,7 +2,8 @@ import { BLOCKS, Block, blockByName, isSolid } from './blocks';
 import type { BotState, Facing, Inventory, Level, RunEvent, Vec3 } from './types';
 import { World } from './world';
 
-const DIRS: [number, number][] = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+/** Forward step (dx, dz) for each Facing. */
+export const DIRS: [number, number][] = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 
 export function buildWorld(level: Level): World {
   const w = new World(level.size);

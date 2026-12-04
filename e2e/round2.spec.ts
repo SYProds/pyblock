@@ -38,10 +38,10 @@ test('an unclosed bracket marks the line it is on, not the blank line after it',
 test('failure messages say why: passed the flag, or water ahead', async ({ page }) => {
   await page.goto('/?level=3');
   await runCode(page, 'bot.move("forward", 7)');
-  await expect(page.locator('#console')).toContainText(S.ui.passed, { timeout: 10_000 });
+  await expect(page.locator('#console')).toContainText(S.ui.passedBy(1), { timeout: 10_000 });
   await page.goto('/?level=2');
   await runCode(page, 'bot.move("forward", 3)');
-  await expect(page.locator('#console')).toContainText(S.ui.water, { timeout: 10_000 });
+  await expect(page.locator('#console')).toContainText(S.ui.waterTurn(S.ui.dirs.right, 'right'), { timeout: 10_000 });
 });
 
 test('say text is kept in the console and the NPC reacts to success', async ({ page }) => {

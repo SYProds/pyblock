@@ -1,13 +1,14 @@
 import * as THREE from 'three';
 import { LEVELS } from './levels';
+import { explain, text, type Msg } from './play/feedback';
 import { Replayer } from './play/replayer';
 import { createSound } from './play/sound';
 import { PyClient } from './python/client';
 import { createAvatarControls } from './render/avatar';
 import { createScene } from './render/scene';
 import { Block, blockByName } from './shared/blocks';
-import { applyVariant, buildWorld, countLines, isGoalMet, starsFor } from './shared/rules';
-import type { BotState, Facing, Goal, Level, RunEvent, RunResult } from './shared/types';
+import { applyVariant, buildWorld, countLines, starsFor } from './shared/rules';
+import type { BotState, Facing, Level, RunEvent, RunResult } from './shared/types';
 import type { World } from './shared/world';
 import { createEditor } from './ui/editor';
 import { createHud } from './ui/hud';
@@ -241,42 +242,8 @@ async function playDemo() {
   if (id === runId) setStage(runLevel);
 }
 
-const PLACE_FAIL = { full: 'placeFull', none: 'placeNone', edge: 'outside' } as const;
-const DIG_FAIL = { empty: 'digEmpty', hard: 'digHard', edge: 'outside' } as const;
-
-/** Kid-friendly text for a failed move, place or dig. */
-function failText(e: RunEvent): string | null {
-  // Where the kid carries blocks to place, water and holes are there to be filled, not avoided.
-  const fill = runLevel.api.includes('place') && Object.keys(runLevel.inventory ?? {})[0];
-  if (e.kind === 'move' && !e.ok && fill && (e.reason === 'water' || e.reason === 'hole')) return S.ui[`${e.reason}Place`](fill);
-  if (e.kind === 'move' && !e.ok) return e.reason ? S.ui[e.reason] : null;
-  if (e.kind === 'place' && !e.ok) return e.reason ? S.ui[PLACE_FAIL[e.reason]] : null;
-  if (e.kind === 'dig' && !e.ok) return e.reason ? S.ui[DIG_FAIL[e.reason]] : null;
-  return null;
-}
-
-const lastFail = (r: RunResult) => [...r.events].reverse().map(failText).find(Boolean);
-
-function failMessage(r: RunResult): string {
-  const g = runLevel.goal;
-  const met = (goal: Goal) => isGoalMet({ ...runLevel, goal }, r.final, r.world, r.said);
-  if (g.reach && !met({ reach: g.reach })) {
-    if (r.events.some((e) => e.kind === 'move' && e.ok && e.to.x === g.reach!.x && e.to.y === g.reach!.y && e.to.z === g.reach!.z)) return S.ui.passed;
-    return lastFail(r) ?? S.ui.notYet;
-  }
-  if (g.blocks && !met({ blocks: g.blocks })) return lastFail(r) ?? S.ui.unbuilt;
-  return S.ui.wrongSay;
-}
-
-/** A line that is only the name of a function the code defines (`pillar` for `pillar()`): Python just looks at it and moves on. */
-function bareCall(code: string): { name: string; line: number } | null {
-  const lines = code.split('\n');
-  for (const [, name] of code.matchAll(/^\s*def (\w+)\(/gm)) {
-    const i = lines.findIndex((l) => l.trim() === name);
-    if (i >= 0) return { name, line: i + 1 };
-  }
-  return null;
-}
+/** A message for the console, led by the line of code it is about. */
+const withLine = (m: Msg) => (m.line ? S.ui.atLine(m.line, text(m)) : text(m));
 
 async function run() {
   editor.markError(null);
@@ -287,6 +254,8 @@ async function run() {
   bubble.hidden = true;
   hud.clearLog();
   hud.hideResult();
+  cheer = null; // a success line from an earlier run must not stay over this one
+  showLevelText();
   // One concrete level per run: the worker, the page world, the flag and the messages all use it.
   setStage(applyVariant(level, level.variants ? Math.floor(Math.random() * level.variants.length) : 0));
   hud.setRunning(true);
@@ -295,11 +264,12 @@ async function run() {
   lastResult = r;
   hud.setRunning(false);
   view.follow(view.robot);
-  // 2,000 events would take minutes to watch: skip the replay but keep the program's output.
+  // 2,000 events would take minutes to watch: replay the first few so the kid sees what the loop did, then keep the rest of the output.
   const tooMany = r.error?.type === 'TooManyActions';
-  if (tooMany) for (const e of r.events) if (e.kind === 'print') hud.log(e.text);
-  const how = await replayer.play(tooMany ? [] : r.events);
+  const how = await replayer.play(tooMany ? r.events.slice(0, 30) : r.events);
   if (how === 'cancelled' || id !== runId) return;
+  if (tooMany) for (const e of r.events.slice(30)) if (e.kind === 'print') hud.log(e.text);
+  const msgs = explain(runLevel, code, r);
   if (r.error) {
     hud.log(r.error.ko, 'err');
     if (r.error.raw) hud.log(r.error.raw, 'raw');
@@ -315,16 +285,17 @@ async function run() {
     progress = saveStars(progress, level.id, stars);
     refreshLevels();
     // Short enough for 3 stars but a failed action took one: say that, not "fewer lines".
-    const why = stars < starsFor(level, code) ? S.ui.cleanRun : stars < 3 ? S.ui.moreStars(level.stars[0]) : '';
+    const clean = stars < starsFor(level, code);
+    const why = clean ? S.ui.cleanRun : stars < 3 ? S.ui.moreStars(level.stars[0]) : '';
     const lines = `${S.ui.lines(countLines(code))}${why && ` ${why}`}`;
-    hud.showResult({ stars: starText(stars), lead: S.ui.success, lines, tail: last ? S.ui.allDone : '' }, last ? undefined : () => load(index + 1));
-  } else {
-    const bare = bareCall(code);
-    if (bare) editor.markError(bare.line);
-    const msg = bare ? S.ui.callParens(bare.name) : failMessage(r);
-    say(msg);
-    hud.log(msg);
+    // Which line failed goes in the tail: phones leave it out to keep the panel one row, and show it in the console below.
+    const tail = [clean ? withLine(msgs[0]) : '', last ? S.ui.allDone : ''].filter(Boolean).join(' ');
+    hud.showResult({ stars: starText(stars), lead: S.ui.success, lines, tail }, last ? undefined : () => load(index + 1));
   }
+  // A success lists its failed actions in run order; otherwise the most important goes last, where the short phone console stays scrolled.
+  for (const m of r.success ? msgs : [...msgs].reverse()) hud.log(withLine(m));
+  if (!r.success && msgs.length) say(text(msgs[0]));
+  if (!r.error) editor.markError(msgs.find((m) => m.line)?.line ?? null); // an error marks its own line
 }
 
 hud.onRun(run);
