@@ -34,6 +34,8 @@ export const ko = {
     pickLevel: '레벨 고르기',
     speed: '속도',
     sound: '소리',
+    cleanRun: '로봇이 실패한 행동이 있었어요. 별 3개는 실수 없이!',
+    callParens: (name: string) => `함수를 부를 때는 ${name}()처럼 괄호를 붙여요.`,
   },
   err: {
     SyntaxError: '문법이 맞지 않아요. 괄호 (), 따옴표 "", 쉼표 (,), 콜론 (:), 들여쓰기를 확인해 봐요.',
@@ -64,6 +66,7 @@ export const ko = {
       sug ? `없는 위치예요: ${given}. 혹시 '${sug}' 말인가요?` : `없는 위치예요: ${given}. 'forward'(앞 칸), 'up'(앞 칸의 위), 'down'(앞 칸의 아래) 중 하나로 써요.`,
     block: (given: string, sug: string | null) =>
       sug ? `없는 블록이에요: ${given}. 혹시 '${sug}' 말인가요?` : `없는 블록이에요: ${given}. 블록 이름은 따옴표로 감싸서 써요. 예: bot.place("plank")`,
+    missingComma: (given: string) => `목록에서 이름 사이에 쉼표(,)가 빠졌나 봐요: ${given}`,
     directionNum: (given: string) => `방향 자리에는 'forward'나 'back'을 써요. 칸 수는 bot.move("forward", ${given})처럼 두 번째에 써요.`,
     steps: (given: string) => `칸 수는 따옴표 없이 1 이상의 숫자로 써요. 예: bot.move("forward", 6) (지금 값: ${given})`,
     locked: (name: string) => `이 레벨에서는 아직 쓸 수 없는 명령이에요: bot.${name}`,

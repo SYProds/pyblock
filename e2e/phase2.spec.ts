@@ -218,3 +218,20 @@ test('a new level starts the hints from the beginning', async ({ page }) => {
   await expect(page.locator('#npc')).toContainText(TABLES.ko.levels[6].hints[0]);
   await expect(page.locator('#npc')).toContainText('1/3');
 });
+
+test('a short program with a failed action earns 2 stars and the panel says why', async ({ page }) => {
+  await page.goto('/?level=7');
+  // No else: the blind plank fails on ore cells but still gets across.
+  await solve(page, 'for i in range(8):\n    if bot.look() == "ore":\n        bot.dig()\n    bot.place("plank", "down")\n    bot.move()\nbot.move()');
+  await expect(page.locator('#result-stars')).toHaveText('★★☆');
+  await expect(page.locator('#result-msg')).toContainText(S.ui.cleanRun);
+  await expect(page.locator('#result-msg')).not.toContainText(S.ui.moreStars(LEVELS[6].stars[0]));
+});
+
+test('a function named without () is told to add the brackets, on its line', async ({ page }) => {
+  await page.goto('/?level=11');
+  const code = LEVELS[10].startCode.replace('\npillar()\n', '\npillar\n');
+  await runCode(page, code);
+  await expect(page.locator('#console')).toContainText(S.ui.callParens('pillar'), { timeout: 10_000 });
+  await expect(page.locator('.cm-line').nth(code.split('\n').indexOf('pillar'))).toHaveClass(/cm-error-line/);
+});

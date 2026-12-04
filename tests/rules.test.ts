@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { Block } from '../src/shared/blocks';
 import { World } from '../src/shared/world';
 import { applyVariant, countLines, dig, isGoalMet, look, place, starsFor, stepForward, targetCell, turn } from '../src/shared/rules';
-import type { BotState, Inventory, Level } from '../src/shared/types';
+import type { BotState, Inventory, Level, RunEvent } from '../src/shared/types';
 import { fixtureLevel } from './fixtures';
 import { LEVELS } from '../src/levels';
 
@@ -207,10 +207,33 @@ test('countLines skips blank and comment lines but counts code with a trailing c
   expect(countLines('')).toBe(0);
 });
 
+test('countLines counts statements: each ; outside strings and comments adds one', () => {
+  expect(countLines('bot.move(); bot.move(); bot.turn("left")')).toBe(3);
+  expect(countLines('bot.move();\n')).toBe(1); // a trailing ; adds nothing
+  expect(countLines('bot.say("a;b")\nbot.say(\'c; d\'); bot.move()')).toBe(3);
+  expect(countLines('bot.say("# not a comment"); bot.move()  # a; b')).toBe(2);
+  expect(countLines('bot.say("say \\"hi;\\"")')).toBe(1);
+});
+
 test('starsFor: 3 up to the first limit, 2 up to the second, else 1', () => {
   const l: Level = { ...fixtureLevel(), stars: [5, 7] };
   const code = (n: number) => 'bot.move()\n'.repeat(n);
   expect([4, 5, 6, 7, 8].map((n) => starsFor(l, code(n)))).toEqual([3, 3, 2, 2, 1]);
+});
+
+test('starsFor: a failed move, place or dig caps the stars at 2', () => {
+  const l: Level = { ...fixtureLevel(), stars: [5, 7] };
+  const at = { x: 0, y: 0, z: 0 };
+  const ok: RunEvent[] = [{ kind: 'move', line: 1, from: at, to: at, ok: true }, { kind: 'look', line: 2, at, block: 'air' }];
+  expect(starsFor(l, 'bot.move()\n', ok)).toBe(3);
+  for (const bad of [
+    { kind: 'move', line: 1, from: at, to: at, ok: false, reason: 'wall' },
+    { kind: 'place', line: 1, at, block: 'plank', ok: false, reason: 'full' },
+    { kind: 'dig', line: 1, at, block: 'air', ok: false, reason: 'empty' },
+  ] as RunEvent[]) {
+    expect(starsFor(l, 'bot.move()\n', [...ok, bad])).toBe(2);
+    expect(starsFor(l, 'bot.move()\n'.repeat(8), [bad])).toBe(1);
+  }
 });
 
 for (const level of LEVELS)

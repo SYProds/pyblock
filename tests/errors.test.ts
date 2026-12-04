@@ -30,7 +30,7 @@ test('a bot command written without bot. says to add it', () => {
 });
 
 test('no message asks a kid to define something, and none glues a particle to a value', () => {
-  const msgs = ['z + 1', 'bot.move("앞")', 'bot.move("back", "x")', 'bot.turn("오른쪽")', 'bot.trun("left")', 'bot.mvoe()', 'bot.place("plnk")', 'bot.place("plank", "left")', 'bot.dig("sideways")', 'bot.count(3)', 'bot.place("zzzzzz")'].map((c) => err(c).ko);
+  const msgs = ['z + 1', 'bot.move("앞")', 'bot.move("back", "x")', 'bot.turn("오른쪽")', 'bot.trun("left")', 'bot.mvoe()', 'bot.place("plnk")', 'bot.place("plank", "left")', 'bot.dig("sideways")', 'bot.count(3)', 'bot.place("zzzzzz")', 'bot.place("redblue")'].map((c) => err(c).ko);
   for (const m of msgs) {
     expect(m).not.toContain('먼저 만들어');
     expect(m).not.toMatch(/'[^']*'(는|은|를|을|라는|이라는)/);
@@ -175,4 +175,14 @@ test('place without bot. says to add it', () => {
 test('a non-string argument never gets a name suggestion', () => {
   for (const c of ['bot.look(1)', 'bot.place("plank", 1)', 'bot.place(None)', 'bot.dig(2)']) expect(err(c).ko).not.toContain('혹시');
   expect(err('bot.place("plnk")').ko).toContain('혹시');
+});
+
+test('two block names run together (a missing comma in a list) asks for the comma, not for quotes', () => {
+  const e = err('colors = ["red", "orange" "yellow"]\nfor c in colors:\n    bot.place(c)');
+  expect(e.type).toBe('BotArgError');
+  expect(e.ko).toContain("'orangeyellow'");
+  expect(e.ko).toContain('쉼표');
+  expect(e.ko).not.toContain('따옴표');
+  expect(err('bot.count("plankplankstone")').ko).toContain('쉼표');
+  expect(err('bot.place("plnk")').ko).not.toContain('쉼표');
 });

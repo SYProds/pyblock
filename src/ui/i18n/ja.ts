@@ -35,6 +35,8 @@ export const ja: Strings = {
     pickLevel: 'レベルをえらぶ',
     speed: 'スピード',
     sound: 'サウンド',
+    cleanRun: 'ロボットが失敗した動きがあったよ。★3つはミスなしで！',
+    callParens: (name: string) => `関数を呼ぶときは ${name}() のようにかっこをつけよう。`,
   },
   err: {
     SyntaxError: '書き方がまちがっているよ。かっこ ()、引用符 ""、カンマ (,)、コロン (:)、字下げを確かめよう。',
@@ -65,6 +67,7 @@ export const ja: Strings = {
       sug ? `知らない場所だよ: ${given}。もしかして '${sug}'？` : `知らない場所だよ: ${given}。'forward'(前のマス)、'up'(前のマスの上)、'down'(前のマスの下) のどれかを使おう。`,
     block: (given: string, sug: string | null) =>
       sug ? `知らないブロックだよ: ${given}。もしかして '${sug}'？` : `知らないブロックだよ: ${given}。ブロックの名前は引用符で囲もう。例: bot.place("plank")`,
+    missingComma: (given: string) => `リストの名前のあいだにカンマ (,) がぬけているみたい: ${given}`,
     directionNum: (given: string) => `向きの場所には 'forward' か 'back' を書くよ。マス数は bot.move("forward", ${given}) のように2番目に書こう。`,
     steps: (given: string) => `マス数は引用符なしで、1以上の数で書こう。例: bot.move("forward", 6)（今の値: ${given}）`,
     locked: (name: string) => `このレベルではまだ使えない命令だよ: bot.${name}`,

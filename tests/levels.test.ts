@@ -19,12 +19,13 @@ test('levels are 1 to 12 in order', () => {
 for (const level of LEVELS) {
   const runs = variantsOf(level);
 
-  test(`level ${level.id}: the reference solves every variant with 3 stars`, () => {
-    expect(starsFor(level, level.reference)).toBe(3);
+  test(`level ${level.id}: the reference solves every variant with 3 stars and no failed action`, () => {
     for (const [i, l] of runs.entries()) {
       const res = r.run(l, level.reference);
       expect(res.error, `variant ${i}`).toBeNull();
       expect(res.success, `variant ${i}`).toBe(true);
+      expect(res.events.filter((e) => 'ok' in e && !e.ok), `variant ${i}`).toEqual([]);
+      expect(starsFor(level, level.reference, res.events), `variant ${i}`).toBe(3);
     }
   });
 
@@ -104,6 +105,9 @@ const CONCEPTS: Record<number, { uses: RegExp[]; cheats: string[] }> = {
       ...[9, 10, 11, 12, 13].map((n) => lines(`for i in range(${n}):`, '    bot.place("plank", "down")', '    bot.move()', '    bot.dig()')),
       ...[9, 10, 11, 12, 13].map((n) => lines(`for i in range(${n}):`, '    bot.move()', '    bot.dig()', '    bot.place("plank", "down")')),
       lines('bot.move("forward", 9)'),
+      // No else: failed places are free no-ops, so these solve every variant; only the clean-run rule keeps them from 3 stars.
+      lines('for i in range(8):', '    if bot.look() == "ore":', '        bot.dig()', '    bot.place("plank", "down")', '    bot.move()', 'bot.move()'),
+      lines('for i in range(9):', '    if bot.look() == "ore": bot.dig()', '    bot.place("plank", "down")', '    bot.move()'),
     ],
   },
   8: {
@@ -159,8 +163,8 @@ for (const [id, { uses, cheats }] of Object.entries(CONCEPTS)) {
   test(`level ${id}: programs without the new idea fail a variant or earn at most 2 stars`, () => {
     for (const code of cheats) {
       expect(uses.every((re) => re.test(code)), code).toBe(false);
-      const solvesAll = variantsOf(level).every((l) => r.run(l, code).success);
-      expect(solvesAll && starsFor(level, code) === 3, code).toBe(false);
+      const res = variantsOf(level).map((l) => r.run(l, code));
+      expect(res.every((x) => x.success) && res.some((x) => starsFor(level, code, x.events) === 3), code).toBe(false);
     }
   });
 }

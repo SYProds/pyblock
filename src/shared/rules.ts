@@ -1,5 +1,5 @@
 import { BLOCKS, Block, blockByName, isSolid } from './blocks';
-import type { BotState, Facing, Inventory, Level, Vec3 } from './types';
+import type { BotState, Facing, Inventory, Level, RunEvent, Vec3 } from './types';
 import { World } from './world';
 
 const DIRS: [number, number][] = [[0, -1], [1, 0], [0, 1], [-1, 0]];
@@ -89,10 +89,14 @@ export function applyVariant(level: Level, i: number): Level {
   return { ...level, fills: [...level.fills, ...(v?.fills ?? [])], goal: { ...level.goal, ...v?.goal } };
 }
 
+/** Statements on one line, so `a; b; c` is three: the pieces between `;` that have code, outside strings and comments. */
+const statements = (line: string) => line.replace(/'(\\.|[^'\\])*'|"(\\.|[^"\\])*"/g, '""').split('#')[0].split(';').filter((s) => s.trim()).length;
 // shortcut: every line of a multi-line string or docstring counts as code; switch to a tokenizer if stars feel unfair
-export const countLines =(code: string) => code.split('\n').filter((l) => l.trim() && !l.trim().startsWith('#')).length;
+export const countLines = (code: string) => code.split('\n').reduce((n, l) => n + statements(l), 0);
 
-export function starsFor(level: Level, code: string): 1 | 2 | 3 {
+/** 3 stars need a short program and a clean run: any failed move, place or dig caps them at 2 (failed actions cost nothing, so blind ones would win). */
+export function starsFor(level: Level, code: string, events: RunEvent[] = []): 1 | 2 | 3 {
   const n = countLines(code);
-  return n <= level.stars[0] ? 3 : n <= level.stars[1] ? 2 : 1;
+  const stars = n <= level.stars[0] ? 3 : n <= level.stars[1] ? 2 : 1;
+  return stars === 3 && events.some((e) => 'ok' in e && !e.ok) ? 2 : stars;
 }

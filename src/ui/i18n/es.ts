@@ -35,6 +35,8 @@ export const es: Strings = {
     pickLevel: 'Elige un nivel',
     speed: 'Velocidad',
     sound: 'Sonido',
+    cleanRun: 'El robot falló alguna acción. ¡Para 3 estrellas, ningún fallo!',
+    callParens: (name: string) => `Para llamar a una función, ponle paréntesis, así: ${name}()`,
   },
   err: {
     SyntaxError: 'Python no entiende esta línea. Revisa los paréntesis (), las comillas "", las comas (,), los dos puntos (:) y la sangría.',
@@ -65,6 +67,7 @@ export const es: Strings = {
       sug ? `Lugar desconocido: ${given}. ¿Quisiste decir '${sug}'?` : `Lugar desconocido: ${given}. Usa 'forward' (la casilla de delante), 'up' (encima de esa casilla) o 'down' (debajo de esa casilla).`,
     block: (given: string, sug: string | null) =>
       sug ? `Bloque desconocido: ${given}. ¿Quisiste decir '${sug}'?` : `Bloque desconocido: ${given}. Escribe el nombre del bloque entre comillas. Ejemplo: bot.place("plank")`,
+    missingComma: (given: string) => `Parece que falta una coma (,) entre los nombres de tu lista: ${given}`,
     directionNum: (given: string) => `Primero va la dirección: 'forward' o 'back'. El número va segundo, así: bot.move("forward", ${given}).`,
     steps: (given: string) => `Escribe el número de casillas sin comillas, 1 o más. Ejemplo: bot.move("forward", 6) (escribiste: ${given})`,
     locked: (name: string) => `Todavía no puedes usar esta orden en este nivel: bot.${name}`,

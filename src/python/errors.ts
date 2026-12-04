@@ -51,6 +51,8 @@ export function toPyError(type: string, traceback: string): PyErrorInfo {
       if (kind === 'direction') return own(given.startsWith("'") ? S.err.direction(given, sug) : S.err.directionNum(given));
       if (kind === 'side') return own(S.err.side(given, sug));
       if (kind === 'where') return own(S.err.where(given, sug));
+      // ["orange" "yellow"] is one string to Python: a missing comma, not missing quotes.
+      if (kind === 'block' && !sug && new RegExp(`^(${opts.join('|')}){2,}$`).test(unquote(given))) return own(S.err.missingComma(given));
       if (kind === 'block') return own(S.err.block(given, sug));
       if (kind === 'steps') return own(S.err.steps(given));
       if (kind === 'input') return own(S.err.input);

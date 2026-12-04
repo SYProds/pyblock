@@ -260,6 +260,16 @@ function failMessage(r: RunResult): string {
   return S.ui.wrongSay;
 }
 
+/** A line that is only the name of a function the code defines (`pillar` for `pillar()`): Python just looks at it and moves on. */
+function bareCall(code: string): { name: string; line: number } | null {
+  const lines = code.split('\n');
+  for (const [, name] of code.matchAll(/^\s*def (\w+)\(/gm)) {
+    const i = lines.findIndex((l) => l.trim() === name);
+    if (i >= 0) return { name, line: i + 1 };
+  }
+  return null;
+}
+
 async function run() {
   editor.markError(null);
   // Empty code changes nothing: a replay already playing carries on instead of leaving the robot mid-board.
@@ -292,14 +302,18 @@ async function run() {
     sound.play('success');
     hintStep = 0;
     hud.setNpc(last ? S.ui.npcAllDone : S.ui.npcSuccess);
-    const stars = starsFor(level, code);
+    const stars = starsFor(level, code, r.events);
     progress = saveStars(progress, level.id, stars);
     refreshLevels();
-    const lines = `${S.ui.lines(countLines(code))}${stars < 3 ? ` ${S.ui.moreStars(level.stars[0])}` : ''}`;
+    // Short enough for 3 stars but a failed action took one: say that, not "fewer lines".
+    const why = stars < starsFor(level, code) ? S.ui.cleanRun : stars < 3 ? S.ui.moreStars(level.stars[0]) : '';
+    const lines = `${S.ui.lines(countLines(code))}${why && ` ${why}`}`;
     const message = `${S.ui.success} ${lines}`;
     hud.showResult({ success: true, message: last ? `${message} ${S.ui.allDone}` : message, stars: starText(stars) }, last ? undefined : () => load(index + 1));
   } else {
-    const msg = failMessage(r);
+    const bare = bareCall(code);
+    if (bare) editor.markError(bare.line);
+    const msg = bare ? S.ui.callParens(bare.name) : failMessage(r);
     say(msg);
     hud.log(msg);
   }

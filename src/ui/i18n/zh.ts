@@ -36,6 +36,8 @@ export const zh: Strings = {
     pickLevel: '选择关卡',
     speed: '速度',
     sound: '声音',
+    cleanRun: '机器人有动作失败了。3 颗星要一次都不失误！',
+    callParens: (name: string) => `调用函数时要加括号，比如 ${name}()`,
   },
   err: {
     SyntaxError: '这行写法不对。检查括号 ()、引号 ""、逗号 (,)、冒号 (:) 和缩进。',
@@ -66,6 +68,7 @@ export const zh: Strings = {
       sug ? `不认识的位置：${given}。你是想写 '${sug}' 吗？` : `不认识的位置：${given}。请用 'forward'(前面一格)、'up'(前面一格的上方) 或 'down'(前面一格的下方)。`,
     block: (given: string, sug: string | null) =>
       sug ? `不认识的方块：${given}。你是想写 '${sug}' 吗？` : `不认识的方块：${given}。方块名字要放在引号里。例如：bot.place("plank")`,
+    missingComma: (given: string) => `列表里的名字之间好像少了逗号 (,)：${given}`,
     directionNum: (given: string) => `方向的位置要写 'forward' 或 'back'。格数放在第二个，像 bot.move("forward", ${given}) 这样。`,
     steps: (given: string) => `格数要写成不带引号、大于等于 1 的数字。例如：bot.move("forward", 6)（现在的值：${given}）`,
     locked: (name: string) => `这一关还不能用这个命令：bot.${name}`,

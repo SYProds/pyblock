@@ -35,6 +35,8 @@ export const fr: Strings = {
     pickLevel: 'Choisis un niveau',
     speed: 'Vitesse',
     sound: 'Son',
+    cleanRun: 'Le robot a raté une action. Pour 3 étoiles, aucune erreur !',
+    callParens: (name: string) => `Pour appeler une fonction, ajoute des parenthèses, comme ${name}()`,
   },
   err: {
     SyntaxError: 'Python ne comprend pas cette ligne. Vérifie les parenthèses (), les guillemets "", les virgules (,), les deux-points (:) et l\'indentation.',
@@ -65,6 +67,7 @@ export const fr: Strings = {
       sug ? `Endroit inconnu : ${given}. Tu voulais dire '${sug}' ?` : `Endroit inconnu : ${given}. Utilise 'forward' (la case devant), 'up' (au-dessus de cette case) ou 'down' (en dessous de cette case).`,
     block: (given: string, sug: string | null) =>
       sug ? `Bloc inconnu : ${given}. Tu voulais dire '${sug}' ?` : `Bloc inconnu : ${given}. Écris le nom du bloc entre guillemets. Exemple : bot.place("plank")`,
+    missingComma: (given: string) => `On dirait qu'il manque une virgule (,) entre les noms de ta liste : ${given}`,
     directionNum: (given: string) => `La direction vient en premier : 'forward' ou 'back'. Le nombre vient en second, comme bot.move("forward", ${given}).`,
     steps: (given: string) => `Écris le nombre de cases sans guillemets, 1 ou plus. Exemple : bot.move("forward", 6) (tu as écrit : ${given})`,
     locked: (name: string) => `Tu ne peux pas encore utiliser cette commande dans ce niveau : bot.${name}`,

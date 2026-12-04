@@ -35,6 +35,8 @@ export const en: Strings = {
     pickLevel: 'Pick a level',
     speed: 'Speed',
     sound: 'Sound',
+    cleanRun: 'The robot had a failed action. 3 stars need a run with no mistakes!',
+    callParens: (name: string) => `To call a function, add brackets, like ${name}()`,
   },
   err: {
     SyntaxError: 'Python can\'t read this line. Check the brackets (), quotes "", commas (,), colons (:) and indentation.',
@@ -65,6 +67,7 @@ export const en: Strings = {
       sug ? `Unknown place: ${given}. Did you mean '${sug}'?` : `Unknown place: ${given}. Use 'forward' (the square ahead), 'up' (above that square) or 'down' (below that square).`,
     block: (given: string, sug: string | null) =>
       sug ? `Unknown block: ${given}. Did you mean '${sug}'?` : `Unknown block: ${given}. Write block names in quotes. Example: bot.place("plank")`,
+    missingComma: (given: string) => `Looks like a comma (,) is missing between the names in your list: ${given}`,
     directionNum: (given: string) => `The direction goes first: 'forward' or 'back'. Put the number second, like bot.move("forward", ${given}).`,
     steps: (given: string) => `Write the number of squares without quotes, 1 or more. Example: bot.move("forward", 6) (you wrote: ${given})`,
     locked: (name: string) => `You can't use this command in this level yet: bot.${name}`,
