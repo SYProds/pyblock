@@ -8,10 +8,10 @@ export const fr: Strings = {
     hint: 'Indice',
     next: 'Niveau suivant ▶',
     success: 'Bravo ! Objectif atteint.',
-    notYet: 'Pas encore au drapeau. Compte combien de cases il reste.',
+    notYet: "Pas encore au drapeau. Regarde où le robot s'est arrêté.",
     unbuilt: "La construction n'est pas encore finie. Regarde encore où sont les blocs transparents.",
     wrongSay: "Le robot n'a pas dit la bonne réponse. Réfléchis à ce qu'il doit dire.",
-    passed: 'Tu as dépassé le drapeau ! Essaie avec moins de cases.',
+    passed: "Tu as dépassé le drapeau ! Fais en sorte que le robot s'arrête sur le drapeau.",
     water: "De l'eau devant ! Arrête-toi là ou tourne.",
     edge: 'Encore un pas et tu sors de la carte !',
     hole: 'Un trou profond devant ! Arrête-toi là ou tourne.',
@@ -112,7 +112,7 @@ export const fr: Strings = {
       hints: [
         "Pose la planche, traverse là où il y avait l'eau et avance jusqu'au mur.",
         'bot.place pose un bloc sur la case devant, et bot.dig creuse le bloc devant. Pour boucher l\'eau, mets "down" (en bas) comme endroit.',
-        'Après la planche, continue : bot.move("forward", 2), bot.dig(), puis jusqu\'au drapeau !',
+        'Après la planche, écris ces trois lignes : bot.move("forward", 2), bot.dig(), bot.move("forward", 2)',
       ],
     },
     5: {
@@ -135,16 +135,16 @@ export const fr: Strings = {
     },
     7: {
       title: 'Minerai ou trou ?',
-      npc: 'Chaque case a un minerai qui bloque le passage ou un trou. Ça change à chaque lancement : regarde devant et choisis !',
+      npc: 'Chaque case a un minerai qui bloque le passage ou un trou. Ça change à chaque lancement : regarde devant et choisis ! Ne creuse pas la marche en brique, monte dessus.',
       hints: [
-        "Si c'est du minerai, creuse-le ; si c'est un trou, pose une planche ; puis fais un pas. Fais ça pour chaque case.",
-        'if exécute les lignes en dessous si la condition est vraie ; sinon, ce sont les lignes sous else. bot.look() te donne le nom du bloc devant.',
-        'La ligne sous else: est bot.place("plank", "down"). Mets tout dans for i in range(8): et ajoute un bot.move() de plus à la fin !',
+        "Si c'est du minerai, creuse-le ; sinon, pose une planche ; puis fais un pas. Fais ça pour chaque case.",
+        'if bot.look() == "ore": demande « la case devant est-elle du minerai ? ». Si oui, la ligne juste sous if s\'exécute ; sinon, ce sont les lignes sous else:.',
+        'Écris else: aligné avec if et mets cette ligne dessous : bot.place("plank", "down"). Le bot.move() après la boucle est le dernier pas jusqu\'au drapeau.',
       ],
     },
     8: {
       title: "Jusqu'au mur",
-      npc: "La distance jusqu'au mur change à chaque lancement ! Fais avancer le robot jusqu'à ce qu'il voie des briques.",
+      npc: "La distance jusqu'au mur change à chaque lancement ! Le mur est bas : si le robot ne s'arrête pas, il passe par-dessus. Fais-le s'arrêter quand il voit des briques.",
       hints: [
         'Ne compte pas les cases. Regarde juste si la case devant est en brique.',
         'Les lignes sous while condition: se répètent tant que la condition est vraie. == veut dire égal, != veut dire différent.',
@@ -157,7 +157,7 @@ export const fr: Strings = {
       hints: [
         "Regarde chaque case ; si c'est du minerai, creuse-le et compte un de plus. À l'arrivée, dis ton total.",
         "Une variable, c'est une boîte qui garde une valeur. n = n + 1 augmente de 1 la valeur dans n.",
-        'Dans la boucle, sous if bot.look() == "ore": mets deux lignes, bot.dig() et n = n + 1. Après la boucle : bot.say(n)',
+        'Dans la boucle, juste sous bot.dig(), ajoute une ligne avec la même indentation : n = n + 1',
       ],
     },
     10: {
@@ -171,20 +171,20 @@ export const fr: Strings = {
     },
     11: {
       title: 'Trois piliers',
-      npc: 'Construis trois piliers identiques de deux blocs ! Écris un pilier une seule fois dans une fonction, puis appelle-la plusieurs fois.',
+      npc: "Construis trois piliers identiques sur les cases transparentes à droite du chemin ! La façon d'en construire un est déjà écrite dans une fonction. Appelle-la là où va chaque pilier.",
       hints: [
-        'Construis un pilier, puis va de deux cases sur le côté. Fais ça trois fois.',
-        "Les lignes indentées sous def pillar(): forment la fonction. Chaque fois que tu écris pillar(), ces lignes s'exécutent.",
-        'Une ligne de plus dans la fonction : bot.place("stone", "up"). Pour aller sur le côté : bot.turn("right"), bot.move("forward", 2), bot.turn("left")',
+        "Suis le chemin et appelle la fonction chaque fois qu'une case de pilier est à droite du robot. Le chemin tourne une fois à gauche.",
+        'Les lignes indentées sous def pillar(): forment la fonction. Chaque fois que tu écris pillar(), elles s\'exécutent toutes. bot.place("stone", "up") pose une pierre sur la case juste au-dessus de celle de devant.',
+        'Après pillar(), continue : bot.move("forward", 3), pillar(), bot.turn("left"), bot.move("forward", 2), pillar()',
       ],
     },
     12: {
-      title: 'Mur de couleurs',
-      npc: "Construis un mur continu : 3 rouges, 2 bleus, puis 1 jaune ! Donne des valeurs à la fonction et elle construit autre chose à chaque fois.",
+      title: 'Pont de couleurs',
+      npc: 'Construis un pont sur les cases transparentes : 3 rouges, 2 bleus, puis 1 jaune ! Donne des valeurs à la fonction et elle construit autre chose à chaque fois.',
       hints: [
-        'Appelle la même fonction trois fois. Seules la couleur et la longueur changent.',
-        'block et n, entre les parenthèses après le nom de la fonction, sont des paramètres. Appeler wall("blue", 2) donne block = blue et n = 2.',
-        'Après wall("red", 3), appelle-la pareil pour 2 bleus et 1 jaune.',
+        'Appelle la même fonction trois fois. Seules la couleur et la longueur changent. Tourne là où le pont fait un coude.',
+        'block et n, entre les parenthèses après le nom de la fonction, sont des paramètres. Appeler bridge("blue", 2) donne block = blue et n = 2.',
+        'Après bridge("red", 3) : bot.turn("right"), bridge("blue", 2), bot.turn("left"), bridge("yellow", 1)',
       ],
     },
   },

@@ -8,10 +8,10 @@ export const es: Strings = {
     hint: 'Pista',
     next: 'Siguiente nivel ▶',
     success: '¡Lo lograste! Objetivo cumplido.',
-    notYet: 'Todavía no llega a la bandera. Cuenta cuántas casillas faltan.',
+    notYet: 'Todavía no llega a la bandera. Mira dónde se paró el robot.',
     unbuilt: 'La construcción aún no está terminada. Mira otra vez dónde están los bloques transparentes.',
     wrongSay: 'El robot no dijo la respuesta correcta. Piensa qué debería decir.',
-    passed: '¡Te pasaste de la bandera! Prueba con menos casillas.',
+    passed: '¡Te pasaste de la bandera! Haz que el robot se pare en la bandera.',
     water: '¡Hay agua delante! Para ahí o gira.',
     edge: '¡Un paso más y saldrías del mapa!',
     hole: '¡Hay un hueco profundo delante! Para ahí o gira.',
@@ -112,7 +112,7 @@ export const es: Strings = {
       hints: [
         'Pon el tablón, cruza por donde estaba el agua y camina hasta el muro.',
         'bot.place pone un bloque en la casilla de delante y bot.dig saca el bloque de delante. Para tapar agua, usa "down" (abajo) como lugar.',
-        'Después del tablón, sigue así: bot.move("forward", 2), bot.dig() ¡y luego hasta la bandera!',
+        'Después del tablón, escribe estas tres: bot.move("forward", 2), bot.dig(), bot.move("forward", 2)',
       ],
     },
     5: {
@@ -135,16 +135,16 @@ export const es: Strings = {
     },
     7: {
       title: '¿Mineral o agujero?',
-      npc: 'Cada casilla tiene un mineral que tapa el paso o un agujero. Cambia en cada ejecución: ¡mira delante y decide qué hacer!',
+      npc: 'Cada casilla tiene un mineral que tapa el paso o un agujero. Cambia en cada ejecución: ¡mira delante y decide qué hacer! No caves el escalón de ladrillo, solo súbelo.',
       hints: [
-        'Si es mineral, cávalo; si es un agujero, pon un tablón; luego da un paso. Hazlo en cada casilla.',
-        'if ejecuta las líneas de debajo si la condición se cumple; si no, se ejecutan las de else. bot.look() te dice el nombre del bloque de delante.',
-        'La línea bajo else: es bot.place("plank", "down"). Mételo todo dentro de for i in range(8): ¡y añade otro bot.move() al final!',
+        'Si es mineral, cávalo; si no, pon un tablón; luego da un paso. Hazlo en cada casilla.',
+        'if bot.look() == "ore": pregunta «¿la casilla de delante es mineral?». Si lo es, se ejecuta la línea justo debajo de if; si no, las de debajo de else:.',
+        'Escribe else: alineado con if y pon debajo esta línea: bot.place("plank", "down"). El bot.move() después del bucle es el último paso hasta la bandera.',
       ],
     },
     8: {
       title: 'Hasta el muro',
-      npc: '¡La distancia al muro cambia en cada ejecución! Haz que el robot siga avanzando hasta ver ladrillos.',
+      npc: '¡La distancia al muro cambia en cada ejecución! El muro es bajo: si el robot no para, se sube encima y sigue. Haz que pare cuando vea ladrillos.',
       hints: [
         'No cuentes casillas. Solo mira si la casilla de delante es de ladrillo.',
         'Las líneas bajo while condición: se repiten mientras la condición se cumpla. == significa igual y != significa distinto.',
@@ -157,7 +157,7 @@ export const es: Strings = {
       hints: [
         'Mira cada casilla; si es mineral, cávalo y suma uno. Al llegar, di cuántos contaste.',
         'Una variable es una caja que guarda un valor. n = n + 1 hace que el valor de n crezca en 1.',
-        'Dentro del bucle, bajo if bot.look() == "ore": van dos líneas, bot.dig() y n = n + 1. Al terminar el bucle: bot.say(n)',
+        'Dentro del bucle, justo debajo de bot.dig(), añade una línea con la misma sangría: n = n + 1',
       ],
     },
     10: {
@@ -171,20 +171,20 @@ export const es: Strings = {
     },
     11: {
       title: 'Tres columnas',
-      npc: '¡Construye tres columnas iguales de dos bloques! Escribe una columna una sola vez en una función y llámala varias veces.',
+      npc: '¡Construye tres columnas iguales en los huecos transparentes a la derecha del camino! Cómo hacer una ya está escrito en una función. Llámala donde vaya cada columna.',
       hints: [
-        'Construye una columna y muévete dos casillas a un lado. Hazlo tres veces.',
-        'Las líneas con sangría bajo def pillar(): son la función. Cada vez que escribes pillar(), esas líneas se ejecutan.',
-        'Una línea más en la función: bot.place("stone", "up"). Para ir de lado: bot.turn("right"), bot.move("forward", 2), bot.turn("left")',
+        'Sigue el camino y llama a la función cada vez que un hueco de columna quede a la derecha del robot. El camino gira a la izquierda una vez.',
+        'Las líneas con sangría bajo def pillar(): son la función. Cada vez que escribes pillar(), se ejecutan todas. bot.place("stone", "up") pone una piedra en la casilla justo encima de la de delante.',
+        'Después de pillar(), sigue así: bot.move("forward", 3), pillar(), bot.turn("left"), bot.move("forward", 2), pillar()',
       ],
     },
     12: {
-      title: 'Muro de colores',
-      npc: '¡Construye un muro seguido: 3 rojos, 2 azules y 1 amarillo! Si le das valores a la función, construye algo distinto cada vez.',
+      title: 'Puente de colores',
+      npc: '¡Construye un puente en los huecos transparentes: 3 rojos, 2 azules y 1 amarillo! Si le das valores a la función, construye algo distinto cada vez.',
       hints: [
-        'Llama a la misma función tres veces. Solo cambian el color y el largo.',
-        'block y n, entre los paréntesis tras el nombre de la función, son parámetros. Al llamar wall("blue", 2), block vale blue y n vale 2.',
-        'Después de wall("red", 3), llámala igual para 2 azules y 1 amarillo.',
+        'Llama a la misma función tres veces. Solo cambian el color y el largo. Gira donde el puente dobla.',
+        'block y n, entre los paréntesis tras el nombre de la función, son parámetros. Al llamar bridge("blue", 2), block vale blue y n vale 2.',
+        'Después de bridge("red", 3): bot.turn("right"), bridge("blue", 2), bot.turn("left"), bridge("yellow", 1)',
       ],
     },
   },

@@ -68,8 +68,102 @@ for (const level of LEVELS) {
 test('level 9 keeps bot.count locked and asks for a different number in each variant', () => {
   const l9 = LEVELS.find((l) => l.id === 9)!;
   expect(l9.api).not.toContain('count');
-  expect(new Set(variantsOf(l9).map((l) => l.goal.say)).size).toBe(3);
+  expect(new Set(variantsOf(l9).map((l) => l.goal.say)).size).toBe(variantsOf(l9).length);
 });
+
+const lines = (...l: string[]) => l.join('\n') + '\n';
+const times = (n: number, code: string) => code.repeat(n);
+const COUNTS = [2, 3, 4, 5, 6];
+/** Level 11: a pillar on the robot's right, written out without a function. */
+const PILLAR = ['bot.turn("right")', 'bot.place("stone")', 'bot.place("stone", "up")', 'bot.turn("left")'];
+/** Level 12: one colour stretch of the bridge as a loop, without a function. */
+const BRIDGE = (c: string, n: number) => [`for i in range(${n}):`, `    bot.place("${c}", "down")`, '    bot.move()'];
+
+/**
+ * Each level's new idea (every pattern must be in the reference) and programs that skip it:
+ * each such program must fail on some variant or earn at most 2 stars, so the idea is the way to 3 stars.
+ */
+const CONCEPTS: Record<number, { uses: RegExp[]; cheats: string[] }> = {
+  4: {
+    uses: [/bot\.place\(/, /bot\.dig\(/],
+    cheats: [lines('bot.move("forward", 6)'), lines('bot.move("forward", 2)', 'bot.place("plank", "down")', 'bot.move("forward", 4)')],
+  },
+  5: {
+    uses: [/^for /m],
+    cheats: [times(6, lines('bot.place("plank", "down")', 'bot.move()')) + lines('bot.move()'), lines('bot.move("forward", 7)')],
+  },
+  6: {
+    uses: [/^for /m],
+    cheats: [times(3, lines('bot.move()', 'bot.turn("right")', 'bot.move()', 'bot.turn("left")'))],
+  },
+  7: {
+    uses: [/\bif\b/, /\belse:/],
+    cheats: [
+      lines('for i in range(8):', '    bot.dig()', '    bot.place("plank", "down")', '    bot.move()', 'bot.move()'),
+      lines('for i in range(8):', '    bot.place("plank", "down")', '    bot.dig()', '    bot.move()', 'bot.move()'),
+      ...[9, 10, 11, 12, 13].map((n) => lines(`for i in range(${n}):`, '    bot.place("plank", "down")', '    bot.move()', '    bot.dig()')),
+      ...[9, 10, 11, 12, 13].map((n) => lines(`for i in range(${n}):`, '    bot.move()', '    bot.dig()', '    bot.place("plank", "down")')),
+      lines('bot.move("forward", 9)'),
+    ],
+  },
+  8: {
+    uses: [/^while /m],
+    cheats: [
+      lines('bot.move("forward", 99)'),
+      lines('for i in range(12):', '    bot.move()'),
+      ...[5, 7, 9].map((n) => lines(`bot.move("forward", ${n})`)),
+      lines('for i in range(12):', '    if bot.look() != "brick":', '        bot.move()'),
+    ],
+  },
+  9: {
+    uses: [/^\s+(\w+) = \1 \+ 1$/m],
+    cheats: COUNTS.flatMap((n) => [
+      lines('for i in range(8):', '    bot.dig()', '    bot.move()', `bot.say(${n})`),
+      lines('bot.move("forward", 8)', `bot.say(${n})`),
+    ]),
+  },
+  10: {
+    uses: [/\[".*"\]/],
+    cheats: [['red', 'orange', 'yellow', 'green', 'blue'].map((c) => lines(`bot.place("${c}")`, 'bot.move("back")')).join('')],
+  },
+  11: {
+    uses: [/^def \w+\(\):/m],
+    cheats: [
+      lines('for i in range(3):', '    bot.place("stone")', '    bot.place("stone", "up")', '    bot.turn("right")', '    bot.move("forward", 2)', '    bot.turn("left")'),
+      times(3, lines('bot.place("stone")', 'bot.place("stone", "up")', 'bot.turn("right")', 'bot.move("forward", 2)', 'bot.turn("left")')),
+      lines('for i in range(3):', ...PILLAR.map((l) => '    ' + l), '    bot.move("forward", 3)'),
+      lines('for d in [3, 2, 1]:', ...PILLAR.map((l) => '    ' + l), '    bot.move("forward", d)'),
+      lines('for i in range(2):', ...PILLAR.map((l) => '    ' + l), '    bot.move("forward", 3)', 'bot.move("back", 3)', 'bot.turn("left")', 'bot.move("forward", 2)', ...PILLAR),
+      lines(...PILLAR, 'bot.move("forward", 3)', ...PILLAR, 'bot.turn("left")', 'bot.move("forward", 2)', ...PILLAR),
+    ],
+  },
+  12: {
+    uses: [/^def \w+\(\w+, \w+\):/m],
+    cheats: [
+      lines('colors = ["red", "red", "red", "blue", "blue", "yellow"]', 'for c in colors:', '    bot.place(c)', '    bot.move("back")'),
+      [['red', 3], ['blue', 2], ['yellow', 1]].map(([c, n]) => lines(`for i in range(${n}):`, `    bot.place("${c}")`, '    bot.move("back")')).join(''),
+      lines('colors = ["red", "red", "red", "blue", "blue", "yellow"]', 'for c in colors:', '    bot.place(c, "down")', '    bot.move()'),
+      lines(...BRIDGE('red', 3), 'bot.turn("right")', ...BRIDGE('blue', 2), 'bot.turn("left")', ...BRIDGE('yellow', 1)),
+      ...['right', 'left'].map((t) => lines('n = 3', 'for c in ["red", "blue", "yellow"]:', '    for i in range(n):', '        bot.place(c, "down")', '        bot.move()', `    bot.turn("${t}")`, '    n = n - 1')),
+      lines(...['red', 'red', 'red'].flatMap((c) => [`bot.place("${c}", "down")`, 'bot.move()']), 'bot.turn("right")',
+        ...['blue', 'blue'].flatMap((c) => [`bot.place("${c}", "down")`, 'bot.move()']), 'bot.turn("left")', 'bot.place("yellow", "down")', 'bot.move()'),
+    ],
+  },
+};
+
+for (const [id, { uses, cheats }] of Object.entries(CONCEPTS)) {
+  const level = LEVELS[+id - 1];
+  test(`level ${id}: the reference uses the level's new idea`, () => {
+    for (const re of uses) expect(level.reference).toMatch(re);
+  });
+  test(`level ${id}: programs without the new idea fail a variant or earn at most 2 stars`, () => {
+    for (const code of cheats) {
+      expect(uses.every((re) => re.test(code)), code).toBe(false);
+      const solvesAll = variantsOf(level).every((l) => r.run(l, code).success);
+      expect(solvesAll && starsFor(level, code) === 3, code).toBe(false);
+    }
+  });
+}
 
 for (const [lang, t] of Object.entries(TABLES))
   test(`${lang}: every level has a title, an NPC line and three hints`, () => {

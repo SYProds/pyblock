@@ -8,10 +8,10 @@ export const en: Strings = {
     hint: 'Hint',
     next: 'Next level ▶',
     success: 'You did it! Goal complete.',
-    notYet: 'Not at the flag yet. Count how many more squares to go.',
+    notYet: 'Not at the flag yet. Look where the robot stopped.',
     unbuilt: "The build isn't finished yet. Look at the see-through blocks again.",
     wrongSay: "The robot didn't say the right answer. Think about what it should say.",
-    passed: 'You went past the flag! Try fewer squares.',
+    passed: 'You went past the flag! Make the robot stop on the flag.',
     water: 'Water ahead! Stop there or turn.',
     edge: 'One more step would leave the map!',
     hole: 'A deep hole ahead! Stop there or turn.',
@@ -112,7 +112,7 @@ export const en: Strings = {
       hints: [
         'Place the plank, cross where the water was, and walk up to the wall.',
         'bot.place puts a block in the square in front, and bot.dig digs out the block in front. To fill water, use "down" as the place.',
-        'After the plank, keep going: bot.move("forward", 2), bot.dig(), then on to the flag!',
+        'After the plank, write these three: bot.move("forward", 2), bot.dig(), bot.move("forward", 2)',
       ],
     },
     5: {
@@ -135,16 +135,16 @@ export const en: Strings = {
     },
     7: {
       title: 'Ore or Hole?',
-      npc: 'Every square has an ore block in the way or a hole in the floor. It changes each run, so look ahead and pick what to do!',
+      npc: "Every square has an ore block in the way or a hole in the floor. It changes each run, so look ahead and pick what to do! Don't dig the brick step, just climb it.",
       hints: [
-        "If it's ore, dig it; if it's a hole, place a plank; then take a step. Do that for every square.",
-        'if runs the lines under it when the condition is true; otherwise the lines under else run. bot.look() tells you the name of the block in front.',
-        'The line under else: is bot.place("plank", "down"). Put it all inside for i in range(8): and add one more bot.move() at the end!',
+        "If it's ore, dig it; if not, place a plank; then take a step. Do that for every square.",
+        'if bot.look() == "ore": asks "Is the square in front ore?" If yes, the line right under if runs; if not, the lines under else: run.',
+        'Write else: lined up with if, and put this line under it: bot.place("plank", "down"). The bot.move() after the loop is the last step onto the flag.',
       ],
     },
     8: {
       title: 'All the Way to the Wall',
-      npc: 'The wall is a different distance away every run! Make the robot keep going until it sees bricks.',
+      npc: 'The wall is a different distance away every run! It is low, so a robot that keeps going climbs right over it. Make it stop when it sees bricks.',
       hints: [
         "Don't count squares. Just check whether the square in front is brick.",
         'Lines under while condition: repeat as long as the condition is true. == means equal, != means not equal.',
@@ -157,7 +157,7 @@ export const en: Strings = {
       hints: [
         "Look at each square; if it's ore, dig it and count one more. At the end, say your count.",
         'A variable is a box that holds a value. n = n + 1 makes the value in n one bigger.',
-        'Inside the loop, under if bot.look() == "ore": put two lines, bot.dig() and n = n + 1. After the loop: bot.say(n)',
+        'Inside the loop, right under bot.dig(), add one line with the same indent: n = n + 1',
       ],
     },
     10: {
@@ -171,20 +171,20 @@ export const en: Strings = {
     },
     11: {
       title: 'Three Pillars',
-      npc: 'Build three identical pillars, two blocks tall! Write one pillar once, in a function, then call it again and again.',
+      npc: 'Build three identical pillars on the see-through spots to the right of the path! How to build one is already written in a function. Call it wherever a pillar goes.',
       hints: [
-        'Build one pillar, then move two squares to the side. Do that three times.',
-        'The indented lines under def pillar(): are the function. Every time you write pillar(), those lines run.',
-        'One more line in the function: bot.place("stone", "up"). To move sideways: bot.turn("right"), bot.move("forward", 2), bot.turn("left")',
+        "Follow the path and call the function each time a pillar spot is on the robot's right. The path turns left once.",
+        'The indented lines under def pillar(): are the function. Every time you write pillar(), all of them run. bot.place("stone", "up") puts a stone in the square just above the one in front.',
+        'After pillar(), keep going: bot.move("forward", 3), pillar(), bot.turn("left"), bot.move("forward", 2), pillar()',
       ],
     },
     12: {
-      title: 'Colour Wall',
-      npc: 'Build one long wall: 3 red, 2 blue, then 1 yellow! Give the function values and it builds something different each time.',
+      title: 'Colour Bridge',
+      npc: 'Build a bridge on the see-through spots: 3 red, 2 blue, then 1 yellow! Give the function values and it builds something different each time.',
       hints: [
-        'Call the same function three times. Only the colour and the length change.',
-        'block and n in the brackets after the function name are parameters. Calling wall("blue", 2) makes block blue and n 2.',
-        'After wall("red", 3), call it the same way for 2 blue and 1 yellow.',
+        'Call the same function three times. Only the colour and the length change. Turn where the bridge bends.',
+        'block and n in the brackets after the function name are parameters. Calling bridge("blue", 2) makes block blue and n 2.',
+        'After bridge("red", 3): bot.turn("right"), bridge("blue", 2), bot.turn("left"), bridge("yellow", 1)',
       ],
     },
   },

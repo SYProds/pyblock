@@ -12,20 +12,35 @@ const NO_COUNT = [...MOVE_TO_DIG, 'look'] as const;
 const ALL = [...NO_COUNT, 'count'] as const;
 const COLORS = { red: Infinity, orange: Infinity, yellow: Infinity, green: Infinity, blue: Infinity, purple: Infinity };
 
-/** Level 7's hall, cells z=10..3: O = a 2-high ore block (too high to climb), H = a hole in the floor. */
-const oreOrHole = (pattern: string) => ({
-  fills: [...pattern].map((c, i) => (c === 'O' ? box(2, 1, 10 - i, 2, 2, 10 - i, Block.Ore) : cell(2, 0, 10 - i, Block.Air))),
-});
+/**
+ * Level 7's bridge, cells z=10..3: O = a 2-high ore block (too high to climb), H = a hole, S = a brick step up.
+ * From S on the bridge is a floating brick path one block higher. The step must stay, so digging every cell blindly fails.
+ * Nothing is under the path, so the else-branch plank at the step lands quietly instead of logging a failed place.
+ */
+const oreOrHole = (pattern: string) => {
+  const step = 10 - pattern.indexOf('S');
+  return {
+    fills: [
+      box(2, 0, 3, 2, 0, step, Block.Air),
+      box(2, 1, 3, 2, 1, step, Block.Brick),
+      ...[...pattern].flatMap((c, i) => {
+        const z = 10 - i, y = z <= step ? 1 : 0; // the floor's height at this cell
+        return c === 'O' ? [box(2, y + 1, z, 2, y + 2, z, Block.Ore)] : c === 'H' ? [cell(2, y, z, Block.Air)] : [];
+      }),
+    ],
+    goal: { blocks: [{ at: { x: 2, y: 1, z: step }, block: Block.Brick }] },
+  };
+};
 
-/** Level 9's hall, cells z=9..3: O = an ore block; the robot says how many it dug. */
+/** Level 9's hall, cells z=9..3: O = a 2-high ore block to dig through; the robot says how many it dug. */
 const ores = (pattern: string) => ({
-  fills: [...pattern].flatMap((c, i) => (c === 'O' ? [cell(2, 1, 9 - i, Block.Ore)] : [])),
+  fills: [...pattern].flatMap((c, i) => (c === 'O' ? [box(2, 1, 9 - i, 2, 2, 9 - i, Block.Ore)] : [])),
   goal: { say: String([...pattern].filter((c) => c === 'O').length) },
 });
 
-/** Level 8's brick wall n cells ahead of the robot (z=12), with the flag just before it. */
+/** Level 8's brick wall n cells ahead of the robot (z=12), with the flag just before it. One block high: a robot that does not stop climbs over. */
 const wallAhead = (n: number) => ({
-  fills: [box(1, 1, 11 - n, 3, 2, 11 - n, Block.Brick), cell(2, 0, 12 - n, Block.Goal)],
+  fills: [box(1, 1, 11 - n, 3, 1, 11 - n, Block.Brick), cell(2, 0, 12 - n, Block.Goal)],
   goal: { reach: { x: 2, y: 1, z: 12 - n } },
 });
 
@@ -143,15 +158,16 @@ export const LEVELS: Level[] = [
     // A bridge in the sky, so a hole is a real hole.
     id: 7,
     size: { x: 7, y: 4, z: 13 },
-    fills: [box(2, 0, 2, 2, 0, 12, Block.Grass), cell(2, 0, 2, Block.Goal), box(4, 0, 10, 6, 0, 12, Block.Stone)],
-    variants: [oreOrHole('OHOOHOHH'), oreOrHole('HOHOOHOH'), oreOrHole('OOHHOHHO')],
-    cameraYaw: 1, // from the side, so the holes between the tall ore blocks show
+    fills: [box(2, 0, 2, 2, 0, 12, Block.Grass), cell(2, 1, 2, Block.Goal), box(4, 0, 10, 6, 0, 12, Block.Stone)],
+    // Ore counts differ (3, 4, 2), so no fixed number of blind steps fits every run.
+    variants: [oreOrHole('OHSOHOHH'), oreOrHole('HOOHSOHO'), oreOrHole('SHOHHOHH')],
+    cameraYaw: 0.8, // from the side, so the holes between the tall ore blocks show, yet the raised flag stays in view
     bot: { pos: { x: 2, y: 1, z: 11 }, facing: 0 },
     player: { x: 5, y: 1, z: 11 },
-    goal: { reach: { x: 2, y: 1, z: 2 } },
+    goal: { reach: { x: 2, y: 2, z: 2 } },
     api: [...NO_COUNT],
     inventory: { plank: Infinity },
-    startCode: 'if bot.look() == "ore":\n    bot.dig()\nbot.move()\n',
+    startCode: 'for i in range(8):\n    if bot.look() == "ore":\n        bot.dig()\n    bot.move()\nbot.move()\n',
     reference: 'for i in range(8):\n    if bot.look() == "ore":\n        bot.dig()\n    else:\n        bot.place("plank", "down")\n    bot.move()\nbot.move()\n',
     stars: [7, 10],
     demo: true,
@@ -174,12 +190,13 @@ export const LEVELS: Level[] = [
     id: 9,
     size: { x: 7, y: 4, z: 13 },
     fills: [box(0, 0, 0, 6, 0, 12, Block.Water), box(2, 0, 2, 2, 0, 11, Block.Grass), cell(2, 0, 2, Block.Goal), box(4, 0, 9, 6, 0, 12, Block.Stone)],
-    variants: [ores('.O.O.O.'), ores('O.O.O.O'), ores('OO.O.OO')],
+    cameraYaw: 1, // from the side, so the tall ore blocks do not hide the hall
+    variants: [ores('.O.O.O.'), ores('O.O.O.O'), ores('OO.O.OO'), ores('..O...O'), ores('OOO.OOO')], // 3, 4, 5, 2, 6 ores
     bot: { pos: { x: 2, y: 1, z: 10 }, facing: 0 },
     player: { x: 5, y: 1, z: 11 },
     goal: { reach: { x: 2, y: 1, z: 2 } },
     api: [...NO_COUNT], // no bot.count: the kid keeps the tally in a variable
-    startCode: 'n = 0\nn = n + 1\nbot.say(n)\n',
+    startCode: 'n = 0\nfor i in range(8):\n    if bot.look() == "ore":\n        bot.dig()\n    bot.move()\nbot.say(n)\n',
     reference: 'n = 0\nfor i in range(8):\n    if bot.look() == "ore":\n        bot.dig()\n        n = n + 1\n    bot.move()\nbot.say(n)\n',
     stars: [8, 11],
     demo: true,
@@ -200,32 +217,37 @@ export const LEVELS: Level[] = [
     demo: true,
   },
   {
+    // Pillars on the right of a path with a bend: the gaps differ in kind, so no plain loop fits and the function is the short way.
     id: 11,
-    size: { x: 9, y: 4, z: 10 },
-    fills: [box(0, 0, 0, 8, 0, 9, Block.Grass)],
-    bot: { pos: { x: 1, y: 1, z: 6 }, facing: 0 },
-    player: { x: 4, y: 1, z: 8 },
-    goal: { blocks: [1, 3, 5].flatMap((x) => [1, 2].map((y) => ({ at: { x, y, z: 5 }, block: Block.Stone }))) },
+    size: { x: 9, y: 4, z: 11 },
+    fills: [box(0, 0, 0, 8, 0, 10, Block.Grass), box(4, 0, 5, 4, 0, 8, Block.Sand), box(2, 0, 5, 3, 0, 5, Block.Sand)],
+    bot: { pos: { x: 4, y: 1, z: 8 }, facing: 0 },
+    player: { x: 3, y: 1, z: 9 },
+    goal: { blocks: [[5, 8], [5, 5], [2, 4]].flatMap(([x, z]) => [1, 2].map((y) => ({ at: { x, y, z }, block: Block.Stone }))) },
     api: [...ALL],
     inventory: { stone: Infinity },
-    startCode: 'def pillar():\n    bot.place("stone")\n\npillar()\n',
-    reference: 'def pillar():\n    bot.place("stone")\n    bot.place("stone", "up")\n\nfor i in range(3):\n    pillar()\n    bot.turn("right")\n    bot.move("forward", 2)\n    bot.turn("left")\n',
-    stars: [8, 12],
+    startCode: 'def pillar():\n    bot.turn("right")\n    bot.place("stone")\n    bot.place("stone", "up")\n    bot.turn("left")\n\npillar()\n',
+    reference: 'def pillar():\n    bot.turn("right")\n    bot.place("stone")\n    bot.place("stone", "up")\n    bot.turn("left")\n\npillar()\nbot.move("forward", 3)\npillar()\nbot.turn("left")\nbot.move("forward", 2)\npillar()\n',
+    stars: [11, 14],
     demo: true,
   },
   {
+    // A bridge in the sky that bends right, then left: one flat colour list cannot turn, so the function with values wins.
     id: 12,
     size: { x: 7, y: 4, z: 12 },
-    fills: [box(0, 0, 0, 6, 0, 11, Block.Grass)],
-    bot: { pos: { x: 2, y: 1, z: 4 }, facing: 0 },
-    player: { x: 5, y: 1, z: 10 },
-    cameraYaw: 0.8,
-    goal: { blocks: [Block.Red, Block.Red, Block.Red, Block.Blue, Block.Blue, Block.Yellow].map((block, i) => ({ at: { x: 2, y: 1, z: 3 + i }, block })) },
+    fills: [box(0, 0, 8, 4, 0, 11, Block.Grass), box(3, 0, 1, 5, 0, 3, Block.Grass)],
+    bot: { pos: { x: 2, y: 1, z: 8 }, facing: 0 },
+    player: { x: 3, y: 1, z: 10 },
+    cameraYaw: -0.6, // from behind on the left, so the two bends show
+    goal: {
+      blocks: [[2, 7, Block.Red], [2, 6, Block.Red], [2, 5, Block.Red], [3, 5, Block.Blue], [4, 5, Block.Blue], [4, 4, Block.Yellow]]
+        .map(([x, z, block]) => ({ at: { x, y: 0, z }, block })),
+    },
     api: [...ALL],
     inventory: COLORS,
-    startCode: 'def wall(block, n):\n    for i in range(n):\n        bot.place(block)\n        bot.move("back")\n\nwall("red", 1)\n',
-    reference: 'def wall(block, n):\n    for i in range(n):\n        bot.place(block)\n        bot.move("back")\n\nwall("red", 3)\nwall("blue", 2)\nwall("yellow", 1)\n',
-    stars: [7, 10],
+    startCode: 'def bridge(block, n):\n    for i in range(n):\n        bot.place(block, "down")\n        bot.move()\n\nbridge("red", 3)\n',
+    reference: 'def bridge(block, n):\n    for i in range(n):\n        bot.place(block, "down")\n        bot.move()\n\nbridge("red", 3)\nbot.turn("right")\nbridge("blue", 2)\nbot.turn("left")\nbridge("yellow", 1)\n',
+    stars: [9, 12],
     demo: true,
   },
 ];
