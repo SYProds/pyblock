@@ -1,0 +1,67 @@
+/** Python side of the robot API. Kept as a string so Vite and Bun load it the same way. */
+export const BOT_PY = String.raw`
+import sys, time, _bot
+
+class BotArgError(Exception):
+    pass
+
+class TooManyActions(Exception):
+    pass
+
+_cur = [0]
+_last = [0]
+_allowed = []
+
+def _tr(frame, ev, arg):
+    if frame.f_code.co_filename != "user.py":
+        return None
+    _cur[0] = frame.f_lineno
+    now = time.ticks_ms()
+    if time.ticks_diff(now, _last[0]) > 100:
+        _last[0] = now
+        _bot.beat(_cur[0])
+    return _tr
+
+def _check(name):
+    if name not in _allowed:
+        raise BotArgError("locked|" + name + "|")
+
+def _done(n):
+    if n < 0:
+        raise TooManyActions()
+    return n
+
+class Bot:
+    def move(self, direction="forward", steps=1):
+        _check("move")
+        if direction not in ("forward", "back"):
+            raise BotArgError("direction|" + repr(direction) + "|forward,back")
+        if type(steps) is not int or steps < 1:
+            raise BotArgError("steps|" + repr(steps) + "|")
+        return _done(_bot.move(direction, steps, _cur[0]))
+
+    def turn(self, side):
+        _check("turn")
+        if side not in ("left", "right"):
+            raise BotArgError("side|" + repr(side) + "|left,right")
+        _done(_bot.turn(side, _cur[0]))
+
+    def say(self, text):
+        _check("say")
+        _done(_bot.say(str(text), _cur[0]))
+
+bot = Bot()
+
+def _print(*args, sep=" ", end="\n"):
+    _done(_bot.out(sep.join([str(a) for a in args]), _cur[0]))
+
+def _run(src, allowed):
+    _allowed[:] = allowed.split(",")
+    _cur[0] = 0
+    g = {"bot": bot, "print": _print, "__name__": "__main__"}
+    sys.settrace(_tr)
+    try:
+        exec(compile(src, "user.py", "exec"), g)
+    finally:
+        sys.settrace(None)
+`;

@@ -1,7 +1,7 @@
 import { expect, test, beforeAll } from 'bun:test';
 import { loadMicroPython, type MicroPython } from '@micropython/micropython-webassembly-pyscript';
 
-export const WASM_PATH = 'node_modules/@micropython/micropython-webassembly-pyscript/micropython-settrace.wasm';
+import { WASM_PATH } from './fixtures';
 
 let mp: MicroPython;
 let out: string[] = [];

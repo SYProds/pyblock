@@ -22,3 +22,14 @@ export interface Level {
   startCode: string;
   reference: string;
 }
+
+export type RunEvent =
+  | { kind: 'move'; line: number; from: Vec3; to: Vec3; ok: boolean; reason?: 'wall' | 'edge' }
+  | { kind: 'turn'; line: number; facing: Facing }
+  | { kind: 'say'; line: number; text: string }
+  | { kind: 'print'; line: number; text: string };
+
+/** raw is the last traceback line in English ('' for our own errors). */
+export type PyErrorInfo = { type: string; line: number | null; ko: string; raw: string };
+
+export type RunResult = { events: RunEvent[]; error: PyErrorInfo | null; success: boolean; final: BotState };
