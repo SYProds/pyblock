@@ -68,6 +68,23 @@ test('level 5: an extra move indented into the loop says so first, and its five 
   await expect(page.locator('#console > div')).toHaveText([loop, `${S.ui.atLine(4, S.ui.waterPlace('plank'))} (×5)`]);
 });
 
+test('level 11: a pillar called one step short says how far its spot is, from the line of the call; the pillar count stays (D1)', async ({ page }) => {
+  await page.goto('/?level=11');
+  await runCode(page, `${LEVELS[10].startCode}bot.move("forward", 1)\npillar()\n`);
+  const off = S.ui.offBy(9, 2, 0);
+  await expect(page.locator('#console > div')).toHaveText([S.ui.pillarsEmpty(4, 2, 'stone'), off], { timeout: 20_000 });
+  await expect(page.locator('#bubble')).toHaveText(off);
+  expect(off).toBe('9번째 줄에서 놓은 블록은 자리 밖이에요. 그 자리에서 앞으로 2칸 더 가야 반투명한 자리예요.');
+});
+
+test('a run that ends in a Python error: the bubble says the error, not an earlier failed action, which names its call (D6, D2c)', async ({ page }) => {
+  await page.goto('/?level=11');
+  await runCode(page, LEVELS[10].startCode.replace('\npillar()\n', '\n    pillar()\npillar()\n')); // review shot-081
+  await expect(page.locator('#console .err')).toHaveText(S.err.selfCall('pillar', 7), { timeout: 10_000 });
+  await expect(page.locator('#bubble')).toHaveText(S.err.selfCall('pillar', 7));
+  await expect(page.locator('#console')).toContainText(S.ui.atCall(3, 8, 'pillar()', S.ui.placeAgain));
+});
+
 test('level 3: a missing ) is named on its own line, not the next one', async ({ page }) => {
   await page.goto('/?level=3');
   await runCode(page, 'bot.move("forward", 6\nbot.move()');

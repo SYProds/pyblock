@@ -91,6 +91,31 @@ test('a missing closing bracket names the line that opened it (F6)', () => {
   expect(two.ko).not.toBe(S.err.unclosed(1, ']'));
 });
 
+test('an else: with no if to belong to says to delete it and marks it, before the no-body message (D4)', () => {
+  const L7 = 'for i in range(8):\n    if bot.look() == "ore":\n        bot.dig()\n';
+  for (const [code, line] of [
+    ['if True:\n    bot.move()\nelse:\n    bot.dig()\nelse:\n    bot.dig()\n', 5], // a second else: after an if/else
+    [L7 + '    else:\n    else:\n        bot.place("plank", "down")\n    bot.move()\n', 5], // review shot-054: not "4: nothing under it"
+    ['bot.move()\nelse:\n    bot.dig()\n', 2], // under no if
+    [L7 + '    else:\n        bot.place("plank", "down")\n    bot.move()\nbot.move()\n    else:\n', 8], // an IndentationError
+  ] as const) {
+    const e = err(code);
+    expect(e.ko, code).toBe(S.err.strayElse(line));
+    expect(e.line, code).toBe(line);
+  }
+  expect(S.err.strayElse(5)).toBe('5번째 줄 else: 앞에 짝이 되는 if 줄이 없어요. if 하나에는 else: 줄이 하나만 있어요. 이 줄을 지워요.');
+  expect(err('for i in range(2):\n    bot.move()\nelse:\n    bot.move(3)\n').ko).not.toBe(S.err.strayElse(3)); // for/else is Python
+});
+
+test('too many closing brackets names the line and the bracket (D8)', () => {
+  for (const [code, line, br] of [['bot.move("forward", 6))', 1, ')'], ['x = [1,\n2]]\n', 2, ']'], ['bot.move()\nbot.say(")")\nbot.turn("left"))\n', 3, ')']] as const) {
+    const e = err(code);
+    expect(e.ko, code).toBe(S.err.extraClose(line, br));
+    expect(e.line, code).toBe(line);
+  }
+  expect(S.err.extraClose(1, ')')).toBe('1번째 줄에 닫는 괄호가 너무 많아요: )');
+});
+
 test('wrong argument kinds give friendly korean messages', () => {
   const a = err('bot.move(3)');
   expect(a.type).toBe('BotArgError');

@@ -1,3 +1,7 @@
+/** Cells ahead (negative: back) and to the right (negative: left), as in 앞으로 1칸, 왼쪽으로 2칸. */
+const go = (ahead: number, right: number) =>
+  [ahead > 0 ? `앞으로 ${ahead}칸` : ahead < 0 ? `뒤로 ${-ahead}칸` : '', right > 0 ? `오른쪽으로 ${right}칸` : right < 0 ? `왼쪽으로 ${-right}칸` : ''].filter(Boolean).join(', ');
+
 /** Korean, the source language: its shape is the type every other language must match. */
 export const ko = {
   ui: {
@@ -10,8 +14,7 @@ export const ko = {
     notYet: '아직 깃발까지 못 갔어요. 로봇이 어디서 멈췄는지 봐요.',
     passedBy: (n: number) => `깃발을 ${n}칸 지나쳤어요! 깃발에서 멈추게 해 봐요.`,
     reachAhead: (n: number) => `깃발까지 ${n}칸 더 가야 해요.`,
-    reachLeft: (ahead: number, right: number) =>
-      `깃발까지 ${[ahead > 0 ? `앞으로 ${ahead}칸` : ahead < 0 ? `뒤로 ${-ahead}칸` : '', right > 0 ? `오른쪽으로 ${right}칸` : right < 0 ? `왼쪽으로 ${-right}칸` : ''].filter(Boolean).join(', ')} 남았어요.`,
+    reachLeft: (ahead: number, right: number) => `깃발까지 ${go(ahead, right)} 남았어요.`,
     reachNext: (side: string): string => (side === 'back' ? '깃발이 로봇 바로 뒤에 있어요.' : side === 'left' ? '깃발이 로봇 바로 왼쪽 옆이에요.' : '깃발이 로봇 바로 오른쪽 옆이에요.'),
     reachDir: (side: string): string => (side === 'ahead' ? '깃발은 로봇 앞쪽에 있어요.' : side === 'back' ? '깃발은 로봇 뒤쪽에 있어요.' : side === 'left' ? '깃발은 로봇 왼쪽에 있어요.' : '깃발은 로봇 오른쪽에 있어요.'),
     reachAway: '로봇이 깃발 반대쪽으로 갔어요. 방향을 바꿔 봐요.',
@@ -31,6 +34,7 @@ export const ko = {
     nothing: '비어 있음',
     blocksEmpty: (n: number, names: string) => `아직 빈 자리가 ${n}칸 있어요: ${names}`,
     pillarsEmpty: (n: number, p: number, names: string) => `아직 빈 자리가 ${n}칸(기둥 ${p}개) 있어요: ${names}`,
+    offBy: (n: number, ahead: number, right: number) => `${n}번째 줄에서 놓은 블록은 자리 밖이에요. 그 자리에서 ${go(ahead, right)} 더 가야 반투명한 자리예요.`,
     offSpot: (n: number) => `블록 ${n}개가 반투명한 자리 밖에 놓였어요. 로봇이 블록을 놓은 곳을 봐요.`,
     blockWrong: (i: number, want: string, got: string) => `${i}번째 자리의 블록이 달라요. 놓을 블록: ${want}, 놓인 블록: ${got}`,
     pillarTop: (b: string) => `기둥 윗칸이 비었어요: bot.place("${b}", "up")`,
@@ -40,6 +44,7 @@ export const ko = {
     neverCalled: (name: string) => `함수를 만들기만 하고 부르지 않았어요. 이렇게 불러요: ${name}()`,
     botParens: (name: string) => `명령 뒤에는 괄호를 붙여요: bot.${name}()`,
     atLine: (n: number, text: string) => `${n}번째 줄: ${text}`,
+    atCall: (n: number, top: number, call: string, text: string) => `${n}번째 줄 (부른 곳: ${top}번째 줄 ${call}): ${text}`,
     loopRepeat: (cmd: string) => `${cmd} 줄이 반복 안에 있어서 여러 번 실행됐어요. 반복이 끝난 뒤 한 번만 하려면 줄 앞 빈칸을 지워요.`,
     water: '앞은 물이에요! 거기서 멈추거나 몸을 돌려 봐요.',
     edge: '더 가면 맵 밖이에요!',
@@ -122,6 +127,8 @@ export const ko = {
     colon: 'for, if, elif, else, while, def 줄 끝에는 콜론(:)을 붙여요.',
     noBody: (n: number) => `${n}번째 줄 아래에 반복하거나 실행할 줄이 없어요. 다음 줄을 빈칸 4개로 들여쓰고 명령을 써요.`,
     unclosed: (n: number, br: string) => `${n}번째 줄에 닫는 괄호가 빠졌어요: ${br}`,
+    extraClose: (n: number, br: string) => `${n}번째 줄에 닫는 괄호가 너무 많아요: ${br}`,
+    strayElse: (n: number) => `${n}번째 줄 else: 앞에 짝이 되는 if 줄이 없어요. if 하나에는 else: 줄이 하나만 있어요. 이 줄을 지워요.`,
     argCount: (name: string, params: string, n: number, m: number) => `넣은 값이 ${m}개예요. 이 함수에는 값 ${n}개를 넣어요: def ${name}(${params})`,
     argNone: (name: string) => `이 함수는 괄호 안을 비우고 불러요: ${name}()`,
     argOrder: (name: string, params: string) => `숫자 자리에 글자가 들어갔어요. 값의 순서를 확인해 봐요: def ${name}(${params})`,

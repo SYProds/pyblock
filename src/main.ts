@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { LEVELS } from './levels';
-import { explain, text, type Msg } from './play/feedback';
+import { atLine, explain, text, type Msg } from './play/feedback';
 import { Replayer, replayed } from './play/replayer';
 import { createSound } from './play/sound';
 import { PyClient } from './python/client';
@@ -292,9 +292,6 @@ async function playDemo() {
   return true;
 }
 
-/** A message for the console, led by the line of code it is about. */
-const withLine = (m: Msg) => (m.line ? S.ui.atLine(m.line, text(m)) : text(m));
-
 async function run() {
   editor.markError(null);
   // Empty code changes nothing: a replay already playing carries on instead of leaving the robot mid-board.
@@ -322,8 +319,11 @@ async function run() {
   if (how === 'cancelled' || id !== runId) return;
   if (tooMany) for (const e of r.events.slice(30)) if (e.kind === 'print') hud.log(e.text);
   const msgs = explain(runLevel, code, r);
+  /** A message for the console, led by the line of code it is about. */
+  const withLine = (m: Msg) => atLine(code, m.line, m.top, text(m));
   if (r.error) {
-    hud.log(r.error.ko, 'err');
+    // An error's own line is marked; inside a function its text also names the call.
+    hud.log(r.error.top ? atLine(code, r.error.line, r.error.top, r.error.ko) : r.error.ko, 'err');
     if (r.error.raw) hud.log(r.error.raw, 'raw');
     editor.markError(r.error.line);
   } else if (r.success) {
@@ -349,7 +349,9 @@ async function run() {
   const times = new Map<string, number>();
   for (const m of r.success ? msgs : [...msgs].reverse()) times.set(withLine(m), (times.get(withLine(m)) ?? 0) + 1);
   for (const [t, n] of times) hud.log(n > 1 ? `${t} (×${n})` : t);
-  if (!r.success && msgs.length) say(text(msgs[0]));
+  // The bubble says why the run stopped: the error, else the most important message.
+  if (r.error) say(r.error.ko);
+  else if (!r.success && msgs.length) say(text(msgs[0]));
   if (!r.error) editor.markError(msgs.find((m) => m.line)?.line ?? null); // an error marks its own line
 }
 

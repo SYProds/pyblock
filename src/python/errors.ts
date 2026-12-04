@@ -42,6 +42,29 @@ function noBody(code: string, upTo: number) {
   return i < 0 ? null : i + 1;
 }
 
+/** The first else: line with no if (or for, while, try) at its indent right above it, 1-based. */
+function strayElse(code: string) {
+  const lines = bareLines(code);
+  const i = lines.findIndex((l, i) => {
+    if (!/^\s*else\s*:/.test(l)) return false;
+    let j = i - 1;
+    while (j >= 0 && (!lines[j].trim() || indent(lines[j]) > indent(l))) j--;
+    return j < 0 || indent(lines[j]) < indent(l) || !/^\s*(if|elif|for|while|try|except)\b/.test(lines[j]);
+  });
+  return i < 0 ? null : i + 1;
+}
+
+/** The first line where more ) or ] close than opened before: { line, br }. */
+function extraClose(code: string) {
+  const open: Record<string, number> = { ')': 0, ']': 0 };
+  for (const [i, l] of bareLines(code).entries())
+    for (const c of l) {
+      if (c === '(' || c === '[') open[c === '(' ? ')' : ']']++;
+      else if (c in open && --open[c] < 0) return { line: i + 1, br: c };
+    }
+  return null;
+}
+
 /** A call of a function inside its own def: { name, line } of the first one. */
 export function selfCall(code: string) {
   const lines = bareLines(code);
@@ -54,8 +77,16 @@ export function selfCall(code: string) {
   return null;
 }
 
-/** Turns a MicroPython exception (type + traceback text) into a kid-friendly message; code is the program, for the line texts. */
+/**
+ * Turns a MicroPython exception (type + traceback text) into a kid-friendly message; code is the program, for the line texts.
+ * Inside a function, top is the line at the top level that called it (a recursion message already names both lines).
+ */
 export function toPyError(type: string, traceback: string, code = ''): PyErrorInfo {
+  const e = explainError(type, traceback, code), top = Number(/File "user\.py", line (\d+), in <module>/.exec(traceback)?.[1]);
+  return top && e.line && top !== e.line && type !== 'RuntimeError' ? { ...e, top } : e;
+}
+
+function explainError(type: string, traceback: string, code: string): PyErrorInfo {
   const frames = [...traceback.matchAll(/File "user\.py", line (\d+)(?:, in (\S+))?/g)];
   const line = frames.length ? Number(frames[frames.length - 1][1]) : null;
   const src = (n: number | null) => (n ? (code.split('\n')[n - 1] ?? '') : '');
@@ -65,6 +96,11 @@ export function toPyError(type: string, traceback: string, code = ''): PyErrorIn
   const msg = raw.slice(raw.indexOf(':') + 1).trim();
   const own = (ko: string): PyErrorInfo => ({ type, line, ko, raw: '' });
   const py = (ko: string): PyErrorInfo => ({ type, line, ko, raw });
+  /** An else: with no if to belong to, up to the error line: the line to delete. */
+  const stray = () => {
+    const n = strayElse(code);
+    return n && n <= (line ?? Infinity) ? { ...py(S.err.strayElse(n)), line: n } : null;
+  };
 
   switch (type) {
     case 'BotArgError': {
@@ -129,12 +165,17 @@ export function toPyError(type: string, traceback: string, code = ''): PyErrorIn
         const c = unclosed(b) && unclosed(bare(n));
         if (c) return { ...py(S.err.unclosed(n, c)), line: n };
       }
+      const extra = extraClose(code);
+      if (extra && extra.line <= (line ?? Infinity)) return { ...py(S.err.extraClose(extra.line, extra.br)), line: extra.line };
       if (/^\s*(for|if|elif|else|while|def)\b/.test(bare(line)) && !bare(line).includes(':')) return py(S.err.colon);
+      const second = stray(); // before the no-body check: the else: before a second one has no body yet
+      if (second) return second;
       const head = noBody(code, line ?? Infinity);
       if (head) return { ...py(S.err.noBody(head)), line: head };
       return py(S.err.SyntaxError);
     }
     case 'IndentationError':
+      return stray() ?? py(S.err.IndentationError); // an else: indented under a line that is no if
     case 'ZeroDivisionError':
     case 'IndexError':
     case 'KeyError':

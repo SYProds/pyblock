@@ -11,6 +11,7 @@ class TooManyActions(Exception):
     pass
 
 _cur = [0]
+_top = [0]  # the line the module itself runs: the call when _cur is inside a function
 _last = [0]
 _allowed = []
 
@@ -28,6 +29,8 @@ def _tr(frame, ev, arg):
             _cur[0] = _calls.pop()
         return _tr
     _cur[0] = frame.f_lineno
+    if frame.f_code.co_name == "<module>":
+        _top[0] = _cur[0]
     now = time.ticks_ms()
     if time.ticks_diff(now, _last[0]) > 100:
         _last[0] = now
@@ -58,28 +61,28 @@ class Bot:
             raise BotArgError("direction|" + repr(direction) + "|forward,back")
         if type(steps) is not int or steps < 1:
             raise BotArgError("steps|" + repr(steps) + "|")
-        return _done(_bot.move(direction, steps, _cur[0]))
+        return _done(_bot.move(direction, steps, _cur[0], _top[0]))
 
     def turn(self, side):
         _check("turn")
         if side not in ("left", "right"):
             raise BotArgError("side|" + repr(side) + "|left,right")
-        _done(_bot.turn(side, _cur[0]))
+        _done(_bot.turn(side, _cur[0], _top[0]))
 
     def say(self, text):
         _check("say")
-        _done(_bot.say(str(text), _cur[0]))
+        _done(_bot.say(str(text), _cur[0], _top[0]))
 
     def place(self, block, where="forward"):
         _check("place")
         _block(block, _placeable)
         _where(where)
-        return _done(_bot.place(block, where, _cur[0])) == 1
+        return _done(_bot.place(block, where, _cur[0], _top[0])) == 1
 
     def dig(self, where="forward"):
         _check("dig")
         _where(where)
-        r = _bot.dig(where, _cur[0])
+        r = _bot.dig(where, _cur[0], _top[0])
         if r == -1:  # event cap (a block name is never the number -1)
             raise TooManyActions()
         return r or None
@@ -87,7 +90,7 @@ class Bot:
     def look(self, where="forward"):
         _check("look")
         _where(where)
-        r = _bot.look(where, _cur[0])
+        r = _bot.look(where, _cur[0], _top[0])
         if r == -1:
             raise TooManyActions()
         return r
@@ -98,7 +101,7 @@ class Bot:
         return _bot.count(block)
 
 def _print(*args, sep=" ", end="\n"):
-    _done(_bot.out(sep.join([str(a) for a in args]), _cur[0]))
+    _done(_bot.out(sep.join([str(a) for a in args]), _cur[0], _top[0]))
 
 def _input(*args):
     # stdin would block the worker until the watchdog fires
@@ -107,6 +110,7 @@ def _input(*args):
 def _run(src, allowed):
     _allowed[:] = allowed.split(",")
     _cur[0] = 0
+    _top[0] = 0
     _calls.clear()
     g = {"bot": Bot(), "print": _print, "input": _input, "__name__": "__main__"}  # fresh each run: edits to bot must not leak
     sys.settrace(_tr)

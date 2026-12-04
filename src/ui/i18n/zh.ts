@@ -1,5 +1,9 @@
 import type { Strings } from '../strings';
 
+/** 格数：向前（负数：向后）和向右（负数：向左）。 */
+const go = (ahead: number, right: number) =>
+  [ahead > 0 ? `向前 ${ahead} 格` : ahead < 0 ? `向后 ${-ahead} 格` : '', right > 0 ? `向右 ${right} 格` : right < 0 ? `向左 ${-right} 格` : ''].filter(Boolean).join('，');
+
 /** Simplified Chinese. */
 export const zh: Strings = {
   ui: {
@@ -12,8 +16,7 @@ export const zh: Strings = {
     notYet: '还没到旗子哦。看看机器人停在了哪里。',
     passedBy: (n: number) => `走过旗子 ${n} 格啦！让机器人停在旗子上。`,
     reachAhead: (n: number) => `离旗子还要往前走 ${n} 格。`,
-    reachLeft: (ahead: number, right: number) =>
-      `离旗子还有：${[ahead > 0 ? `向前 ${ahead} 格` : ahead < 0 ? `向后 ${-ahead} 格` : '', right > 0 ? `向右 ${right} 格` : right < 0 ? `向左 ${-right} 格` : ''].filter(Boolean).join('，')}。`,
+    reachLeft: (ahead: number, right: number) => `离旗子还有：${go(ahead, right)}。`,
     reachNext: (side: string) => (side === 'back' ? '旗子就在机器人正后方。' : side === 'left' ? '旗子就在机器人左边，紧挨着。' : '旗子就在机器人右边，紧挨着。'),
     reachDir: (side: string) => (side === 'ahead' ? '旗子在机器人的前方。' : side === 'back' ? '旗子在机器人的后方。' : side === 'left' ? '旗子在机器人的左边。' : '旗子在机器人的右边。'),
     reachAway: '机器人往旗子的反方向走了。换个方向试试。',
@@ -32,6 +35,7 @@ export const zh: Strings = {
     nothing: '空的',
     blocksEmpty: (n: number, names: string) => `还有 ${n} 个位置是空的：${names}`,
     pillarsEmpty: (n: number, p: number, names: string) => `还有 ${n} 个位置是空的（${p} 根柱子）：${names}`,
+    offBy: (n: number, ahead: number, right: number) => `第 ${n} 行放的方块在半透明位置外面。从机器人站的地方再${go(ahead, right)}，才是半透明的位置。`,
     offSpot: (n: number) => `有 ${n} 个方块放在了半透明位置的外面。看看机器人把方块放在了哪里。`,
     blockWrong: (i: number, want: string, got: string) => `第 ${i} 个位置的方块不对。要放：${want}，现在是：${got}`,
     pillarTop: (b: string) => `柱子上面那格是空的：bot.place("${b}", "up")`,
@@ -41,6 +45,7 @@ export const zh: Strings = {
     neverCalled: (name: string) => `函数只定义了，还没有调用。这样调用：${name}()`,
     botParens: (name: string) => `命令后面要加括号：bot.${name}()`,
     atLine: (n: number, text: string) => `第 ${n} 行：${text}`,
+    atCall: (n: number, top: number, call: string, text: string) => `第 ${n} 行（调用处：第 ${top} 行 ${call}）：${text}`,
     loopRepeat: (cmd: string) => `${cmd} 这一行在循环里面，所以执行了很多次。如果只想在循环结束后做一次，就删掉这一行前面的空格。`,
     water: '前面是水！在那里停下，或者转个方向。',
     edge: '再走就出地图啦！',
@@ -123,6 +128,8 @@ export const zh: Strings = {
     colon: 'for、if、elif、else、while、def 这几种行的末尾要加冒号 (:)。',
     noBody: (n: number) => `第 ${n} 行下面没有要重复或执行的行。下一行前面加 4 个空格缩进，再写命令。`,
     unclosed: (n: number, br: string) => `第 ${n} 行少了一个右括号：${br}`,
+    extraClose: (n: number, br: string) => `第 ${n} 行的右括号太多了：${br}`,
+    strayElse: (n: number) => `第 ${n} 行的 else: 前面没有能配对的 if 行。一个 if 只能有一个 else: 行。删掉这一行。`,
     argCount: (name: string, params: string, n: number, m: number) => `你放了 ${m} 个值，这个函数要放 ${n} 个：def ${name}(${params})`,
     argNone: (name: string) => `调用这个函数时，括号里什么都不放：${name}()`,
     argOrder: (name: string, params: string) => `该放数字的地方放了文字。检查一下值的顺序：def ${name}(${params})`,

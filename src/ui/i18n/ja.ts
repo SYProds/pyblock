@@ -1,5 +1,9 @@
 import type { Strings } from '../strings';
 
+/** マス数：前（負：後ろ）と右（負：左）。 */
+const go = (ahead: number, right: number) =>
+  [ahead > 0 ? `前に${ahead}マス` : ahead < 0 ? `後ろに${-ahead}マス` : '', right > 0 ? `右に${right}マス` : right < 0 ? `左に${-right}マス` : ''].filter(Boolean).join('、');
+
 export const ja: Strings = {
   ui: {
     language: '言語',
@@ -11,8 +15,7 @@ export const ja: Strings = {
     notYet: 'まだ旗に着いていないよ。ロボットがどこで止まったか見てみよう。',
     passedBy: (n: number) => `旗を${n}マス通り過ぎたよ！旗の上で止まるようにしよう。`,
     reachAhead: (n: number) => `旗まであと${n}マス前に進もう。`,
-    reachLeft: (ahead: number, right: number) =>
-      `旗まで、${[ahead > 0 ? `前に${ahead}マス` : ahead < 0 ? `後ろに${-ahead}マス` : '', right > 0 ? `右に${right}マス` : right < 0 ? `左に${-right}マス` : ''].filter(Boolean).join('、')}だよ。`,
+    reachLeft: (ahead: number, right: number) => `旗まで、${go(ahead, right)}だよ。`,
     reachNext: (side: string) => (side === 'back' ? '旗はロボットのすぐ後ろだよ。' : side === 'left' ? '旗はロボットのすぐ左どなりだよ。' : '旗はロボットのすぐ右どなりだよ。'),
     reachDir: (side: string) => (side === 'ahead' ? '旗はロボットの前にあるよ。' : side === 'back' ? '旗はロボットの後ろにあるよ。' : side === 'left' ? '旗はロボットの左にあるよ。' : '旗はロボットの右にあるよ。'),
     reachAway: 'ロボットが旗と反対のほうへ行ったよ。向きを変えてみよう。',
@@ -31,6 +34,7 @@ export const ja: Strings = {
     nothing: '空っぽ',
     blocksEmpty: (n: number, names: string) => `まだ空いている場所が${n}マスあるよ：${names}`,
     pillarsEmpty: (n: number, p: number, names: string) => `まだ空いている場所が${n}マス（柱${p}本）あるよ：${names}`,
+    offBy: (n: number, ahead: number, right: number) => `${n}行目で置いたブロックは場所の外だよ。そこから${go(ahead, right)}進んだところが半透明の場所だよ。`,
     offSpot: (n: number) => `ブロック${n}個が半透明の場所の外に置かれたよ。ロボットがブロックを置いた場所を見てみよう。`,
     blockWrong: (i: number, want: string, got: string) => `${i}番目の場所のブロックがちがうよ。置くブロック：${want}、今のブロック：${got}`,
     pillarTop: (b: string) => `柱の上のマスが空いているよ：bot.place("${b}", "up")`,
@@ -40,6 +44,7 @@ export const ja: Strings = {
     neverCalled: (name: string) => `関数を作っただけで、まだ呼んでいないよ。こう呼ぼう：${name}()`,
     botParens: (name: string) => `命令のあとにはかっこをつけよう：bot.${name}()`,
     atLine: (n: number, text: string) => `${n}行目：${text}`,
+    atCall: (n: number, top: number, call: string, text: string) => `${n}行目（呼び出し：${top}行目 ${call}）：${text}`,
     loopRepeat: (cmd: string) => `${cmd} の行が繰り返しの中にあるから、何回も実行されたよ。繰り返しが終わった後に1回だけするなら、行の前の空白を消そう。`,
     water: '前は水だよ！そこで止まるか、向きを変えてみよう。',
     edge: 'これ以上進むとマップの外だよ！',
@@ -122,6 +127,8 @@ export const ja: Strings = {
     colon: 'for、if、elif、else、while、def の行の終わりにはコロン (:) をつけよう。',
     noBody: (n: number) => `${n}行目の下に、繰り返したり実行したりする行がないよ。次の行を空白4つで字下げして、命令を書こう。`,
     unclosed: (n: number, br: string) => `${n}行目の閉じかっこが抜けているよ：${br}`,
+    extraClose: (n: number, br: string) => `${n}行目の閉じかっこが多すぎるよ：${br}`,
+    strayElse: (n: number) => `${n}行目の else: には、組になる if の行がないよ。if 1つに else: の行は1つだけ。この行を消そう。`,
     argCount: (name: string, params: string, n: number, m: number) => `入れた値は${m}個だよ。この関数には値を${n}個入れよう：def ${name}(${params})`,
     argNone: (name: string) => `この関数は、かっこの中を空にして呼ぼう：${name}()`,
     argOrder: (name: string, params: string) => `数字の場所に文字が入ったよ。値の順番を確かめよう：def ${name}(${params})`,

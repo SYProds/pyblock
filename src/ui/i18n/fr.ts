@@ -1,5 +1,11 @@
 import type { Strings } from '../strings';
 
+/** Cases devant (négatif : derrière) et à droite (négatif : à gauche). */
+const go = (ahead: number, right: number) => {
+  const steps = (n: number, dir: string) => `${Math.abs(n)} ${Math.abs(n) === 1 ? 'case' : 'cases'} ${dir}`;
+  return [ahead > 0 ? steps(ahead, 'devant') : ahead < 0 ? steps(ahead, 'derrière') : '', right > 0 ? steps(right, 'à droite') : right < 0 ? steps(right, 'à gauche') : ''].filter(Boolean).join(', ');
+};
+
 export const fr: Strings = {
   ui: {
     language: 'Langue',
@@ -11,10 +17,7 @@ export const fr: Strings = {
     notYet: "Pas encore au drapeau. Regarde où le robot s'est arrêté.",
     passedBy: (n: number) => `Le robot a dépassé le drapeau de ${n} case${n === 1 ? '' : 's'} ! Fais-le s'arrêter sur le drapeau.`,
     reachAhead: (n: number) => `Le drapeau est encore ${n} case${n === 1 ? '' : 's'} plus loin devant.`,
-    reachLeft: (ahead: number, right: number) => {
-      const steps = (n: number, dir: string) => `${Math.abs(n)} ${Math.abs(n) === 1 ? 'case' : 'cases'} ${dir}`;
-      return `Jusqu'au drapeau : ${[ahead > 0 ? steps(ahead, 'devant') : ahead < 0 ? steps(ahead, 'derrière') : '', right > 0 ? steps(right, 'à droite') : right < 0 ? steps(right, 'à gauche') : ''].filter(Boolean).join(', ')}.`;
-    },
+    reachLeft: (ahead: number, right: number) => `Jusqu'au drapeau : ${go(ahead, right)}.`,
     reachNext: (side: string) => (side === 'back' ? 'Le drapeau est juste derrière le robot.' : side === 'left' ? 'Le drapeau est juste à côté du robot, à sa gauche.' : 'Le drapeau est juste à côté du robot, à sa droite.'),
     reachDir: (side: string) => (side === 'ahead' ? 'Le drapeau est devant le robot.' : side === 'back' ? 'Le drapeau est derrière le robot.' : side === 'left' ? 'Le drapeau est à gauche du robot.' : 'Le drapeau est à droite du robot.'),
     reachAway: "Le robot s'est éloigné du drapeau. Essaie l'autre direction.",
@@ -33,6 +36,7 @@ export const fr: Strings = {
     nothing: 'vide',
     blocksEmpty: (n: number, names: string) => `Cases encore vides : ${n} (${names})`,
     pillarsEmpty: (n: number, p: number, names: string) => `Cases encore vides : ${n}, dans ${p} ${p === 1 ? 'pilier' : 'piliers'} (${names})`,
+    offBy: (n: number, ahead: number, right: number) => `Le bloc de la ligne ${n} est tombé à côté. Du robot jusqu'à sa case : ${go(ahead, right)}.`,
     offSpot: (n: number) => `${n} ${n === 1 ? 'bloc est tombé' : 'blocs sont tombés'} hors des cases transparentes. Regarde où le robot les a posés.`,
     blockWrong: (i: number, want: string, got: string) => `La case ${i} a le mauvais bloc : il faut ${want}, pas ${got}.`,
     pillarTop: (b: string) => `Le haut d'un pilier est vide : bot.place("${b}", "up")`,
@@ -42,6 +46,7 @@ export const fr: Strings = {
     neverCalled: (name: string) => `Tu as créé la fonction mais tu ne l'as jamais appelée. Appelle-la comme ça : ${name}()`,
     botParens: (name: string) => `Les commandes ont besoin de parenthèses : bot.${name}()`,
     atLine: (n: number, text: string) => `Ligne ${n} : ${text}`,
+    atCall: (n: number, top: number, call: string, text: string) => `Ligne ${n} (appelée à la ligne ${top}, ${call}) : ${text}`,
     loopRepeat: (cmd: string) => `${cmd} est dans la boucle, donc la ligne a été exécutée plusieurs fois. Pour la faire une seule fois après la boucle, efface les espaces au début de la ligne.`,
     water: "De l'eau devant ! Arrête-toi là ou tourne.",
     edge: 'Encore un pas et tu sors de la carte !',
@@ -124,6 +129,8 @@ export const fr: Strings = {
     colon: 'Les lignes avec for, if, elif, else, while ou def finissent par deux-points (:).',
     noBody: (n: number) => `Il n'y a rien sous la ligne ${n} à répéter ou à exécuter. Indente la ligne suivante de 4 espaces et écris une commande.`,
     unclosed: (n: number, br: string) => `Ligne ${n} : il manque le signe de fermeture ${br}`,
+    extraClose: (n: number, br: string) => `Ligne ${n} : il y a un signe de fermeture en trop ${br}`,
+    strayElse: (n: number) => `Le else: de la ligne ${n} n'a pas de ligne if avec qui aller. Un if n'a qu'une seule ligne else:. Efface cette ligne.`,
     argCount: (name: string, params: string, n: number, m: number) => `Tu as donné ${m} valeur${m === 1 ? '' : 's'}, mais cette fonction en prend ${n} : def ${name}(${params})`,
     argNone: (name: string) => `Appelle cette fonction sans rien entre les parenthèses : ${name}()`,
     argOrder: (name: string, params: string) => `Du texte est à la place d'un nombre. Vérifie l'ordre des valeurs : def ${name}(${params})`,

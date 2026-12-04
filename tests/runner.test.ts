@@ -30,6 +30,15 @@ test('line numbers inside for, while and def bodies', () => {
   expect(lines(run('def go():\n    bot.move()\n\ngo()'), 'move')).toEqual([2]);
 });
 
+test('an event inside a function also has the top-level line that called it, through loops and nested calls (D2c)', () => {
+  const r = run('def step():\n    bot.move()\n\ndef two():\n    step()\n    bot.turn("left")\n\nfor i in range(2):\n    two()\nbot.move()\nprint(1)');
+  expect(r.events.map((e) => [e.kind, e.line, e.top])).toEqual([
+    ['move', 2, 9], ['turn', 6, 9], ['move', 2, 9], ['turn', 6, 9], ['move', 10, undefined], ['print', 11, undefined],
+  ]);
+  expect(run('bot.move()').events[0]).not.toHaveProperty('top'); // top-level events are as before
+  expect(lines(run('def go():\n    bot.move()\n\ngo()'), 'move')).toEqual([2]); // line tracing still works after
+});
+
 test('korean text in comments, say and print survives with correct lines', () => {
   const r = run('# 주석\nbot.say("안녕")\nprint("개수", 3)');
   expect(r.error).toBeNull();

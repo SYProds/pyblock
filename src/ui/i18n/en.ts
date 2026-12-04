@@ -1,5 +1,11 @@
 import type { Strings } from '../strings';
 
+/** Squares ahead (negative: back) and to the right (negative: left), as in 1 step forward, 2 steps left. */
+const go = (ahead: number, right: number) => {
+  const steps = (n: number, dir: string) => `${Math.abs(n)} ${Math.abs(n) === 1 ? 'step' : 'steps'} ${dir}`;
+  return [ahead > 0 ? steps(ahead, 'forward') : ahead < 0 ? steps(ahead, 'back') : '', right > 0 ? steps(right, 'right') : right < 0 ? steps(right, 'left') : ''].filter(Boolean).join(', ');
+};
+
 export const en: Strings = {
   ui: {
     language: 'Language',
@@ -11,10 +17,7 @@ export const en: Strings = {
     notYet: 'Not at the flag yet. Look where the robot stopped.',
     passedBy: (n: number) => `The robot went ${n} ${n === 1 ? 'step' : 'steps'} past the flag! Make it stop on the flag.`,
     reachAhead: (n: number) => `The flag is ${n} more ${n === 1 ? 'step' : 'steps'} ahead.`,
-    reachLeft: (ahead: number, right: number) => {
-      const steps = (n: number, dir: string) => `${Math.abs(n)} ${Math.abs(n) === 1 ? 'step' : 'steps'} ${dir}`;
-      return `To the flag: ${[ahead > 0 ? steps(ahead, 'forward') : ahead < 0 ? steps(ahead, 'back') : '', right > 0 ? steps(right, 'right') : right < 0 ? steps(right, 'left') : ''].filter(Boolean).join(', ')}.`;
-    },
+    reachLeft: (ahead: number, right: number) => `To the flag: ${go(ahead, right)}.`,
     reachNext: (side: string) => (side === 'back' ? 'The flag is right behind the robot.' : side === 'left' ? 'The flag is right next to the robot, on its left.' : 'The flag is right next to the robot, on its right.'),
     reachDir: (side: string) => (side === 'ahead' ? 'The flag is ahead of the robot.' : side === 'back' ? 'The flag is behind the robot.' : side === 'left' ? "The flag is to the robot's left." : "The flag is to the robot's right."),
     reachAway: 'The robot went away from the flag. Try the other direction.',
@@ -33,6 +36,7 @@ export const en: Strings = {
     nothing: 'empty',
     blocksEmpty: (n: number, names: string) => `Empty spots left: ${n} (${names})`,
     pillarsEmpty: (n: number, p: number, names: string) => `Empty spots left: ${n}, in ${p} ${p === 1 ? 'pillar' : 'pillars'} (${names})`,
+    offBy: (n: number, ahead: number, right: number) => `The block from line ${n} missed its spot. From the robot to the spot: ${go(ahead, right)}.`,
     offSpot: (n: number) => `${n} ${n === 1 ? 'block' : 'blocks'} landed outside the see-through spots. Look where the robot placed them.`,
     blockWrong: (i: number, want: string, got: string) => `Spot ${i} has the wrong block: it needs ${want}, not ${got}.`,
     pillarTop: (b: string) => `The top of a pillar is empty: bot.place("${b}", "up")`,
@@ -42,6 +46,7 @@ export const en: Strings = {
     neverCalled: (name: string) => `You made the function but never called it. Call it like this: ${name}()`,
     botParens: (name: string) => `Commands need brackets: bot.${name}()`,
     atLine: (n: number, text: string) => `Line ${n}: ${text}`,
+    atCall: (n: number, top: number, call: string, text: string) => `Line ${n} (called from line ${top}, ${call}): ${text}`,
     loopRepeat: (cmd: string) => `${cmd} is inside the loop, so it ran many times. To do it only once after the loop, delete the spaces in front of the line.`,
     water: 'Water ahead! Stop there or turn.',
     edge: 'One more step would leave the map!',
@@ -124,6 +129,8 @@ export const en: Strings = {
     colon: 'Lines with for, if, elif, else, while or def end with a colon (:).',
     noBody: (n: number) => `Nothing is under line ${n} to repeat or run. Indent the next line with 4 spaces and write a command.`,
     unclosed: (n: number, br: string) => `Line ${n} is missing a closing bracket: ${br}`,
+    extraClose: (n: number, br: string) => `Line ${n} has too many closing brackets: ${br}`,
+    strayElse: (n: number) => `The else: on line ${n} has no if line to pair with. One if gets only one else: line. Delete this line.`,
     argCount: (name: string, params: string, n: number, m: number) => `You gave ${m} ${m === 1 ? 'value' : 'values'}, but this function takes ${n}: def ${name}(${params})`,
     argNone: (name: string) => `Call this function with nothing in the brackets: ${name}()`,
     argOrder: (name: string, params: string) => `Text went where a number belongs. Check the order of the values: def ${name}(${params})`,

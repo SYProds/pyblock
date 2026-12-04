@@ -1,11 +1,14 @@
 import { BLOCKS, Block, isSolid } from '../shared/blocks';
 import { buildWorld, DIRS, isGoalMet, targetCell } from '../shared/rules';
-import type { BotState, Goal, Inventory, Level, RunEvent, RunResult, Vec3 } from '../shared/types';
+import type { BotState, Facing, Goal, Inventory, Level, RunEvent, RunResult, Vec3 } from '../shared/types';
 import type { World } from '../shared/world';
 import { S, type Strings } from '../ui/strings';
 
-/** One thing to tell the kid after a run: a key of S.ui, the arguments of its text in order, and the code line it is about. */
-export type Msg = { key: keyof Strings['ui']; params: Record<string, string | number>; line: number | null };
+/**
+ * One thing to tell the kid after a run: a key of S.ui, the arguments of its text in order, and the code line it is about
+ * (top: the top-level line that called the function that line is in).
+ */
+export type Msg = { key: keyof Strings['ui']; params: Record<string, string | number>; line: number | null; top?: number };
 
 const msg = (key: Msg['key'], params: Msg['params'] = {}, line: number | null = null): Msg => ({ key, params, line });
 
@@ -13,6 +16,11 @@ const msg = (key: Msg['key'], params: Msg['params'] = {}, line: number | null = 
 export function text(m: Msg): string {
   const t = S.ui[m.key];
   return typeof t === 'function' ? (t as (...a: (string | number)[]) => string)(...Object.values(m.params)) : String(t);
+}
+
+/** A text led by the line of code it is about and, inside a function, by the top-level line of code that called it. */
+export function atLine(code: string, line: number | null, top: number | undefined, t: string) {
+  return !line ? t : top ? S.ui.atCall(line, top, code.split('\n')[top - 1]?.trim() ?? '', t) : S.ui.atLine(line, t);
 }
 
 type Move = Extract<RunEvent, { kind: 'move' }>;
@@ -23,7 +31,7 @@ const moves = (r: RunResult) => r.events.filter((e): e is Move => e.kind === 'mo
 /** Where p is as the robot sees it: cells ahead (negative: behind) and cells to its right (negative: left). */
 function offset(bot: BotState, p: Vec3) {
   const [fx, fz] = DIRS[bot.facing], [rx, rz] = DIRS[(bot.facing + 1) % 4], dx = p.x - bot.pos.x, dz = p.z - bot.pos.z;
-  return { ahead: dx * fx + dz * fz, right: dx * rx + dz * rz };
+  return { ahead: dx * fx + dz * fz || 0, right: dx * rx + dz * rz || 0 }; // || 0: no -0
 }
 
 const BOT_CMD = /\bbot\.(move|turn|say|place|dig|look|count)\b(?!\s*\()/;
@@ -75,6 +83,7 @@ function failures(level: Level, r: RunResult): Msg[] {
   for (const e of r.events) {
     if (e.kind === 'turn') bot = { ...bot, facing: e.facing };
     if (!('ok' in e)) continue;
+    const add = (m: Msg) => out.push(e.top ? { ...m, top: e.top } : m);
     if (e.ok) {
       if (e.kind === 'move') bot = { ...bot, pos: e.to };
       if (e.kind === 'place') {
@@ -84,18 +93,18 @@ function failures(level: Level, r: RunResult): Msg[] {
       if (e.kind === 'dig') inv[e.block] = (inv[e.block] ?? 0) + 1;
     } else if (e.kind === 'place') {
       const bag = Object.entries(inv).map(([k, n]) => (n === Infinity ? k : `${k} ${n}`)).join(', ') || S.ui.nothing;
-      out.push(e.reason === 'full' && placed.some((p) => same(p.at, e.at)) ? msg('placeAgain', {}, e.line)
+      add(e.reason === 'full' && placed.some((p) => same(p.at, e.at)) ? msg('placeAgain', {}, e.line)
         : e.reason === 'none' ? msg('placeNone', { block: e.block, bag }, e.line) : msg(PLACE_FAIL[e.reason!], {}, e.line));
-    } else if (e.kind === 'dig') out.push(msg(DIG_FAIL[e.reason!], {}, e.line));
-    else if (e.back) out.push(msg(e.reason === 'edge' ? 'edge' : `${e.reason!}Back`, {}, e.line)); // a step backwards: what is behind
-    else if (e.reason === 'wall') out.push(wall(level, r.world, bot, placed, e.line));
+    } else if (e.kind === 'dig') add(msg(DIG_FAIL[e.reason!], {}, e.line));
+    else if (e.back) add(msg(e.reason === 'edge' ? 'edge' : `${e.reason!}Back`, {}, e.line)); // a step backwards: what is behind
+    else if (e.reason === 'wall') add(wall(level, r.world, bot, placed, e.line));
     else if (e.reason === 'water' || e.reason === 'hole') {
       // Where the kid carries blocks, water and holes are there to be filled; otherwise the flag may be round a corner.
       const fill = level.api.includes('place') && Object.keys(level.inventory ?? {})[0];
       const right = level.goal.reach && level.api.includes('turn') ? offset(bot, level.goal.reach).right : 0;
       const side = right > 0 ? 'right' : 'left';
-      out.push(fill ? msg(`${e.reason}Place`, { block: fill }, e.line) : right ? msg(`${e.reason}Turn`, { dir: S.ui.dirs[side], side }, e.line) : msg(e.reason, {}, e.line));
-    } else out.push(msg(e.reason!, {}, e.line));
+      add(fill ? msg(`${e.reason}Place`, { block: fill }, e.line) : right ? msg(`${e.reason}Turn`, { dir: S.ui.dirs[side], side }, e.line) : msg(e.reason, {}, e.line));
+    } else add(msg(e.reason!, {}, e.line));
   }
   return out;
 }
@@ -145,6 +154,24 @@ function goal(level: Level, code: string, r: RunResult): Msg | null {
 }
 
 /**
+ * The first block placed off every see-through spot: how far the robot must go from where it stood to put it on the nearest spot
+ * still empty (columns only), as it faced when the top-level line that placed it began (level 11's pillar() turns right first).
+ */
+function offBy(spots: NonNullable<Goal['blocks']>, facing: Facing, r: RunResult): Msg | null {
+  let start = facing, line = 0;
+  for (const e of r.events) {
+    if ((e.top ?? e.line) !== line) [line, start] = [e.top ?? e.line, facing];
+    if (e.kind === 'turn') facing = e.facing;
+    if (e.kind !== 'place' || !e.ok || spots.some((c) => same(c.at, e.at))) continue;
+    const empty = spots.filter((c) => !isSolid(r.world.get(c.at.x, c.at.y, c.at.z))).map((c) => c.at);
+    const g = empty.reduce<Vec3 | null>((a, c) => (!a || dist(c, e.at) < dist(a, e.at) ? c : a), null);
+    const o = g && offset({ pos: e.at, facing: start }, g);
+    return o && (o.ahead || o.right) ? msg('offBy', { line, ahead: o.ahead, right: o.right }) : null;
+  }
+  return null;
+}
+
+/**
  * A command that failed again and again as the last line of a loop, right after the same command:
  * the extra line went into the loop by mistake (Enter after a loop line indents the next one).
  */
@@ -181,6 +208,6 @@ export function explain(level: Level, code: string, r: RunResult): Msg[] {
   if (/Turn$/.test(first?.key ?? '') && /^reach(Ahead|Left|Next|Dir)$/.test(left?.key ?? '')) left = null;
   // Blocks off the see-through spots, when those spots are what is missing (level 7's planks fill holes, off its one spot).
   const spots = level.goal.blocks, off = spots ? r.events.filter((e) => e.kind === 'place' && e.ok && !spots.some((c) => same(c.at, e.at))).length : 0;
-  const offSpot = off && /^(blocksEmpty|pillarsEmpty|blockWrong|pillarTop)$/.test(left?.key ?? '') ? [msg('offSpot', { n: off })] : [];
+  const offSpot = off && /^(blocksEmpty|pillarsEmpty|blockWrong|pillarTop)$/.test(left?.key ?? '') ? [offBy(spots!, level.bot.facing, r) ?? msg('offSpot', { n: off })] : [];
   return [...out, ...(first ? [first] : []), ...offSpot, ...(left ? [left] : [])];
 }

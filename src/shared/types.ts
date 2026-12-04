@@ -43,17 +43,18 @@ export interface Level {
   demo?: true | string;
 }
 
-export type RunEvent =
-  | { kind: 'move'; line: number; from: Vec3; to: Vec3; ok: boolean; reason?: 'wall' | 'edge' | 'hole' | 'water'; back?: true } // back: a failed step backwards
-  | { kind: 'turn'; line: number; facing: Facing }
-  | { kind: 'say'; line: number; text: string }
-  | { kind: 'place'; line: number; at: Vec3; block: string; ok: boolean; reason?: 'full' | 'none' | 'edge' }
-  | { kind: 'dig'; line: number; at: Vec3; block: string; ok: boolean; reason?: 'empty' | 'hard' | 'edge' }
-  | { kind: 'look'; line: number; at: Vec3; block: string }
-  | { kind: 'print'; line: number; text: string };
+/** top: inside a function, the line at the top level of the code that called it (line is the one inside). */
+export type RunEvent = { line: number; top?: number } & (
+  | { kind: 'move'; from: Vec3; to: Vec3; ok: boolean; reason?: 'wall' | 'edge' | 'hole' | 'water'; back?: true } // back: a failed step backwards
+  | { kind: 'turn'; facing: Facing }
+  | { kind: 'say'; text: string }
+  | { kind: 'place'; at: Vec3; block: string; ok: boolean; reason?: 'full' | 'none' | 'edge' }
+  | { kind: 'dig'; at: Vec3; block: string; ok: boolean; reason?: 'empty' | 'hard' | 'edge' }
+  | { kind: 'look'; at: Vec3; block: string }
+  | { kind: 'print'; text: string });
 
-/** raw is the last traceback line in English ('' for our own errors). */
-export type PyErrorInfo = { type: string; line: number | null; ko: string; raw: string };
+/** raw is the last traceback line in English ('' for our own errors); top as in RunEvent. */
+export type PyErrorInfo = { type: string; line: number | null; ko: string; raw: string; top?: number };
 
 /** world is the world as the run left it; said is the last bot.say text. */
 export type RunResult = { events: RunEvent[]; error: PyErrorInfo | null; success: boolean; final: BotState; world: World; said: string | null };

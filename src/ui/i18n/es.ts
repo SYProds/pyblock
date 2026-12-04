@@ -1,5 +1,11 @@
 import type { Strings } from '../strings';
 
+/** Casillas adelante (negativo: atrás) y a la derecha (negativo: a la izquierda). */
+const go = (ahead: number, right: number) => {
+  const steps = (n: number, dir: string) => `${Math.abs(n)} ${Math.abs(n) === 1 ? 'casilla' : 'casillas'} ${dir}`;
+  return [ahead > 0 ? steps(ahead, 'adelante') : ahead < 0 ? steps(ahead, 'atrás') : '', right > 0 ? steps(right, 'a la derecha') : right < 0 ? steps(right, 'a la izquierda') : ''].filter(Boolean).join(', ');
+};
+
 export const es: Strings = {
   ui: {
     language: 'Idioma',
@@ -11,10 +17,7 @@ export const es: Strings = {
     notYet: 'Todavía no llega a la bandera. Mira dónde se paró el robot.',
     passedBy: (n: number) => `¡El robot se pasó ${n} ${n === 1 ? 'casilla' : 'casillas'} de la bandera! Haz que pare en la bandera.`,
     reachAhead: (n: number) => `La bandera está ${n} ${n === 1 ? 'casilla' : 'casillas'} más adelante.`,
-    reachLeft: (ahead: number, right: number) => {
-      const steps = (n: number, dir: string) => `${Math.abs(n)} ${Math.abs(n) === 1 ? 'casilla' : 'casillas'} ${dir}`;
-      return `Hasta la bandera: ${[ahead > 0 ? steps(ahead, 'adelante') : ahead < 0 ? steps(ahead, 'atrás') : '', right > 0 ? steps(right, 'a la derecha') : right < 0 ? steps(right, 'a la izquierda') : ''].filter(Boolean).join(', ')}.`;
-    },
+    reachLeft: (ahead: number, right: number) => `Hasta la bandera: ${go(ahead, right)}.`,
     reachNext: (side: string) => (side === 'back' ? 'La bandera está justo detrás del robot.' : side === 'left' ? 'La bandera está justo al lado del robot, a su izquierda.' : 'La bandera está justo al lado del robot, a su derecha.'),
     reachDir: (side: string) => (side === 'ahead' ? 'La bandera está delante del robot.' : side === 'back' ? 'La bandera está detrás del robot.' : side === 'left' ? 'La bandera está a la izquierda del robot.' : 'La bandera está a la derecha del robot.'),
     reachAway: 'El robot se alejó de la bandera. Prueba la otra dirección.',
@@ -33,6 +36,7 @@ export const es: Strings = {
     nothing: 'vacía',
     blocksEmpty: (n: number, names: string) => `Casillas aún vacías: ${n} (${names})`,
     pillarsEmpty: (n: number, p: number, names: string) => `Casillas aún vacías: ${n}, en ${p} ${p === 1 ? 'pilar' : 'pilares'} (${names})`,
+    offBy: (n: number, ahead: number, right: number) => `El bloque de la línea ${n} cayó fuera. Desde el robot hasta su casilla: ${go(ahead, right)}.`,
     offSpot: (n: number) => `${n} ${n === 1 ? 'bloque quedó' : 'bloques quedaron'} fuera de las casillas transparentes. Mira dónde los puso el robot.`,
     blockWrong: (i: number, want: string, got: string) => `La casilla ${i} tiene otro bloque: necesita ${want}, no ${got}.`,
     pillarTop: (b: string) => `La parte de arriba de una columna está vacía: bot.place("${b}", "up")`,
@@ -42,6 +46,7 @@ export const es: Strings = {
     neverCalled: (name: string) => `Creaste la función pero nunca la llamaste. Llámala así: ${name}()`,
     botParens: (name: string) => `Los comandos llevan paréntesis: bot.${name}()`,
     atLine: (n: number, text: string) => `Línea ${n}: ${text}`,
+    atCall: (n: number, top: number, call: string, text: string) => `Línea ${n} (llamada en la línea ${top}, ${call}): ${text}`,
     loopRepeat: (cmd: string) => `${cmd} está dentro del bucle, así que se ejecutó muchas veces. Para hacerlo una sola vez después del bucle, borra los espacios del principio de la línea.`,
     water: '¡Hay agua delante! Para ahí o gira.',
     edge: '¡Un paso más y saldrías del mapa!',
@@ -124,6 +129,8 @@ export const es: Strings = {
     colon: 'Las líneas con for, if, elif, else, while o def terminan en dos puntos (:).',
     noBody: (n: number) => `Debajo de la línea ${n} no hay nada que repetir o ejecutar. Pon 4 espacios al principio de la línea siguiente y escribe un comando.`,
     unclosed: (n: number, br: string) => `En la línea ${n} falta el signo de cierre: ${br}`,
+    extraClose: (n: number, br: string) => `En la línea ${n} sobra un signo de cierre: ${br}`,
+    strayElse: (n: number) => `El else: de la línea ${n} no tiene una línea if con la que ir. Un if lleva una sola línea else:. Borra esta línea.`,
     argCount: (name: string, params: string, n: number, m: number) => `Diste ${m} ${m === 1 ? 'valor' : 'valores'}, pero esta función necesita ${n}: def ${name}(${params})`,
     argNone: (name: string) => `Llama a esta función sin nada entre los paréntesis: ${name}()`,
     argOrder: (name: string, params: string) => `Hay texto donde va un número. Revisa el orden de los valores: def ${name}(${params})`,

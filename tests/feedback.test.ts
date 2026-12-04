@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, expect, test } from 'bun:test';
 import { LEVELS } from '../src/levels';
-import { explain, text, type Msg } from '../src/play/feedback';
+import { atLine, explain, text, type Msg } from '../src/play/feedback';
 import { suggest } from '../src/python/errors';
 import { applyVariant } from '../src/shared/rules';
 import { LANGS, S, setLang, type Lang } from '../src/ui/strings';
@@ -93,7 +93,8 @@ test('a def named like a bot command is not called by that command (L11)', () =>
 
 test('blocks placed off the see-through spots are counted, and level 11 counts pillars', () => {
   const walkedOff = play(11, `${L11_DEF}\npillar()\nbot.move("forward", 3)\npillar()\nbot.move("forward", 3)\npillar()\n`).msgs;
-  expect(walkedOff).toEqual([{ key: 'offSpot', params: { n: 2 }, line: null }, { key: 'pillarsEmpty', params: { n: 2, p: 1, names: 'stone' }, line: null }]);
+  // The third pillar went up 3 cells past the bend: back 2 and 3 to the left of where the robot stood and faced (D1).
+  expect(walkedOff).toEqual([{ key: 'offBy', params: { line: 11, ahead: -2, right: -3 }, line: null }, { key: 'pillarsEmpty', params: { n: 2, p: 1, names: 'stone' }, line: null }]);
   expect(text(walkedOff[1])).toBe('아직 빈 자리가 2칸(기둥 1개) 있어요: stone');
   expect(last(play(10, LEVELS[9].startCode).msgs)).toMatchObject({ key: 'blocksEmpty' }); // a wall, not pillars
   expect(play(10, LEVELS[9].startCode).msgs.map((m) => m.key)).not.toContain('offSpot');
@@ -101,6 +102,42 @@ test('blocks placed off the see-through spots are counted, and level 11 counts p
   const l7 = play(7, 'for i in range(3):\n    if bot.look() == "ore":\n        bot.dig()\n    else:\n        bot.place("plank", "down")\n    bot.move()\n');
   expect(l7.r.events.some((e) => e.kind === 'place' && e.ok)).toBe(true);
   expect(l7.msgs.map((m) => m.key)).not.toContain('offSpot');
+});
+
+test('an off-spot block says how far its spot is from where the robot stood, as the robot faced at that top-level line (D1)', () => {
+  // The phone student's level 11 runs (run2p diary, shots 132, 142, 151, 155): one move too short, then two.
+  const l11 = (rest: string) => play(11, `${L11_DEF}\npillar()\n${rest}`).msgs;
+  const short1 = l11('bot.move("forward", 2)\npillar()\n');
+  expect(short1[0]).toEqual({ key: 'offBy', params: { line: 9, ahead: 1, right: 0 }, line: null });
+  expect(text(short1[0])).toBe('9번째 줄에서 놓은 블록은 자리 밖이에요. 그 자리에서 앞으로 1칸 더 가야 반투명한 자리예요.');
+  expect(text(last(short1))).toBe('아직 빈 자리가 4칸(기둥 2개) 있어요: stone'); // the pillar count stays
+  expect(text(l11('bot.move("forward", 1)\npillar()\n')[0])).toBe('9번째 줄에서 놓은 블록은 자리 밖이에요. 그 자리에서 앞으로 2칸 더 가야 반투명한 자리예요.');
+  expect(l11('bot.move("forward", 2)\npillar()\nbot.turn("left")\nbot.move("forward", 2)\npillar()\n')[0]).toMatchObject({ key: 'offBy', params: { line: 9, ahead: 1, right: 0 } });
+  expect(l11('bot.move("forward", 3)\npillar()\n').map((m) => m.key)).toEqual(['pillarsEmpty']); // two pillars right: no off-spot
+  expect(l11('bot.move("forward", 4)\npillar()\n')[0]).toMatchObject({ key: 'offBy', params: { ahead: -1, right: 0 } });
+  // After the bend: pillar() turns right before it places, yet the steps are along the path the robot faced at the call.
+  const bend = l11('bot.move("forward", 3)\npillar()\nbot.turn("left")\nbot.move("forward", 1)\npillar()\n');
+  expect(bend[0]).toMatchObject({ key: 'offBy', params: { line: 12, ahead: 1, right: 0 } });
+  // Placed by top-level code (level 12, the turn forgotten): both directions; and every language says it.
+  const l12 = play(12, L12_DEF + 'bridge("red", 3)\nbridge("blue", 2)\n').msgs;
+  expect(l12[0]).toEqual({ key: 'offBy', params: { line: 7, ahead: -1, right: 1 }, line: null });
+  expect(text(l12[0])).toBe('7번째 줄에서 놓은 블록은 자리 밖이에요. 그 자리에서 뒤로 1칸, 오른쪽으로 1칸 더 가야 반투명한 자리예요.');
+  setLang('en');
+  expect(text(l12[0])).toBe('The block from line 7 missed its spot. From the robot to the spot: 1 step back, 1 step right.');
+});
+
+test('a failure inside a function also names the top-level line that called it (D2c)', () => {
+  const code = L11_DEF.replace('bot.place("stone", "up")', 'bot.place("stone")') + '\npillar()\n';
+  const { r, msgs } = play(11, code);
+  expect(r.events.find((e) => e.kind === 'place' && !e.ok)).toMatchObject({ line: 4, top: 7 });
+  const again = msgs.find((m) => m.key === 'placeAgain')!;
+  expect(again).toEqual({ key: 'placeAgain', params: {}, line: 4, top: 7 });
+  expect(atLine(code, again.line, again.top, text(again))).toBe('4번째 줄 (부른 곳: 7번째 줄 pillar()): 같은 자리에 또 놓으려 했어요. 먼저 bot.move()로 다음 칸에 가요.');
+  expect(atLine(code, 3, undefined, 'x')).toBe('3번째 줄: x');
+  // A Python error inside the function: the error's own line stays, top is the call.
+  const e = err(11, L11_DEF.replace('"up"', '"upp"') + '\npillar()\n');
+  expect([e.line, e.top]).toEqual([4, 7]);
+  expect(err(11, 'bot.place("stone", "upp")\n').top).toBeUndefined();
 });
 
 test('water ahead with the flag to the side names the side and the turn (L2)', () => {
@@ -252,6 +289,7 @@ test('the first message of each run fits the speech bubble in every language', (
     [7, 'for i in range(8):\n    bot.move()\n'], [8, LEVELS[7].startCode], [8, 'while bot.look() != "brick":\n    bot.look()\n'], [8, 'for i in range(8):\n    bot.move()\n'],
     [9, LEVELS[8].startCode], [9, 'n = 0\nfor i in range(8):\n    if bot.look() == "ore":\n        bot.dig()\n        n = n + 1\n    bot.move()\nprint(n)\n'],
     [10, 'colors = ["red", "orange", "green", "yellow", "blue"]\nfor c in colors:\n    bot.place(c)\n    bot.move("back")\n'], [11, L11_DEF], [12, LEVELS[11].startCode],
+    [11, `${L11_DEF}\npillar()\nbot.move("forward", 3)\npillar()\nbot.move("forward", 3)\npillar()\n`], [12, L12_DEF + 'bridge("red", 3)\nbridge("blue", 2)\n'],
   ];
   for (const lang of Object.keys(LANGS) as Lang[]) {
     setLang(lang);
