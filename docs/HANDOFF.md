@@ -10,7 +10,7 @@
 
 ## 현재 단계
 - brainstorming 거의 완료. 설계 문서 초안 작성 + 빌더 검토(Opus) 반영 완료.
-- **남은 것**: ① 작업 환경에서 npm 설치가 되는지 확인 ② 사용자에게 설계 문서 최종본을 보여주고 승인 받기 ③ superpowers:writing-plans 로 구현 계획 작성.
+- 2026-12-04 Claude Code 세션: ① npm·jsdelivr 접속 확인 ✔ ② 설계 문서 승인 ✔ ③ 1단계(수직 슬라이스) 구현 계획 작성 → `docs/superpowers/plans/`.
 - 이전 환경은 npm 레지스트리와 CDN이 막혀 있었다. 새 환경에서 `npm view three version` 이 되는지 먼저 확인하고, 안 되면 사용자에게 Claude Code 클라우드 환경의 Network access를 Limited + "Allow package managers"로 바꿔 달라고 요청한다.
 
 ## 사용자가 정한 것
