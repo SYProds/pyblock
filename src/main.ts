@@ -9,11 +9,15 @@ import type { BotState, Facing, Level, RunEvent, RunResult } from './shared/type
 import type { World } from './shared/world';
 import { createEditor } from './ui/editor';
 import { createHud } from './ui/hud';
-import { S } from './ui/strings';
+import { lang, pickLang, S, setLang, type Lang } from './ui/strings';
 
 const canvas = document.getElementById('world') as HTMLCanvasElement;
 const bubble = document.getElementById('bubble')!;
+const saved = (() => { try { return localStorage.getItem('pyblock.lang'); } catch { return null; } })();
+setLang(pickLang(location.search, saved, navigator.languages));
+document.documentElement.lang = lang;
 const hud = createHud();
+hud.relabel(lang);
 const client = new PyClient();
 const editor = createEditor(document.getElementById('editor')!, '');
 const view = (() => {
@@ -99,12 +103,16 @@ function load(i: number) {
   view.follow(touch ? view.robot : view.avatar);
   view.snap();
   bubble.hidden = true;
-  hud.setTitle(S.ui.level(level.id, level.title));
-  hud.setNpc(level.npcLine);
+  showLevelText();
   hud.hideResult();
   hud.clearLog();
   hud.setRunning(false);
   editor.setCode(level.startCode);
+}
+
+function showLevelText() {
+  hud.setTitle(S.ui.level(level.id, S.levels[level.id].title));
+  hud.setNpc(S.levels[level.id].npc);
 }
 
 function failMessage(r: RunResult): string {
@@ -151,6 +159,13 @@ async function run() {
 }
 
 hud.onRun(run);
+hud.onLang((l: Lang) => {
+  setLang(l);
+  document.documentElement.lang = l;
+  try { localStorage.setItem('pyblock.lang', l); } catch {} // storage can be blocked in the viewer frame
+  hud.relabel(l);
+  showLevelText();
+});
 hud.onStop(() => {
   runId++;
   client.stop();

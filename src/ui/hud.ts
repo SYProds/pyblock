@@ -1,15 +1,22 @@
-import { S } from './strings';
+import { LANGS, S, type Lang } from './strings';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
 export function createHud() {
-  const con = $('console'), result = $('result'), next = $<HTMLButtonElement>('next');
-  $('run').textContent = S.ui.run;
-  $('stop').textContent = S.ui.stop;
-  next.textContent = S.ui.next;
+  const con = $('console'), result = $('result'), next = $<HTMLButtonElement>('next'), picker = $<HTMLSelectElement>('lang');
+  for (const [code, name] of Object.entries(LANGS)) picker.add(new Option(name, code));
+  const relabel = (l: Lang) => {
+    $('run').textContent = S.ui.run;
+    $('stop').textContent = S.ui.stop;
+    next.textContent = S.ui.next;
+    picker.value = l;
+    picker.ariaLabel = S.ui.language;
+  };
   let onNext: (() => void) | undefined;
   next.onclick = () => onNext?.();
   return {
+    relabel,
+    onLang: (cb: (l: Lang) => void) => (picker.onchange = () => cb(picker.value as Lang)),
     setNpc: (t: string) => ($('npc').textContent = t),
     setTitle: (t: string) => ($('title').textContent = t),
     log(text: string, kind: 'out' | 'err' | 'raw' = 'out') {

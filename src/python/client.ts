@@ -1,4 +1,5 @@
 import type { Level, RunResult } from '../shared/types';
+import { lang } from '../ui/strings';
 import { toPyError } from './errors';
 
 export const TIMEOUT_MS = 2000;
@@ -65,7 +66,7 @@ export class PyClient {
     this.lastLine = null;
     return new Promise((resolve) => {
       this.finish = resolve;
-      this.worker.postMessage({ level, code });
+      this.worker.postMessage({ level, code, lang });
     });
   }
 

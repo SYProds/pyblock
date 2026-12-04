@@ -8,7 +8,7 @@ export function fixtureLevel(o: { api?: ApiName[]; waterAt?: { x: number; z: num
   const fills: Level['fills'] = [{ from: { x: 0, y: 0, z: 0 }, to: { x: 8, y: 0, z: 8 }, block: Block.Grass }];
   if (o.waterAt) fills.push({ from: { x: o.waterAt.x, y: 0, z: o.waterAt.z }, to: { x: o.waterAt.x, y: 0, z: o.waterAt.z }, block: Block.Water });
   return {
-    id: 0, title: 'fixture', npcLine: '', size: { x: 9, y: 4, z: 9 }, fills,
+    id: 0, size: { x: 9, y: 4, z: 9 }, fills,
     bot: { pos: { x: 4, y: 1, z: 8 }, facing: 0 }, player: { x: 1, y: 1, z: 1 },
     goal: { type: 'reach', at: { x: 4, y: 1, z: 5 } },
     api: o.api ?? ['move', 'turn', 'say'], startCode: '', reference: '',

@@ -23,6 +23,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; font-family: system-ui, 
 #run:disabled { opacity: 0.5; cursor: default; }
 #result { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); padding: 20px 28px; border-radius: 16px; background: #fffbe8; color: #222; text-align: center; box-shadow: 0 10px 40px #0008; font-size: 20px; max-width: calc(100% - 24px); }
 #result button { background: #ffcf3f; color: #3b2b00; }
+#lang { position: absolute; top: 8px; right: 8px; min-height: 36px; padding: 4px 8px; border: 0; border-radius: 8px; background: #000a; color: #fff; font-size: 15px; }
 #no-webgl { margin: 0; padding: 40px 24px; font-size: 18px; line-height: 1.5; }
 /* Phones in portrait: 3D view on top, panel below, everything inside one screen (the editor scrolls inside). */
 @media (max-width: 760px) and (orientation: portrait) {

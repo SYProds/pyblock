@@ -1,0 +1,68 @@
+import type { Strings } from '../strings';
+
+/** Simplified Chinese. */
+export const zh: Strings = {
+  ui: {
+    language: '语言',
+    run: '▶ 运行',
+    stop: '■ 停止',
+    next: '下一关 ▶',
+    success: '成功！机器人到达了旗子。',
+    notYet: '还没到旗子哦。数一数还要走几格。',
+    passed: '走过旗子啦！试着少走几格。',
+    water: '前面是水！在那里停下，或者转个方向。',
+    edge: '再走就出地图啦！',
+    wall: '方块太高，爬不上去！',
+    stopped: '已停止。',
+    empty: '代码框是空的。写一条以 bot. 开头的命令吧。',
+    npcSuccess: '做得好！去下一关吧？',
+    npcAllDone: '你通过了所有关卡！太棒了！',
+    level: (id: number, title: string) => `第 ${id} 关：${title}`,
+    allDone: '所有关卡都通过啦！新关卡正在准备中。',
+    noWebgl: '这台设备无法显示 3D 画面。请换个浏览器或电脑试试。',
+  },
+  err: {
+    SyntaxError: '这行写法不对。检查括号 ()、引号 ""、逗号 (,)、冒号 (:) 和缩进。',
+    IndentationError: '缩进没对齐。同一块里的每一行，前面的空格数要一样。',
+    NameError: (name: string) => `不认识的名字：${name}。检查拼写；如果是文字，要用引号("")括起来。`,
+    noBotPrefix: (example: string) => `命令前面要加 bot.。例如：${example}`,
+    botCase: 'bot 要用小写。例如：bot.move("forward")',
+    TypeError: '值的个数或类型不对。检查括号里的内容。',
+    botArgs: {
+      move: 'bot.move 最多放两个值：方向和格数。例如：bot.move("forward", 6)',
+      turn: "bot.turn 里放一个值：'left' 或 'right'。例如：bot.turn(\"right\")",
+      say: 'bot.say 里放一段要说的文字。例如：bot.say("你好")',
+    },
+    botAttr: (name: string, sug: string | null) =>
+      sug ? `没有这个命令：bot.${name}。你是想用 bot.${sug} 吗？` : `没有这个命令：bot.${name}。bot 有 move、turn、say。`,
+    turnWord: (side: string) => `转身要写 bot.turn("${side}")。bot.move 里只能放 'forward'(前) 或 'back'(后)。`,
+    attr: (obj: string, name: string) => `${obj} 没有 ${name}。检查一下拼写。`,
+    ZeroDivisionError: '不能除以 0。',
+    direction: (given: string, sug: string | null) =>
+      sug ? `不认识的方向：${given}。你是想写 '${sug}' 吗？` : `不认识的方向：${given}。请用 'forward'(前) 或 'back'(后)。`,
+    side: (given: string, sug: string | null) =>
+      sug ? `不认识的方向：${given}。你是想写 '${sug}' 吗？` : `不认识的方向：${given}。请用 'left'(左) 或 'right'(右)。`,
+    directionNum: (given: string) => `方向的位置要写 'forward' 或 'back'。格数放在第二个，像 bot.move("forward", ${given}) 这样。`,
+    steps: (given: string) => `格数要写成不带引号、大于等于 1 的数字。例如：bot.move("forward", 6)（现在的值：${given}）`,
+    locked: (name: string) => `这一关还不能用这个命令：bot.${name}`,
+    tired: '机器人累坏了！可能有一个永远不会结束的循环。',
+    tooMany: '执行超过了 2,000 次！机器人命令和 print 加起来最多 2,000 次。看看有没有停不下来的循环。',
+    input: 'input() 在这里不能用。把值直接写进代码里吧。',
+    strNum: '文字和数字不能直接相加。用 str(数字) 或 f-string。',
+    IndexError: '列表里没有这个位置。位置从 0 开始。',
+    KeyError: '字典里没有这个键。',
+    ValueError: '这个值不合适。检查括号里放的值。',
+    intConv: '这段文字不能变成数字。int() 里只能放像 "12" 这样由数字组成的文字。',
+    ImportError: '这个游戏里不能用这个模块。可以用 math、random 和 time。',
+    sliceStep: '这个 Python 还不支持 [::-1] 这样的跳步切片。试试用循环。',
+    NotImplementedError: '这个 Python 还做不到这个功能。',
+    recursion: '函数一直在调用自己，停不下来。加一个让它停下的条件。',
+    load: '无法加载 Python。检查网络连接后刷新页面。',
+    other: (type: string) => `运行代码时出了问题。(${type})`,
+  },
+  levels: {
+    1: { title: '第一步', npc: "旗子就在机器人正前方！把 'back'(后) 改成 'forward'(前) 试试？" },
+    2: { title: '转弯的路', npc: '路向右拐了。走到拐角，再用 bot.turn("right") 转身吧！' },
+    3: { title: '长长的桥', npc: '好长的桥！括号里的数字就是一次走的格数。到旗子要几格呢？' },
+  },
+};

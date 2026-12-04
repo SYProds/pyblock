@@ -1,11 +1,13 @@
 import wasmUrl from '@micropython/micropython-webassembly-pyscript/micropython-settrace.wasm?url';
 import type { Level } from '../shared/types';
+import { setLang, type Lang } from '../ui/strings';
 import { toPyError } from './errors';
 import { createRunner } from './runner';
 
 const runner = createRunner({ wasmUrl, onBeat: (line) => postMessage({ type: 'beat', line }) });
 
-onmessage = async (e: MessageEvent<{ level: Level; code: string }>) => {
+onmessage = async (e: MessageEvent<{ level: Level; code: string; lang: Lang }>) => {
+  setLang(e.data.lang); // error explanations are written in the worker
   let r;
   try {
     r = await runner;

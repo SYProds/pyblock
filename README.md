@@ -4,6 +4,8 @@ A block-world browser game where kids (13+) learn Python by typing real code to 
 
 **Play:** https://yansigit.github.io/pyblock/ — no install, no sign-up.
 
+Available in English, 한국어, 日本語, 中文 (简体), Español and Français. Python code and the robot's API stay in English; everything the game says is translated.
+
 ```python
 bot.move("forward", 3)
 bot.turn("right")
@@ -42,6 +44,6 @@ src/python/   MicroPython runner, robot API, error messages, worker and client
 src/render/   three.js scene, chunk mesher with ambient occlusion, models, avatar controls
 src/play/     event replay
 src/levels/   level data
-src/ui/       editor, HUD, all on-screen text
+src/ui/       editor, HUD; src/ui/i18n/ holds every on-screen sentence per language
 tests/, e2e/  unit and browser tests
 ```

@@ -10,8 +10,6 @@ export type ApiName = 'move' | 'turn' | 'say';
 
 export interface Level {
   id: number;
-  title: string;
-  npcLine: string;
   size: Vec3;
   fills: { from: Vec3; to: Vec3; block: Block }[];
   bot: BotState;
