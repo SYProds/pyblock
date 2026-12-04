@@ -55,12 +55,18 @@ async function touchDrag(page: Page, from: { x: number; y: number }, dx: number,
         const r = document.getElementById('run')!.getBoundingClientRect(), w = document.getElementById('world')!.getBoundingClientRect();
         const h = document.getElementById('hint')!.getBoundingClientRect(), stopRight = document.getElementById('stop')!.getBoundingClientRect().right;
         const sc = document.querySelector('.cm-scroller')!;
-        return { stopRight, hintRight: h.right, rowTops: [r.top, h.top], runBottom: r.bottom, worldH: w.height, docH: document.documentElement.scrollHeight, scrolls: sc.scrollHeight > sc.clientHeight };
+        const rect = (id: string) => document.getElementById(id)!.getBoundingClientRect();
+        const row = ['levelpick', 'lang', 'speed'].map(rect);
+        const inside = row.every((b) => b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= w.bottom);
+        const apart = row.every((b, i) => i === 0 || b.left >= row[i - 1].right);
+        return { inside, apart, stopRight, hintRight: h.right, rowTops: [r.top, h.top], runBottom: r.bottom, worldH: w.height, docH: document.documentElement.scrollHeight, scrolls: sc.scrollHeight > sc.clientHeight };
       });
       expect(m.runBottom).toBeLessThanOrEqual(vp.height);
       expect(m.stopRight).toBeLessThanOrEqual(vp.width);
       expect(m.hintRight).toBeLessThanOrEqual(vp.width);
       expect(m.rowTops[1]).toBe(m.rowTops[0]); // Run, Stop and 💡 on one row
+      expect(m.inside).toBe(true); // level picker, language and speed fit on the 3D view, side by side
+      expect(m.apart).toBe(true);
       expect(m.docH).toBeLessThanOrEqual(vp.height + 1);
       expect(m.worldH).toBeGreaterThanOrEqual(150);
       expect(m.scrolls).toBe(true);

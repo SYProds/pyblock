@@ -30,6 +30,10 @@ export const fr: Strings = {
     level: (id: number, title: string) => `Niveau ${id} : ${title}`,
     allDone: 'Tous les niveaux sont réussis ! De nouveaux niveaux arrivent bientôt.',
     noWebgl: 'Cet appareil ne peut pas afficher la vue 3D. Essaie un autre navigateur ou ordinateur.',
+    lines: (n: number) => `Réussi en ${n} ${n === 1 ? 'ligne' : 'lignes'} !`,
+    moreStars: (n: number) => `3 étoiles : ${n} ${n === 1 ? 'ligne' : 'lignes'} ou moins`,
+    pickLevel: 'Choisis un niveau',
+    speed: 'Vitesse',
   },
   err: {
     SyntaxError: 'Python ne comprend pas cette ligne. Vérifie les parenthèses (), les guillemets "", les virgules (,), les deux-points (:) et l\'indentation.',

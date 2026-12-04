@@ -29,6 +29,10 @@ export const ko = {
     level: (id: number, title: string) => `레벨 ${id}: ${title}`,
     allDone: '모든 레벨을 깼어요! 새 레벨은 준비 중이에요.',
     noWebgl: '이 기기에서는 3D 화면을 켤 수 없어요. 다른 브라우저나 컴퓨터에서 열어 주세요.',
+    lines: (n: number) => `${n}줄로 성공!`,
+    moreStars: (n: number) => `별 3개는 ${n}줄 이하`,
+    pickLevel: '레벨 고르기',
+    speed: '속도',
   },
   err: {
     SyntaxError: '문법이 맞지 않아요. 괄호 (), 따옴표 "", 쉼표 (,), 콜론 (:), 들여쓰기를 확인해 봐요.',

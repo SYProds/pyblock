@@ -4,6 +4,7 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 
 export function createHud() {
   const con = $('console'), result = $('result'), next = $<HTMLButtonElement>('next'), picker = $<HTMLSelectElement>('lang');
+  const pick = $<HTMLSelectElement>('levelpick'), speed = $<HTMLButtonElement>('speed'), inv = $('inv');
   for (const [code, name] of Object.entries(LANGS)) picker.add(new Option(name, code));
   const relabel = (l: Lang) => {
     $('run').textContent = S.ui.run;
@@ -13,12 +14,23 @@ export function createHud() {
     next.textContent = S.ui.next;
     picker.value = l;
     picker.ariaLabel = S.ui.language;
+    pick.ariaLabel = S.ui.pickLevel;
+    speed.ariaLabel = S.ui.speed;
   };
   let onNext: (() => void) | undefined;
   next.onclick = () => onNext?.();
   return {
     relabel,
     onLang: (cb: (l: Lang) => void) => (picker.onchange = () => cb(picker.value as Lang)),
+    /** Only open levels, labelled like `4 ★★☆`. */
+    setLevels(items: { id: number; label: string }[], current: number) {
+      pick.replaceChildren(...items.map((i) => new Option(i.label, String(i.id))));
+      pick.value = String(current);
+    },
+    onPick: (cb: (id: number) => void) => (pick.onchange = () => cb(Number(pick.value))),
+    setSpeed: (text: string) => (speed.textContent = text),
+    onSpeed: (cb: () => void) => (speed.onclick = cb),
+    setInv: (text: string | null) => ((inv.hidden = text === null), (inv.textContent = text)),
     setNpc: (t: string) => ($('npc').textContent = t),
     setTitle: (t: string) => ($('title').textContent = t),
     log(text: string, kind: 'out' | 'err' | 'raw' = 'out') {
@@ -29,7 +41,8 @@ export function createHud() {
       con.scrollTop = con.scrollHeight;
     },
     clearLog: () => con.replaceChildren(),
-    showResult(r: { success: boolean; message: string }, next?: () => void) {
+    showResult(r: { success: boolean; message: string; stars: string }, next?: () => void) {
+      $('result-stars').textContent = r.stars;
       $('result-msg').textContent = r.message;
       onNext = next;
       $('next').hidden = !next;
