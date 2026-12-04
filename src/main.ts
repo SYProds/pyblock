@@ -94,6 +94,7 @@ function load(i: number) {
   controls.place(level.player);
   view.orbit.yaw = yawOf(level.bot.facing) + 0.35; // start behind the robot so "forward" points into the screen
   view.follow(view.avatar);
+  view.snap();
   bubble.hidden = true;
   hud.setTitle(S.ui.level(level.id, level.title));
   hud.setNpc(level.npcLine);
@@ -116,14 +117,17 @@ async function run() {
   hud.clearLog();
   hud.hideResult();
   editor.markError(null);
+  if (!editor.getCode().trim()) return hud.log(S.ui.empty);
   hud.setRunning(true);
   const r = await client.run(level, editor.getCode());
   if (id !== runId) return;
   lastResult = r;
   hud.setRunning(false);
   view.follow(view.robot);
-  // 2,000 events of an endless loop would take minutes to watch; show the error right away.
-  const how = await replayer.play(r.error?.type === 'TooManyActions' ? [] : r.events);
+  // 2,000 events would take minutes to watch: skip the replay but keep the program's output.
+  const tooMany = r.error?.type === 'TooManyActions';
+  if (tooMany) for (const e of r.events) if (e.kind === 'print') hud.log(e.text);
+  const how = await replayer.play(tooMany ? [] : r.events);
   if (how === 'cancelled' || id !== runId) return;
   if (r.error) {
     hud.log(r.error.ko, 'err');
@@ -133,7 +137,7 @@ async function run() {
     const last = index === LEVELS.length - 1;
     say('🎉');
     hud.showResult({ success: true, message: last ? `${S.ui.success} ${S.ui.allDone}` : S.ui.success }, last ? undefined : () => load(index + 1));
-  } else if (r.events.length || editor.getCode().trim()) {
+  } else {
     const msg = failMessage(r);
     say(msg);
     hud.log(msg);

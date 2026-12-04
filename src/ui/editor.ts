@@ -15,7 +15,8 @@ const marks = StateField.define<{ m: Marks; deco: DecorationSet }>({
     for (const e of tr.effects) if (e.is(setMarks)) m = { ...m, ...e.value };
     if (m === v.m) return v;
     const doc = tr.state.doc, ranges: Range<Decoration>[] = [];
-    const add = (n: number | null, d: Decoration) => n && n >= 1 && n <= doc.lines && ranges.push(d.range(doc.line(n).from));
+    // MicroPython reports an unclosed bracket one line past the end: mark the last line then.
+    const add = (n: number | null, d: Decoration) => n && n >= 1 && ranges.push(d.range(doc.line(Math.min(n, doc.lines)).from));
     add(m.run, runDeco);
     add(m.err, errDeco);
     return { m, deco: Decoration.set(ranges, true) };

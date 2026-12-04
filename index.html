@@ -13,6 +13,10 @@
         <canvas id="world"></canvas>
         <div id="bubble" hidden></div>
         <div id="title"></div>
+        <div id="result" hidden role="dialog">
+          <p id="result-msg"></p>
+          <button id="next"></button>
+        </div>
       </main>
       <aside id="panel">
         <div id="npc"></div>
@@ -20,10 +24,6 @@
         <pre id="console" aria-live="polite"></pre>
         <div id="buttons"><button id="run"></button><button id="stop"></button></div>
       </aside>
-      <div id="result" hidden role="dialog">
-        <p id="result-msg"></p>
-        <button id="next"></button>
-      </div>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

@@ -19,13 +19,17 @@ export class Replayer {
 
   constructor(private o: Opts) {}
 
+  private step = 300;
+
   private duration(ev: RunEvent) {
-    return ev.kind === 'print' ? 0 : ev.kind === 'say' ? 2 * (this.o.stepMs ?? 300) : (this.o.stepMs ?? 300);
+    return ev.kind === 'print' ? 0 : ev.kind === 'say' ? 2 * this.step : this.step;
   }
 
   play(events: RunEvent[]): Promise<'done' | 'cancelled'> {
     this.cancel();
     this.events = events;
+    // Long programs speed up so a replay stays around 15 s (never below 40 ms a step).
+    this.step = Math.max(40, Math.min(this.o.stepMs ?? 300, 15000 / Math.max(1, events.length)));
     this.i = 0;
     this.elapsed = 0;
     this.started = false;

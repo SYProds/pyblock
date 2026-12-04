@@ -45,14 +45,16 @@ export function toPyError(type: string, traceback: string): PyErrorInfo {
       const opts = rest.pop()!.split(',').filter(Boolean);
       const given = rest.join('|');
       const sug = suggest(unquote(given), opts);
-      if (kind === 'direction') return own(S.err.direction(given, sug));
+      if (kind === 'direction') return own(given.startsWith("'") ? S.err.direction(given, sug) : S.err.directionNum(given));
       if (kind === 'side') return own(S.err.side(given, sug));
       if (kind === 'steps') return own(S.err.steps(given));
+      if (kind === 'input') return own(S.err.input);
       return own(S.err.locked(given));
     }
     case 'LoadError':
       return own(S.err.load);
     case 'TooManyActions':
+      return own(S.err.tooMany);
     case 'Timeout':
       return own(S.err.tired);
     case 'NameError':
@@ -62,10 +64,19 @@ export function toPyError(type: string, traceback: string): PyErrorInfo {
       if (!m) return py(S.err.other(type));
       return py(m[1] === 'Bot' ? S.err.botAttr(m[2], suggest(m[2], BOT_METHODS)) : S.err.attr(m[1], m[2]));
     }
+    case 'TypeError': {
+      // MicroPython counts self, so 'move() takes 3 ... 4 were given' would confuse a kid: name the command instead.
+      const bot = msg.match(/^(move|turn|say)\(\) takes/);
+      if (bot) return own(S.err.botArgs(bot[1]));
+      if (/unsupported types for __add__: '(str', 'int|int', 'str)'/.test(msg)) return py(S.err.strNum);
+      return py(S.err.TypeError);
+    }
     case 'SyntaxError':
     case 'IndentationError':
-    case 'TypeError':
     case 'ZeroDivisionError':
+    case 'IndexError':
+    case 'KeyError':
+    case 'ValueError':
       return py(S.err[type]);
     default:
       return py(S.err.other(type));

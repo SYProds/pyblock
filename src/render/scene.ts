@@ -57,7 +57,7 @@ export function createScene(canvas: HTMLCanvasElement) {
   resize();
 
   return {
-    scene, camera, robot, avatar, flag, orbit,
+    scene, camera, canvas, robot, avatar, flag, orbit,
     setWorld(w: World) {
       if (worldMesh) {
         worldMesh.geometry.dispose();
@@ -76,12 +76,16 @@ export function createScene(canvas: HTMLCanvasElement) {
     follow(t: THREE.Object3D) {
       target = t;
     },
+    /** Jump the camera to its target (no sweep from the old spot). */
+    snap() {
+      look.copy(target.position).y += 0.8;
+    },
     render(dt: number) {
       const want = target.position.clone().add(new THREE.Vector3(0, 0.8, 0));
       look.lerp(want, Math.min(1, dt * 6));
-      if (look.lengthSq() === 0) look.copy(want);
       const c = Math.cos(orbit.pitch);
       camera.position.set(look.x + Math.sin(orbit.yaw) * c * orbit.dist, look.y + Math.sin(orbit.pitch) * orbit.dist, look.z + Math.cos(orbit.yaw) * c * orbit.dist);
+      camera.position.y = Math.max(camera.position.y, 1.3); // never inside the floor or the (opaque) water
       camera.lookAt(look);
       sun.position.copy(camera.position).addScaledVector(sunDir, 120);
       renderer.render(scene, camera);

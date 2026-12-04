@@ -68,3 +68,10 @@ test('an empty event list finishes immediately', async () => {
   r.update(16);
   expect(await p).toBe('done');
 });
+
+test('long programs replay faster so they finish in reasonable time', async () => {
+  const { r } = make();
+  const p = r.play(Array.from({ length: 400 }, (_, i) => mv(i + 1)));
+  r.update(16_000);
+  expect(await p).toBe('done');
+});

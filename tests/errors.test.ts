@@ -68,3 +68,39 @@ test('a command the level has not unlocked is refused kindly', () => {
   expect(e.ko).toContain('say');
   expect(e.raw).toBe('');
 });
+
+test('input() answers at once with a korean explanation instead of hanging', () => {
+  const e = err('x = input("이름?")');
+  expect(e.ko).toContain('input');
+  expect(e.line).toBe(1);
+});
+
+test('adding text and a number explains the real cause', () => {
+  expect(err('x = "a" + 1').ko).toContain('글자');
+});
+
+test('too many values for a bot command names the command and hides the self-counting original', () => {
+  const e = err('bot.move("forward", 1, 2)');
+  expect(e.ko).toContain('bot.move');
+  expect(e.raw).toBe('');
+});
+
+test('index, key and value errors get their own messages', () => {
+  expect(err('[1][5]').ko).toContain('번호');
+  expect(err('{}["k"]').ko).toContain('키');
+  expect(err('int("a")').ko).toContain('숫자');
+});
+
+test('a number where the direction goes shows how to write the steps', () => {
+  expect(err('bot.move(3)').ko).toContain('bot.move("forward", 3)');
+});
+
+test('the steps message reads naturally for any value', () => {
+  expect(err('bot.move("forward", 0)').ko).not.toMatch(/0는/);
+});
+
+test('a long but finite program names the 2,000 limit', () => {
+  const e = err('for i in range(3000):\n    print(i)');
+  expect(e.type).toBe('TooManyActions');
+  expect(e.ko).toContain('2,000');
+});

@@ -53,10 +53,14 @@ class Bot:
 def _print(*args, sep=" ", end="\n"):
     _done(_bot.out(sep.join([str(a) for a in args]), _cur[0]))
 
+def _input(*args):
+    # stdin would block the worker until the watchdog fires
+    raise BotArgError("input||")
+
 def _run(src, allowed):
     _allowed[:] = allowed.split(",")
     _cur[0] = 0
-    g = {"bot": Bot(), "print": _print, "__name__": "__main__"}  # fresh each run: edits to bot must not leak
+    g = {"bot": Bot(), "print": _print, "input": _input, "__name__": "__main__"}  # fresh each run: edits to bot must not leak
     sys.settrace(_tr)
     try:
         exec(compile(src, "user.py", "exec"), g)
