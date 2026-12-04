@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { LEVELS } from '../src/levels';
-import { TABLES } from '../src/ui/strings';
+import { Block } from '../src/shared/blocks';
+import { S, TABLES } from '../src/ui/strings';
 import { setCode } from './helpers';
 
 const lines = (page: Page) => page.locator('.cm-line').allInnerTexts();
@@ -40,3 +41,33 @@ for (const vp of [{ width: 390, height: 664 }, { width: 1280, height: 720 }])
       expect(tops.length, `level ${level.id}`).toBeLessThanOrEqual(vp.width < 760 ? 1 : 2);
     }
   });
+
+/** Every robot part is see-through ('ghost'), or every part is solid ('solid'). */
+const robotIs = (page: Page, want: 'ghost' | 'solid') =>
+  page.waitForFunction((w) => {
+    const o: number[] = [];
+    (window as any).__pyblock.view.robot.traverse((m: any) => m.material && o.push(m.material.opacity));
+    return w === 'ghost' ? o.every((v) => v < 1) : o.every((v) => v === 1);
+  }, want, { timeout: 15_000 });
+
+test('the level 4 demo says it is a demo, digs the wall with the command over the robot, then puts it back', async ({ page }) => {
+  await page.goto('/?level=4');
+  await robotIs(page, 'ghost');
+  await expect(page.locator('#note')).toHaveText(S.ui.demo);
+  await page.waitForFunction(() => document.getElementById('bubble')!.textContent === 'bot.dig()', null, { timeout: 15_000 });
+  await page.waitForFunction((air) => (window as any).__pyblock.world.get(2, 1, 5) === air, Block.Air, { timeout: 15_000 });
+  await robotIs(page, 'solid');
+  await expect(page.locator('#note')).toBeHidden();
+  expect(await page.evaluate(() => (window as any).__pyblock.world.get(2, 1, 5))).toBe(Block.Stone);
+  await expect(page.locator('.cm-content')).toContainText(LEVELS[3].startCode.split('\n')[1]); // the kid's code is still the start code
+});
+
+test('the level 8 demo walks the robot with a while loop', async ({ page }) => {
+  await page.goto('/?level=8');
+  await page.waitForFunction((z) => {
+    let ghost = true;
+    (window as any).__pyblock.view.robot.traverse((m: any) => m.material && m.material.opacity === 1 && (ghost = false));
+    return ghost && (window as any).__pyblock.shown.pos.z < z - 2;
+  }, LEVELS[7].bot.pos.z, { timeout: 15_000 });
+  await expect(page.locator('#note')).toBeVisible();
+});

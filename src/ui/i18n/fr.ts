@@ -61,6 +61,7 @@ export const fr: Strings = {
     cleanRun: 'Le robot a raté une action. Pour 3 étoiles, aucune erreur !',
     callParens: (name: string) => `Pour appeler une fonction, ajoute des parenthèses, comme ${name}()`,
     close: 'Fermer',
+    demo: "👀 C'est une démo : elle ne compte pas pour les étoiles. À toi quand elle est finie !",
   },
   err: {
     SyntaxError: 'Python ne comprend pas cette ligne. Vérifie les parenthèses (), les guillemets "", les virgules (,), les deux-points (:) et l\'indentation.',

@@ -61,6 +61,7 @@ export const es: Strings = {
     cleanRun: 'El robot falló alguna acción. ¡Para 3 estrellas, ningún fallo!',
     callParens: (name: string) => `Para llamar a una función, ponle paréntesis, así: ${name}()`,
     close: 'Cerrar',
+    demo: '👀 Es una demostración: no cuenta para las estrellas. ¡Cuando acabe, te toca!',
   },
   err: {
     SyntaxError: 'Python no entiende esta línea. Revisa los paréntesis (), las comillas "", las comas (,), los dos puntos (:) y la sangría.',

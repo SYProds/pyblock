@@ -40,8 +40,9 @@ export interface Level {
   cameraYaw?: number;
   /** Camera distance from the robot in blocks (default 7), for levels whose build is too wide to see up close. */
   cameraDist?: number;
-  /** A new concept: the start code is played as a ghost demo (Task 6). */
-  demo?: true;
+  /** A new concept: a see-through demo plays on first entry and at hint 2 (Task 6). true plays the start code; a string
+   *  plays that code instead, to show a command the start code lacks without solving the level. */
+  demo?: true | string;
 }
 
 export type RunEvent =

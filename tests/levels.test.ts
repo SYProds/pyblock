@@ -2,7 +2,7 @@ import { beforeAll, expect, test } from 'bun:test';
 import { LEVELS } from '../src/levels';
 import { Block, isSolid } from '../src/shared/blocks';
 import { applyVariant, buildWorld, starsFor } from '../src/shared/rules';
-import type { Level } from '../src/shared/types';
+import type { Level, RunEvent } from '../src/shared/types';
 import { TABLES } from '../src/ui/strings';
 import { getRunner } from './fixtures';
 
@@ -39,6 +39,24 @@ for (const level of LEVELS) {
       expect(res.success, `variant ${i}`).toBe(false);
     }
   });
+
+  if (typeof level.demo === 'string') {
+    const demo = level.demo;
+    test(`level ${level.id}: the demo code differs from the reference, runs and solves no variant`, () => {
+      expect(demo).not.toBe(level.reference);
+      for (const [i, l] of runs.entries()) {
+        const res = r.run(l, demo);
+        expect(res.error, `variant ${i}`).toBeNull();
+        expect(res.success, `variant ${i}`).toBe(false);
+      }
+    });
+  }
+
+  if (level.demo)
+    test(`level ${level.id}: the demo shows something happen on variant 0 (a move, place, dig or say)`, () => {
+      const res = r.run(runs[0], typeof level.demo === 'string' ? level.demo : level.startCode);
+      expect(res.events.some((e) => e.kind === 'say' || ('ok' in e && e.ok))).toBe(true);
+    });
 
   test(`level ${level.id}: robot and player stand on solid ground in empty cells`, () => {
     for (const l of runs) {
@@ -84,6 +102,19 @@ test('level 9 keeps bot.count locked and asks for a different number in each var
   expect(l9.api).not.toContain('count');
   expect(new Set(variantsOf(l9).map((l) => l.goal.say)).size).toBe(variantsOf(l9).length);
 });
+
+/** What each new idea's demo must show on variant 0. */
+const DEMO_SHOWS: Record<number, (e: RunEvent) => boolean> = {
+  4: (e) => e.kind === 'dig' && e.ok,
+  7: (e) => e.kind === 'place' && e.ok,
+  8: (e) => e.kind === 'move' && e.ok,
+  9: (e) => e.kind === 'say' && Number(e.text) > 0,
+};
+for (const [id, shows] of Object.entries(DEMO_SHOWS))
+  test(`level ${id}: the demo shows the new command at work`, () => {
+    const level = LEVELS[+id - 1];
+    expect(r.run(applyVariant(level, 0), level.demo as string).events.some(shows)).toBe(true);
+  });
 
 const lines = (...l: string[]) => l.join('\n') + '\n';
 const times = (n: number, code: string) => code.repeat(n);

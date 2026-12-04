@@ -117,7 +117,7 @@ export const LEVELS: Level[] = [
     reference: 'bot.move("forward", 2)\nbot.place("plank", "down")\nbot.move("forward", 2)\nbot.dig()\nbot.move("forward", 2)\n',
     chips: ['bot.place("plank", "down")', 'bot.dig()'],
     stars: [6, 8],
-    demo: true,
+    demo: 'bot.move("forward", 2)\nbot.place("plank", "down")\nbot.move("forward", 2)\nbot.dig()\nbot.move()\n', // digs the wall and steps in, one short of the flag
   },
   {
     id: 5,
@@ -177,7 +177,7 @@ export const LEVELS: Level[] = [
     reference: 'for i in range(8):\n    if bot.look() == "ore":\n        bot.dig()\n    else:\n        bot.place("plank", "down")\n    bot.move()\nbot.move()\n',
     chips: ['bot.look()', 'if bot.look() == "ore":', 'else:', 'bot.place("plank", "down")'],
     stars: [7, 10],
-    demo: true,
+    demo: 'for i in range(2):\n    if bot.look() == "ore":\n        bot.dig()\n    else:\n        bot.place("plank", "down")\n    bot.move()\n', // both branches once, then stops
   },
   {
     id: 8,
@@ -192,7 +192,7 @@ export const LEVELS: Level[] = [
     reference: 'while bot.look() != "brick":\n    bot.move()\n',
     chips: ['while', '!=', '=='],
     stars: [2, 4],
-    demo: true,
+    demo: 'while bot.look("down") != "water":\n    bot.move()\n', // a while loop that walks, but over the wall: the wrong stop
   },
   {
     id: 9,
@@ -208,7 +208,7 @@ export const LEVELS: Level[] = [
     reference: 'n = 0\nfor i in range(8):\n    if bot.look() == "ore":\n        bot.dig()\n        n = n + 1\n    bot.move()\nbot.say(n)\n',
     chips: ['n = 0', 'n = n + 1', 'bot.say(n)'],
     stars: [8, 11],
-    demo: true,
+    demo: 'n = 0\nfor i in range(3):\n    n = n + 1\n    bot.say(n)\n', // n going up: 1, 2, 3
   },
   {
     id: 10,

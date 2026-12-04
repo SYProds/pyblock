@@ -38,6 +38,8 @@ export function createHud() {
     setSound: (on: boolean) => (sound.textContent = on ? '🔊' : '🔇'),
     onSound: (cb: () => void) => (sound.onclick = cb),
     setInv: (text: string | null) => ((inv.hidden = text === null), (inv.textContent = text)),
+    /** The short line over the 3D view (the demo banner), or nothing. */
+    setNote: (text: string | null) => (($('note').hidden = text === null), ($('note').textContent = text)),
     /** The goal line, and under it what the kid just asked for (a chip's meaning); '' hides that line. */
     setNpc(goal: string, tip = '') {
       $('goal').textContent = goal;

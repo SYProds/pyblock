@@ -58,6 +58,7 @@ let hintStep = 0; // 0 = the NPC line, 1-3 = that hint
 let cheer: 'npcSuccess' | 'npcAllDone' | null = null; // the NPC's success line, shown until a hint or another level
 let chip: string | null = null; // the chip whose meaning the NPC box shows, until the next run, hint or level
 let ghost = false; // a demo is playing: the robot is see-through
+let demoLines: string[] = []; // the code the demo runs, for its captions
 const demoSeen = new Set<number>(); // levels whose demo played on entry this page session
 
 // Phones and tablets have no keyboard to walk with: hide the avatar and keep the camera on the robot.
@@ -94,7 +95,11 @@ function setGhost(on: boolean) {
     o.material.opacity = on ? 0.45 : 1;
     o.material.needsUpdate = true; // three.js compiles opaque materials without alpha
   });
+  showNote();
 }
+
+/** The line over the 3D view: the demo banner while a demo plays. */
+const showNote = () => hud.setNote(ghost ? S.ui.demo : null);
 
 /** Builds the world, goal and robot of one concrete level from scratch; the robot is solid again (ends any demo). */
 function setStage(l: Level) {
@@ -185,7 +190,8 @@ function apply(ev: RunEvent, t: number) {
 
 const replayer = new Replayer({
   apply,
-  onLine: (n) => editor.highlightLine(n),
+  // The demo may run other code than the editor's: each of its lines is said over the robot instead of marked in the editor.
+  onLine: (n) => (ghost ? n && say(demoLines[n - 1].trim(), 1200) : editor.highlightLine(n)),
   // A demo is not the kid's run: its output stays out of their console.
   onSay: (t) => (say(t), ghost || hud.log(`🤖 ${t}`)),
   onPrint: (t: string) => ghost || hud.log(t),
@@ -233,7 +239,7 @@ function showLevelText() {
   hud.setNpc(cheer ? S.ui[cheer] : hintStep ? `💡 ${hintStep}/3 ${t.hints[hintStep - 1]}` : t.npc, chip ? `${chip} → ${S.chips[chip]}` : '');
 }
 
-/** Plays the start code once on variant 0 with a see-through robot, then puts the level back (spec §6.2). Not a run: no result or message. */
+/** Plays the demo code once on variant 0 with a see-through robot, then puts the level back (spec §6.2). Not a run: no result or message. */
 async function playDemo() {
   const id = ++runId;
   replayer.cancel();
@@ -242,10 +248,12 @@ async function playDemo() {
   setStage(applyVariant(level, 0));
   setGhost(true);
   view.follow(view.robot);
-  say('👀');
-  const r = await client.run(runLevel, level.startCode);
+  const code = typeof level.demo === 'string' ? level.demo : level.startCode;
+  demoLines = code.split('\n');
+  const r = await client.run(runLevel, code);
   if (id !== runId) return; // Run, Stop or a level change took over and set the stage themselves
   await replayer.play(r.events);
+  await new Promise((done) => setTimeout(done, 800)); // the end of the demo stays a moment
   if (id === runId) setStage(runLevel);
 }
 
@@ -326,6 +334,7 @@ hud.onLang((l: Lang) => {
   try { localStorage.setItem('pyblock.lang', l); } catch {} // storage can be blocked in the viewer frame
   hud.relabel(l);
   showLevelText();
+  showNote();
 });
 hud.onStop(() => {
   runId++;

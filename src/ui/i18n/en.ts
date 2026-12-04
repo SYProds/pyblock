@@ -61,6 +61,7 @@ export const en: Strings = {
     cleanRun: 'The robot had a failed action. 3 stars need a run with no mistakes!',
     callParens: (name: string) => `To call a function, add brackets, like ${name}()`,
     close: 'Close',
+    demo: "👀 It's a demo — it doesn't count for stars. Your turn when it ends!",
   },
   err: {
     SyntaxError: 'Python can\'t read this line. Check the brackets (), quotes "", commas (,), colons (:) and indentation.',
