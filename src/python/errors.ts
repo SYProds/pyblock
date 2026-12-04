@@ -49,7 +49,7 @@ export function selfCall(code: string) {
     const name = /^\s*def (\w+)\s*\(/.exec(l)?.[1];
     if (!name) continue;
     for (let i = d + 1; i < lines.length && (!lines[i].trim() || indent(lines[i]) > indent(l)); i++)
-      if (new RegExp(`\\b${name}\\s*\\(`).test(lines[i])) return { name, line: i + 1 };
+      if (new RegExp(`(?<![.\\w])${name}\\s*\\(`).test(lines[i])) return { name, line: i + 1 }; // bot.move() is not a call of def move
   }
   return null;
 }
@@ -122,10 +122,12 @@ export function toPyError(type: string, traceback: string, code = ''): PyErrorIn
       return py(S.err.TypeError);
     }
     case 'SyntaxError': {
-      // MicroPython points at the line after an unclosed bracket (or past the end): name the line that opened it.
-      for (const n of line ? [line, line - 1] : []) {
-        const b = bare(n), open = [['(', ')'], ['[', ']']].find(([o, c]) => b.split(o).length > b.split(c).length);
-        if (open) return { ...py(S.err.unclosed(n, open[1])), line: n };
+      // MicroPython points at the line after an unclosed bracket (or past the end): name the line that opened it, unless the
+      // error line closes it (a list over two lines with a typo in its second line).
+      const unclosed = (s: string) => [['(', ')'], ['[', ']']].find(([o, c]) => s.split(o).length > s.split(c).length)?.[1];
+      for (const [n, b] of line ? [[line, bare(line)], [line - 1, bare(line - 1) + bare(line)]] as const : []) {
+        const c = unclosed(b) && unclosed(bare(n));
+        if (c) return { ...py(S.err.unclosed(n, c)), line: n };
       }
       if (/^\s*(for|if|elif|else|while|def)\b/.test(bare(line)) && !bare(line).includes(':')) return py(S.err.colon);
       const head = noBody(code, line ?? Infinity);

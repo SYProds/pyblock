@@ -39,7 +39,7 @@ function codeHints(code: string): Msg[] {
     if (!name) return;
     const bare = lines.findIndex((x) => x.trim() === name);
     if (bare >= 0) out.push(msg('callParens', { name }, bare + 1));
-    else if (!lines.some((x, i) => i !== d && new RegExp(`\\b${name}\\s*\\(`).test(x))) out.push(msg('neverCalled', { name }, d + 1));
+    else if (!lines.some((x, i) => i !== d && new RegExp(`(?<![.\\w])${name}\\s*\\(`).test(x))) out.push(msg('neverCalled', { name }, d + 1)); // bot.move() calls no def move
   });
   return out;
 }
@@ -145,7 +145,7 @@ function goal(level: Level, code: string, r: RunResult): Msg | null {
 }
 
 /**
- * A command that failed again and again as the last line of a loop that already does it once:
+ * A command that failed again and again as the last line of a loop, right after the same command:
  * the extra line went into the loop by mistake (Enter after a loop line indents the next one).
  */
 function loopRepeat(code: string, r: RunResult): Msg[] {
@@ -155,9 +155,9 @@ function loopRepeat(code: string, r: RunResult): Msg[] {
     const l = lines[n - 1] ?? '', cmd = /^\s*(bot\.\w+)/.exec(l)?.[1];
     let h = n - 2; // the line that opens this line's block
     while (h >= 0 && (!lines[h].trim() || ind(lines[h]) >= ind(l))) h--;
-    const after = lines.slice(n).find((x) => x.trim());
+    const after = lines.slice(n).find((x) => x.trim()), before = lines.slice(h + 1, n - 1).filter((x) => x.trim()).at(-1);
     if (k >= 2 && cmd && h >= 0 && /^\s*(for|while)\b/.test(lines[h]) && (after === undefined || ind(after) <= ind(lines[h]))
-      && lines.slice(h + 1, n - 1).some((x) => x.trim().startsWith(cmd))) return [msg('loopRepeat', { cmd: l.trim() }, n)];
+      && before?.trim().startsWith(cmd)) return [msg('loopRepeat', { cmd: l.trim() }, n)];
   }
   return [];
 }
@@ -179,6 +179,8 @@ export function explain(level: Level, code: string, r: RunResult): Msg[] {
   let left = r.error ? null : goal(level, code, r);
   // One flag direction per run: a failed step that already says where the flag is wins over where the robot ended.
   if (/Turn$/.test(first?.key ?? '') && /^reach(Ahead|Left|Next|Dir)$/.test(left?.key ?? '')) left = null;
+  // Blocks off the see-through spots, when those spots are what is missing (level 7's planks fill holes, off its one spot).
   const spots = level.goal.blocks, off = spots ? r.events.filter((e) => e.kind === 'place' && e.ok && !spots.some((c) => same(c.at, e.at))).length : 0;
-  return [...out, ...(first ? [first] : []), ...(left && off ? [msg('offSpot', { n: off })] : []), ...(left ? [left] : [])];
+  const offSpot = off && /^(blocksEmpty|pillarsEmpty|blockWrong|pillarTop)$/.test(left?.key ?? '') ? [msg('offSpot', { n: off })] : [];
+  return [...out, ...(first ? [first] : []), ...offSpot, ...(left ? [left] : [])];
 }

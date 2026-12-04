@@ -30,6 +30,9 @@ test('a string chip joins a list after a value, or starts it (level 10)', () => 
   expect(tap(l('"r|ed"'), '"yellow"')).toBe(l('"yellow"|')); // inside a string: swap it
   expect(tap('colors = ["red", "orange"]|\nfor c in colors:\n', '"yellow"')).toBe(l('"red", "orange", "yellow"|')); // after the ]
   expect(tap('colors = []|\n', '"yellow"')).toBe('colors = ["yellow"|]\n');
+  // A ] in a string or a comment is no list: the line's one string is swapped, or nothing goes in.
+  expect(tap('bot.say("a]")|\n', '"yellow"')).toBe('bot.say("yellow"|)\n');
+  expect(tap('x = 1  # [a]|\n', '"yellow"')).toBeNull();
 });
 
 test('a value or operator chip puts nothing in without a placed cursor, on an empty line, or where it makes no sense', () => {
@@ -42,6 +45,9 @@ test('a value or operator chip puts nothing in without a placed cursor, on an em
 
 test('while: on an empty line the kid placed the cursor on, with a space after (level 8)', () => {
   expect(tap('|', 'while', false)).toBeNull();
+  // On a while line it starts a new header there, like for and def, indent kept.
+  expect(tap('while bot.look() == "brick":|\n    bot.move()\n', 'while')).toBe('while |\n    bot.move()\n');
+  expect(tap('for i in range(2):\n    wh|ile x:\n', 'while')).toBe('for i in range(2):\n    while |\n');
   expect(tap('x = 1\n|', 'while')).toBe('x = 1\nwhile |');
   expect(tap('x = 1|', 'while', false)).toBeNull();
 });
@@ -51,6 +57,9 @@ test('== and != swap the operator on the cursor\'s line, wherever the cursor is,
   expect(tap('while bot.look() |== "brick":\n', '!=')).toBe('while bot.look() !=| "brick":\n');
   expect(tap('while bot.look() == "brick":|\n    bot.move()\n', '!=')).toBe('while bot.look() !=| "brick":\n    bot.move()\n');
   expect(tap('wh|ile bot.look() == "a==b":\n', '!=')).toBe('while bot.look() !=| "a==b":\n'); // not the one inside a string
+  // Two operators on the line: the one the cursor touches, else the first.
+  expect(tap('if a == 1 and b =|= 2:\n', '!=')).toBe('if a == 1 and b !=| 2:\n');
+  expect(tap('if a == 1 and b == 2:|\n', '!=')).toBe('if a !=| 1 and b == 2:\n');
   expect(tap('while bot.look()|', '!=')).toBe('while bot.look() != |');
   expect(tap('while bot.look() | "brick"', '==')).toBe('while bot.look() ==| "brick"');
 });
@@ -86,6 +95,11 @@ test('else: goes right after the body of the if that has none, at its indent, cu
   expect(tap(withElse, 'bot.place("plank", "down")')!.replace('|', '')).toBe(LEVELS[6].reference);
   expect(tap('if a:\n    x = 1\n|', 'else:', false)).toBe('if a:\n    x = 1\nelse:|\n');
   expect(tap('if a:|', 'else:', false)).toBe('if a:\nelse:|'); // no body yet: right under it
+  // A placed cursor picks the innermost open if that is not deeper than its own line.
+  const nested = 'if a:\n    if b:\n        x()\n    y()\nz()';
+  expect(tap(nested + '|', 'else:')).toBe('if a:\n    if b:\n        x()\n    y()\nelse:|\nz()');
+  expect(tap(nested.replace('x()', 'x()|'), 'else:')).toBe('if a:\n    if b:\n        x()\n    else:|\n    y()\nz()');
+  expect(tap(nested + '|', 'else:', false)).toBe('if a:\n    if b:\n        x()\n    else:|\n    y()\nz()'); // no cursor: as before
   // Every if has its else: lines up with the nearest if above, at a placed cursor only.
   expect(tap('if a:\n    x = 1\nelse:\n    x = 2\n|', 'else:', false)).toBeNull();
   expect(tap('if a:\n    x = 1\nelif b:\n    x = 2\n|', 'else:', false)).toBe('if a:\n    x = 1\nelif b:\n    x = 2\nelse:|\n');

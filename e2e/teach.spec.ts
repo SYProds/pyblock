@@ -222,6 +222,16 @@ test('how to look around shows at the first level start, then once more at the f
   await expect(page.locator('#note')).toBeHidden();
 });
 
+test('a demo cut short by Run does not show the controls line over the run; the next level start shows it', async ({ page }) => {
+  await page.goto('/?level=4');
+  await robotIs(page, 'ghost');
+  await page.locator('#run').click();
+  await page.waitForTimeout(1500); // past the demo's 800 ms hold
+  await expect(page.locator('#note')).toBeHidden();
+  await page.evaluate(() => (window as any).__pyblock.load(1)); // level 2: no demo
+  await expect(page.locator('#note')).toHaveText(S.ui.controls);
+});
+
 test('the avatar stays hidden until the kid presses a walk key, and hides again on a new level', async ({ page }) => {
   await page.goto('/?level=3');
   const shown = () => page.evaluate(() => (window as any).__pyblock.view.avatar.visible);

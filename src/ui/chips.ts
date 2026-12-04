@@ -9,6 +9,9 @@ const WORD = /^(".*"|while|[!=]=)$/;
 const LITERAL = /"[^"\n]*"|'[^'\n]*'/g;
 const indentOf = (l: string) => /^\s*/.exec(l)![0];
 
+/** The line with its strings and comment blanked out, same length: brackets and operators in it are code. */
+const bare = (line: string) => line.replace(LITERAL, (s) => ' '.repeat(s.length)).replace(/#.*/, (s) => ' '.repeat(s.length));
+
 /** The last bracket before col that is still open, outside strings. */
 function openBracket(before: string) {
   const stack: string[] = [];
@@ -19,8 +22,11 @@ function openBracket(before: string) {
   return stack.at(-1) ?? null;
 }
 
-/** Where else: belongs: the end of the body of an if (or elif) that has no else yet, the last one above the cursor (else the first). */
-function elseSpot(doc: string, at: number) {
+/**
+ * Where else: belongs: the end of the body of an if (or elif) that has no else yet: at a placed cursor the innermost one above
+ * that is not indented deeper than the cursor's line; else the last one above the cursor, else the first.
+ */
+function elseSpot(doc: string, at: number, placed: boolean) {
   const lines = doc.split('\n'), row = doc.slice(0, at).split('\n').length - 1, ind = (l: string) => indentOf(l).length;
   const open = lines.flatMap((l, i) => {
     if (!/^\s*(if|elif)\b/.test(l)) return [];
@@ -32,7 +38,8 @@ function elseSpot(doc: string, at: number) {
     }
     return [{ i, last }];
   });
-  const s = open.filter((s) => s.i <= row).at(-1) ?? open[0];
+  const above = open.filter((s) => s.i <= row);
+  const s = (placed && above.filter((s) => ind(lines[s.i]) <= ind(lines[row])).at(-1)) || above.at(-1) || open[0];
   return s && { pos: lines.slice(0, s.last + 1).join('\n').length, indent: indentOf(lines[s.i]) };
 }
 
@@ -45,7 +52,7 @@ export function chipEdit(doc: string, at: number, placed: boolean, chip: string)
   const line = doc.slice(start, end), col = at - start, blank = !line.trim();
   const put = (from: number, to: number, insert: string): ChipEdit => ({ from, to, insert, cursor: from + insert.length });
 
-  const otherwise = chip === 'else:' && elseSpot(doc, at);
+  const otherwise = chip === 'else:' && elseSpot(doc, at, placed);
   if (otherwise) return put(otherwise.pos, otherwise.pos, `\n${otherwise.indent}else:`);
   if (!placed) return null;
 
@@ -62,6 +69,7 @@ export function chipEdit(doc: string, at: number, placed: boolean, chip: string)
   }
 
   if (chip === 'while' && blank) return put(at, at, 'while ');
+  if (chip === 'while' && /^\s*while\b/.test(line)) return put(start + indentOf(line).length, end, 'while '); // a new header, like for or def
   if (blank) return null;
   const before = line.slice(0, col), prev = before.trimEnd().at(-1) ?? '', next = line.slice(col).trimStart()[0] ?? '';
   const space = /\s$/.test(before) || !before ? '' : ' ';
@@ -69,9 +77,9 @@ export function chipEdit(doc: string, at: number, placed: boolean, chip: string)
 
   if (chip === 'while') return put(at, at, `${/[\w)]$/.test(before) ? ' ' : ''}while${/^\s/.test(line.slice(col)) ? '' : ' '}`);
   if (!chip.startsWith('"')) {
-    // == or !=: swaps the operator on the cursor's line, wherever the cursor is, else goes in with a space on each side.
-    const op = line.replace(LITERAL, (s) => ' '.repeat(s.length)).search(/[!=]=/);
-    if (op >= 0) return put(start + op, start + op + 2, chip);
+    // == or !=: swaps the operator the cursor touches, else the line's first one, else goes in with a space on each side.
+    const ops = [...bare(line).matchAll(/[!=]=/g)], op = ops.find((m) => m.index! <= col && col <= m.index! + 2) ?? ops[0];
+    if (op) return put(start + op.index!, start + op.index! + 2, chip);
     return put(at, at, `${space}${chip}${/^\s/.test(line.slice(col)) ? '' : ' '}`);
   }
   // A value: swaps the string the cursor is in (or at, except at the end of a list item), or joins a list or brackets.
@@ -80,9 +88,9 @@ export function chipEdit(doc: string, at: number, placed: boolean, chip: string)
   if (prev === '[' || prev === '(') return put(at, at, chip + (!next || next === ']' || next === ')' ? '' : ', '));
   if (br && /["'\w)\]]/.test(prev)) return put(at, at, `, ${chip}`);
   if (/[=,]/.test(prev) || /\bin$/.test(before.trimEnd())) return put(at, at, space + chip + (br && next && !/[\])]/.test(next) ? ', ' : ''));
-  // After a list's ] (or at the end of its line): the value joins the end of the list.
-  const close = line.lastIndexOf(']');
-  if (close >= 0 && col > close) return put(start + close, start + close, line.slice(line.lastIndexOf('[', close) + 1, close).trim() ? `, ${chip}` : chip);
+  // After a list's ] (or at the end of its line): the value joins the end of the list. A ] in a string or a comment is no list.
+  const code = bare(line), close = code.lastIndexOf(']');
+  if (close >= 0 && col > close) return put(start + close, start + close, line.slice(code.lastIndexOf('[', close) + 1, close).trim() ? `, ${chip}` : chip);
   // At the end of a line with one string: swaps it.
   const lits = [...line.matchAll(LITERAL)];
   if (lits.length === 1 && !line.slice(col).trim()) return put(start + lits[0].index!, start + lits[0].index! + lits[0][0].length, chip);

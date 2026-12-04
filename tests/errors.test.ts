@@ -61,6 +61,7 @@ test('a function that calls itself names the call and marks its line, not where 
   expect(selfCall(SELF)).toEqual({ name: 'pillar', line: 6 });
   expect(selfCall('def f():\n    bot.move()\n\nf()\nf()\n')).toBeNull(); // calls outside the def
   expect(selfCall('def f(n):\n    for i in range(n):\n        f(1)\n')).toEqual({ name: 'f', line: 3 });
+  expect(selfCall('def move():\n    bot.move()\n\nmove()\n')).toBeNull(); // bot.move() is the robot's command
   const e = toPyError('RuntimeError', 'Traceback (most recent call last):\n  File "user.py", line 8, in <module>\n  File "user.py", line 2, in pillar\nRuntimeError: maximum recursion depth exceeded', SELF);
   expect(e.ko).toBe(S.err.selfCall('pillar', 6));
   expect(e.ko).toBe('pillar() 안에서 자기 자신을 또 부르고 있어요. 6번째 줄 앞 빈칸을 지워서 함수 밖으로 빼요.');
@@ -84,6 +85,10 @@ test('a missing closing bracket names the line that opened it (F6)', () => {
     expect(e.line, code).toBe(line);
   }
   expect(S.err.unclosed(2, ')')).toBe('2번째 줄에 닫는 괄호가 빠졌어요: )');
+  // A list over two lines that the error line closes: its first line is not blamed.
+  const two = err('x = [\n"a" 1]\n');
+  expect(two.line).toBe(2);
+  expect(two.ko).not.toBe(S.err.unclosed(1, ']'));
 });
 
 test('wrong argument kinds give friendly korean messages', () => {

@@ -9,6 +9,16 @@ type Opts = {
   stepMs?: number;
 };
 
+/**
+ * The events a run's replay shows: a run stopped by the action cap shows its first 30 (2,000 would take minutes), and a function
+ * that called itself until the recursion limit about 2 s of it; any other run shows all of them.
+ */
+export function replayed(r: { events: RunEvent[]; error: { type: string; raw: string } | null }) {
+  if (r.error?.type === 'TooManyActions') return r.events.slice(0, 30);
+  if (r.error?.type === 'RuntimeError' && r.error.raw.includes('recursion')) return r.events.slice(0, 7);
+  return r.events;
+}
+
 /** Turns recorded events into timed animation. Time only advances through update(), so it is testable. */
 export class Replayer {
   private events: RunEvent[] = [];

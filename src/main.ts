@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { LEVELS } from './levels';
 import { explain, text, type Msg } from './play/feedback';
-import { Replayer } from './play/replayer';
+import { Replayer, replayed } from './play/replayer';
 import { createSound } from './play/sound';
 import { PyClient } from './python/client';
 import { createAvatarControls } from './render/avatar';
@@ -253,7 +253,7 @@ function load(i: number) {
   editor.setCode(level.startCode);
   if (level.demo && !demoSeen.has(level.id)) {
     demoSeen.add(level.id);
-    playDemo().then(helpAtStart);
+    playDemo().then((done) => done && helpAtStart()); // not over a run or a level that cut the demo short
   } else helpAtStart();
 }
 
@@ -267,7 +267,10 @@ function showLevelText() {
   hud.setNpc(cheer ? S.ui[cheer] : t.npc, chip ? `${chipMissed ? `${chipWhere(editor.getCode(), chip)}\n` : ''}${chip} → ${S.chips[chip]}` : hint || '');
 }
 
-/** Plays the demo code once on variant 0 with a see-through robot, then puts the level back (spec §6.2). Not a run: no result or message. */
+/**
+ * Plays the demo code once on variant 0 with a see-through robot, then puts the level back (spec §6.2). Not a run: no result or message.
+ * True when it played to the end; false when Run, Stop or a level change cut it short.
+ */
 async function playDemo() {
   const id = ++runId;
   replayer.cancel();
@@ -279,13 +282,14 @@ async function playDemo() {
   const code = typeof level.demo === 'string' ? level.demo : level.startCode;
   demoLines = code.split('\n');
   const r = await client.run(runLevel, code);
-  if (id !== runId) return; // Run, Stop or a level change took over and set the stage themselves
+  if (id !== runId) return false; // Run, Stop or a level change took over and set the stage themselves
   await replayer.play(r.events, true);
   await new Promise((done) => setTimeout(done, 800)); // the end of the demo stays a moment
-  if (id !== runId) return;
+  if (id !== runId) return false;
   setStage(runLevel);
   view.snap(); // the robot jumps back, and so does the camera: no sweep with the robot half out of view
   bubble.hidden = true; // its last caption goes with it
+  return true;
 }
 
 /** A message for the console, led by the line of code it is about. */
@@ -312,10 +316,9 @@ async function run() {
   lastResult = r;
   hud.setRunning(false);
   view.follow(view.robot);
-  // 2,000 events would take minutes to watch: replay the first few so the kid sees what the loop did, then keep the rest of the output.
-  // A function that calls itself without end: about 2 s of it, then the message.
+  // A long runaway run replays its first steps only (see replayed); the cap's remaining output still goes to the console.
   const tooMany = r.error?.type === 'TooManyActions';
-  const how = await replayer.play(tooMany ? r.events.slice(0, 30) : r.error?.type === 'RuntimeError' ? r.events.slice(0, 7) : r.events);
+  const how = await replayer.play(replayed(r));
   if (how === 'cancelled' || id !== runId) return;
   if (tooMany) for (const e of r.events.slice(30)) if (e.kind === 'print') hud.log(e.text);
   const msgs = explain(runLevel, code, r);

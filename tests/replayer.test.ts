@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { Replayer } from '../src/play/replayer';
+import { Replayer, replayed } from '../src/play/replayer';
 import type { RunEvent } from '../src/shared/types';
 
 const mv = (line: number): RunEvent => ({ kind: 'move', line, from: { x: 0, y: 1, z: 0 }, to: { x: 0, y: 1, z: -1 }, ok: true });
@@ -109,4 +109,12 @@ test('a demo plays at half speed, but a long one still ends within about 7 s', a
   const p = r.play(Array.from({ length: 23 }, (_, i) => mv(i + 1)), true);
   for (let i = 0; i < 71; i++) r.update(100);
   expect(await p).toBe('done');
+});
+
+test('a replay shows every event, the first 30 at the action cap, and the first 7 only when a function recursed without end', () => {
+  const events = Array.from({ length: 40 }, (_, i) => mv(i + 1)), err = (type: string, raw: string) => ({ type, raw, line: 1, ko: '' });
+  expect(replayed({ events, error: null })).toHaveLength(40);
+  expect(replayed({ events, error: err('TooManyActions', '') })).toHaveLength(30);
+  expect(replayed({ events, error: err('RuntimeError', 'RuntimeError: maximum recursion depth exceeded') })).toHaveLength(7);
+  expect(replayed({ events, error: err('RuntimeError', 'RuntimeError: stop') })).toHaveLength(40);
 });

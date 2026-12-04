@@ -81,6 +81,14 @@ test('a command that fails on every pass as the extra last line of a loop says i
   expect(won.msgs.slice(1).map((m) => m.key)).toEqual(Array(5).fill('waterPlace')); // the console shows these as one line (×5)
   expect(play(5, extra.replace('6', '5')).msgs[0]).toMatchObject({ key: 'loopRepeat', line: 4 }); // a failed run too
   for (const v of [0, 1, 2]) expect(play(7, LEVELS[6].startCode, v).msgs.map((m) => m.key)).not.toContain('loopRepeat');
+  // A loop that turns between its moves (a zigzag) needs both: its last move failing twice is no extra line.
+  const zigzag = play(6, 'for i in range(4):\n    bot.move()\n    bot.turn("right")\n    bot.move()\n');
+  expect(zigzag.r.events.filter((e) => e.kind === 'move' && !e.ok && e.line === 4).length).toBeGreaterThanOrEqual(2);
+  expect(zigzag.msgs.map((m) => m.key)).not.toContain('loopRepeat');
+});
+
+test('a def named like a bot command is not called by that command (L11)', () => {
+  expect(play(11, 'def move():\n    bot.move()\n').msgs[0]).toEqual({ key: 'neverCalled', params: { name: 'move' }, line: 1 });
 });
 
 test('blocks placed off the see-through spots are counted, and level 11 counts pillars', () => {
@@ -89,6 +97,10 @@ test('blocks placed off the see-through spots are counted, and level 11 counts p
   expect(text(walkedOff[1])).toBe('아직 빈 자리가 2칸(기둥 1개) 있어요: stone');
   expect(last(play(10, LEVELS[9].startCode).msgs)).toMatchObject({ key: 'blocksEmpty' }); // a wall, not pillars
   expect(play(10, LEVELS[9].startCode).msgs.map((m) => m.key)).not.toContain('offSpot');
+  // Level 7's planks fill holes, off its one see-through spot: while the flag is what is missing, they are not off-spot blocks.
+  const l7 = play(7, 'for i in range(3):\n    if bot.look() == "ore":\n        bot.dig()\n    else:\n        bot.place("plank", "down")\n    bot.move()\n');
+  expect(l7.r.events.some((e) => e.kind === 'place' && e.ok)).toBe(true);
+  expect(l7.msgs.map((m) => m.key)).not.toContain('offSpot');
 });
 
 test('water ahead with the flag to the side names the side and the turn (L2)', () => {
