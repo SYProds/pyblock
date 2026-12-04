@@ -1,5 +1,18 @@
 /** Every Korean on-screen sentence lives here (spec §5.3). */
 export const S = {
+  ui: {
+    run: '▶ 실행',
+    stop: '■ 멈춤',
+    next: '다음 레벨 ▶',
+    retry: '다시 하기',
+    success: '성공! 로봇이 깃발에 도착했어요.',
+    notYet: '아직 깃발에 못 갔어요.',
+    edge: '어? 더 가면 떨어져요!',
+    wall: '앞이 막혔어요!',
+    stopped: '멈췄어요.',
+    level: (id: number, title: string) => `레벨 ${id}: ${title}`,
+    allDone: '1단계 끝! 다음 레벨은 곧 나와요.',
+  },
   err: {
     SyntaxError: '문법이 맞지 않아요. 괄호, 따옴표, 콜론(:), 들여쓰기를 확인해 봐요.',
     IndentationError: '들여쓰기가 맞지 않아요. 줄 앞의 빈칸 수를 맞춰 봐요.',

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>파이블록</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <main id="stage">
+        <canvas id="world"></canvas>
+        <div id="bubble" hidden></div>
+        <div id="title"></div>
+      </main>
+      <aside id="panel">
+        <div id="npc"></div>
+        <div id="editor"></div>
+        <pre id="console" aria-live="polite"></pre>
+        <div id="buttons"><button id="run"></button><button id="stop"></button></div>
+      </aside>
+      <div id="result" hidden role="dialog">
+        <p id="result-msg"></p>
+        <button id="next"></button>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
