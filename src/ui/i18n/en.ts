@@ -37,7 +37,7 @@ export const en: Strings = {
       count: 'bot.count takes one block name. Example: bot.count("plank")',
     },
     botAttr: (name: string, sug: string | null) =>
-      sug ? `No such command: bot.${name}. Did you mean bot.${sug}?` : `No such command: bot.${name}. bot can move, turn and say.`,
+      sug ? `No such command: bot.${name}. Did you mean bot.${sug}?` : `No such command: bot.${name}. bot's commands: move, turn, say, place, dig, look, count.`,
     turnWord: (side: string) => `To turn, write bot.turn("${side}"). bot.move only takes 'forward' or 'back'.`,
     attr: (obj: string, name: string) => `${obj} has no ${name}. Check the spelling.`,
     ZeroDivisionError: "You can't divide by 0.",

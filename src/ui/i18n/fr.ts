@@ -37,7 +37,7 @@ export const fr: Strings = {
       count: `bot.count prend le nom d'un bloc. Exemple : bot.count("plank")`,
     },
     botAttr: (name: string, sug: string | null) =>
-      sug ? `Cette commande n'existe pas : bot.${name}. Tu voulais dire bot.${sug} ?` : `Cette commande n'existe pas : bot.${name}. bot connaît move, turn et say.`,
+      sug ? `Cette commande n'existe pas : bot.${name}. Tu voulais dire bot.${sug} ?` : `Cette commande n'existe pas : bot.${name}. Commandes de bot : move, turn, say, place, dig, look, count.`,
     turnWord: (side: string) => `Pour tourner, écris bot.turn("${side}"). bot.move accepte seulement 'forward' (avant) ou 'back' (arrière).`,
     attr: (obj: string, name: string) => `${obj} n'a pas de ${name}. Vérifie l'orthographe.`,
     ZeroDivisionError: 'On ne peut pas diviser par 0.',

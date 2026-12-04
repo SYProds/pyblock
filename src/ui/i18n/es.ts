@@ -37,7 +37,7 @@ export const es: Strings = {
       count: 'bot.count acepta el nombre de un bloque. Ejemplo: bot.count("plank")',
     },
     botAttr: (name: string, sug: string | null) =>
-      sug ? `No existe esa orden: bot.${name}. ¿Quisiste decir bot.${sug}?` : `No existe esa orden: bot.${name}. bot sabe move, turn y say.`,
+      sug ? `No existe esa orden: bot.${name}. ¿Quisiste decir bot.${sug}?` : `No existe esa orden: bot.${name}. Órdenes de bot: move, turn, say, place, dig, look, count.`,
     turnWord: (side: string) => `Para girar, escribe bot.turn("${side}"). bot.move solo acepta 'forward' (adelante) o 'back' (atrás).`,
     attr: (obj: string, name: string) => `${obj} no tiene ${name}. Revisa cómo se escribe.`,
     ZeroDivisionError: 'No se puede dividir entre 0.',

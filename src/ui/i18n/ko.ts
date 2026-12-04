@@ -36,7 +36,7 @@ export const ko = {
       count: 'bot.count에는 블록 이름 하나를 넣어요. 예: bot.count("plank")',
     } as Record<string, string>,
     botAttr: (name: string, sug: string | null) =>
-      sug ? `없는 명령이에요: bot.${name}. 혹시 bot.${sug} 말인가요?` : `없는 명령이에요: bot.${name}. bot에는 move, turn, say가 있어요.`,
+      sug ? `없는 명령이에요: bot.${name}. 혹시 bot.${sug} 말인가요?` : `없는 명령이에요: bot.${name}. bot의 명령: move, turn, say, place, dig, look, count`,
     turnWord: (side: string) => `몸을 돌릴 때는 bot.turn("${side}")처럼 써요. bot.move에는 'forward'(앞)나 'back'(뒤)만 넣어요.`,
     attr: (obj: string, name: string) => `${obj}에는 없는 기능이에요: ${name}. 철자를 확인해 봐요.`,
     ZeroDivisionError: '0으로 나눌 수는 없어요.',

@@ -37,7 +37,7 @@ export const ja: Strings = {
       count: 'bot.count にはブロックの名前を1つ入れるよ。例: bot.count("plank")',
     },
     botAttr: (name: string, sug: string | null) =>
-      sug ? `そんな命令はないよ: bot.${name}。もしかして bot.${sug}？` : `そんな命令はないよ: bot.${name}。bot には move、turn、say があるよ。`,
+      sug ? `そんな命令はないよ: bot.${name}。もしかして bot.${sug}？` : `そんな命令はないよ: bot.${name}。bot の命令: move、turn、say、place、dig、look、count`,
     turnWord: (side: string) => `向きを変えるときは bot.turn("${side}") と書こう。bot.move には 'forward'(前) か 'back'(後ろ) だけ入れるよ。`,
     attr: (obj: string, name: string) => `${obj} には ${name} がないよ。つづりを確かめよう。`,
     ZeroDivisionError: '0 で割ることはできないよ。',

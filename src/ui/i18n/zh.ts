@@ -38,7 +38,7 @@ export const zh: Strings = {
       count: 'bot.count 里放一个方块名字。例如：bot.count("plank")',
     },
     botAttr: (name: string, sug: string | null) =>
-      sug ? `没有这个命令：bot.${name}。你是想用 bot.${sug} 吗？` : `没有这个命令：bot.${name}。bot 有 move、turn、say。`,
+      sug ? `没有这个命令：bot.${name}。你是想用 bot.${sug} 吗？` : `没有这个命令：bot.${name}。bot 的命令：move、turn、say、place、dig、look、count。`,
     turnWord: (side: string) => `转身要写 bot.turn("${side}")。bot.move 里只能放 'forward'(前) 或 'back'(后)。`,
     attr: (obj: string, name: string) => `${obj} 没有 ${name}。检查一下拼写。`,
     ZeroDivisionError: '不能除以 0。',
