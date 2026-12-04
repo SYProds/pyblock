@@ -58,7 +58,7 @@ let lastResult: RunResult | null = null;
 let hintStep = 0; // 0 = the NPC line, 1-3 = that hint
 let cheer: 'npcSuccess' | 'npcAllDone' | null = null; // the NPC's success line, shown until a hint or another level
 let chip: string | null = null; // the chip whose meaning the NPC box shows, until the next run, hint or level
-let chipMissed = false; // that chip found no spot: the NPC box also says to place the cursor first
+let chipMissed = false; // that chip put nothing in: the NPC box also says where to tap, or why not
 let ghost = false; // a demo is playing: the robot is see-through
 let demoLines: string[] = []; // the code the demo runs, for its captions
 const demoSeen = new Set<number>(); // levels whose demo played on entry this page session
@@ -242,13 +242,13 @@ function load(i: number) {
   hud.setChips(level.chips, (c) => {
     chipMissed = !editor.insert(c);
     chip = c;
-    hud.openNpc(false);
+    hud.openNpc(chipMissed); // on a phone, nothing went in: the whole box shows, the meaning and then where to tap
     showLevelText();
   });
   hud.newLevel();
   refreshLevels();
   hud.hideResult();
-  hud.clearLog();
+  hud.clearLog(true);
   hud.setRunning(false);
   editor.setCode(level.startCode);
   if (level.demo && !demoSeen.has(level.id)) {
@@ -263,8 +263,8 @@ function showLevelText() {
   hud.setSpeed(fast ? '×2' : '×1');
   // The goal stays; under it, what the kid last asked for: a chip's meaning or a hint.
   const hint = hintStep && `💡 ${hintStep}/3${hintStep === 3 ? ` — ${S.ui.lastHint}:` : ''} ${t.hints[hintStep - 1]}`;
-  // A chip that found no spot first says where to tap (a phone shows the first two lines).
-  hud.setNpc(cheer ? S.ui[cheer] : t.npc, chip ? `${chipMissed ? `${chipWhere(editor.getCode(), chip)}\n` : ''}${chip} → ${S.chips[chip]}` : hint || '');
+  // A chip's meaning first (a phone shows the first two lines), then, if it found no spot, where to tap or why not.
+  hud.setNpc(cheer ? S.ui[cheer] : t.npc, chip ? `${chip} → ${S.chips[chip]}${chipMissed ? `\n${chipWhere(editor.getCode(), chip)}` : ''}` : hint || '');
 }
 
 /**

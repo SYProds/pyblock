@@ -67,13 +67,17 @@ export function createEditor(parent: HTMLElement, doc: string) {
       }),
     ],
   });
-  const mark = (p: Partial<Marks>) => view.dispatch({ effects: setMarks.of(p) });
+  // A marked line scrolls into view: a phone's editor shows only a few lines, and the console takes some at the first run.
+  const mark = (p: Partial<Marks>) => {
+    const n = p.run ?? p.err, doc = view.state.doc;
+    view.dispatch({ effects: [setMarks.of(p), ...(n ? [EditorView.scrollIntoView(doc.line(Math.min(n, doc.lines)).from)] : [])] });
+  };
   return {
     view,
     getCode: () => view.state.doc.toString(),
-    /** The cursor goes to the end, where new code is added; the kid has not placed it yet. */
+    /** The cursor goes to the end, where new code is added, and into view; the kid has not placed it yet. */
     setCode(s: string) {
-      view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: s }, selection: { anchor: s.length } });
+      view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: s }, selection: { anchor: s.length }, scrollIntoView: true });
       placed = false;
     },
     /** Puts a chip's code where it fits the cursor (see chipEdit); false when nothing went in (the cursor may have moved). */

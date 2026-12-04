@@ -87,7 +87,7 @@ export const fr: Strings = {
     chipWhere: "Touche d'abord l'endroit de ton code où ça va, puis touche le bouton.",
     chipWhereWord: (chip: string, word: string) => `Le bouton ${chip} remplace un mot entre guillemets. Touche ce mot dans ton code, puis touche le bouton : ${word}`,
     chipWhereList: (last: string) => `Les boutons de couleur vont dans les [ ]. Touche juste après ${last}, puis touche le bouton.`,
-    chipWhereLine: "Touche d'abord la ligne où ça va. Ça se met en dessous de cette ligne.",
+    chipWhereLine: "Touche d'abord une ligne : le bouton se met en dessous.",
     chipWhereWhile: "Le bouton while va sur une ligne vide. Touche d'abord une ligne vide.",
     elseExists: 'Ce if a déjà sa ligne else:. Touche le bouton qui va en dessous.',
     undo: 'Annuler',

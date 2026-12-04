@@ -87,7 +87,7 @@ export const en: Strings = {
     chipWhere: 'First tap the spot in your code where it goes, then tap the chip.',
     chipWhereWord: (chip: string, word: string) => `The ${chip} chip takes the place of a word in quotes. Tap this word in your code, then tap the chip: ${word}`,
     chipWhereList: (last: string) => `Colour chips go inside the [ ]. Tap right after ${last}, then tap the chip.`,
-    chipWhereLine: 'First tap the line the chip goes after. It goes in below that line.',
+    chipWhereLine: 'Tap a line first, and the chip goes in below it.',
     chipWhereWhile: 'The while chip goes on an empty line. Tap an empty line first.',
     elseExists: 'This if already has an else: line. Tap the chip that goes below it.',
     undo: 'Undo',

@@ -99,10 +99,12 @@ export function createHud() {
       const line = document.createElement('div');
       line.className = kind;
       line.textContent = text;
+      con.classList.remove('idle');
       con.append(line);
-      con.scrollTop = line.offsetTop - 4; // the newest message from its first line; a short one scrolls to the bottom
+      con.scrollTop = line.offsetTop; // the newest message from its first line; a short one scrolls to the bottom
     },
-    clearLog: () => con.replaceChildren(),
+    /** Empties the console; idle: nothing ran on this level yet, so a phone hides it until the first run or message. */
+    clearLog: (idle = false) => (con.replaceChildren(), con.classList.toggle('idle', idle)),
     /** lead and tail are left out on narrow screens (CSS), where the panel must stay one small row. */
     showResult(r: { stars: string; lead: string; lines: string; tail: string }, next?: () => void) {
       $('result-stars').textContent = r.stars;

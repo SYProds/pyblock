@@ -112,6 +112,25 @@ test('level 12: the call chip is an example call whose meaning says so (D10)', a
   expect(TABLES.ko.chips['bridge("green", 4)']).toContain('(값은 예시예요. 필요한 만큼 바꿔요.)');
 });
 
+test('on a phone the console hides until the first run, so level 11\'s start code shows whole; taller code scrolls to its last line (D2)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.goto('/?level=11');
+  const code = () => page.evaluate(() => {
+    const sc = document.querySelector('.cm-scroller')!.getBoundingClientRect(), l = [...document.querySelectorAll('.cm-line')].filter((e) => e.textContent!.trim());
+    return { first: l[0].getBoundingClientRect().top >= sc.top - 1, last: l.at(-1)!.getBoundingClientRect().bottom <= sc.bottom + 1 };
+  });
+  await expect(page.locator('#console')).toBeHidden();
+  expect(await code()).toEqual({ first: true, last: true });
+  await page.locator('#run').click();
+  await expect(page.locator('#console')).toBeVisible();
+  // A shorter screen: the start code is taller than the editor, and the level opens on its last line, pillar().
+  await page.setViewportSize({ width: 390, height: 560 });
+  await page.evaluate(() => (window as any).__pyblock.load(10));
+  await expect(page.locator('#console')).toBeHidden();
+  await page.waitForTimeout(300);
+  expect(await code()).toEqual({ first: false, last: true });
+});
+
 for (const vp of [{ width: 390, height: 664 }, { width: 1280, height: 720 }])
   test(`chips at ${vp.width}x${vp.height}: at most two rows inside the screen on every level; on a phone 36 px tall, with 6 lines of code`, async ({ page }) => {
     await page.setViewportSize(vp);
@@ -201,6 +220,23 @@ for (const vp of [{ width: 1280, height: 720 }, { width: 1366, height: 768 }, { 
       expect(await hidden(page), `level ${level.id} end`).toEqual([]);
     }
   });
+
+test('on a phone after a failed run the last console line is whole inside the console, and no row shows cut at its top (D9)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.goto('/?level=11');
+  await runCode(page, `${LEVELS[10].startCode}bot.move("forward", 2)\npillar()\n`); // run2p shot-142
+  await expect(page.locator('#console > div')).toHaveCount(2, { timeout: 20_000 });
+  await page.waitForTimeout(200);
+  const m = await page.locator('#console').evaluate((c) => {
+    const r = c.getBoundingClientRect(), last = c.lastElementChild!.getBoundingClientRect();
+    const first = [...c.children].map((e) => e.getBoundingClientRect()).find((e) => e.bottom > r.top)!;
+    return { box: [r.top, r.bottom], last: [last.top, last.bottom], above: r.top - first.top, row: parseFloat(getComputedStyle(c).lineHeight) };
+  });
+  expect(m.last[0]).toBeGreaterThanOrEqual(m.box[0]);
+  expect(m.last[1]).toBeLessThanOrEqual(m.box[1]);
+  const cut = Math.max(0, m.above) % m.row;
+  expect(Math.min(cut, m.row - cut)).toBeLessThan(1); // the top edge falls between rows
+});
 
 test('a flat arrow on the ground points where the robot faces and turns with it', async ({ page }) => {
   await page.goto('/?level=2');
@@ -361,6 +397,22 @@ test('on a phone the NPC box is two lines until tapped; a hint opens it whole un
   await page.locator('#run').click();
   await expect(page.locator('#npc')).not.toHaveClass(/open/);
   expect((await rect(page, '#npc')).height).toBeLessThanOrEqual(2 * rows + 24);
+});
+
+test('on a phone a chip that puts nothing in opens the NPC box: its meaning first, then where to tap, all of it shown (D5)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.goto('/?level=4');
+  await tapChip(page, 'bot.dig()');
+  await expect(page.locator('#npc')).toHaveClass(/open/);
+  await expect(page.locator('#tip')).toHaveText(`bot.dig() → ${TABLES.ko.chips['bot.dig()']}\n${S.ui.chipWhereLine}`);
+  const m = await page.locator('#npc').evaluate((e) => ({ clipped: e.scrollHeight - e.clientHeight, tip: document.getElementById('tip')!.getBoundingClientRect().bottom, box: e.getBoundingClientRect().bottom }));
+  expect(m.clipped).toBeLessThanOrEqual(1);
+  expect(m.tip).toBeLessThanOrEqual(m.box);
+  // Once a line is tapped the chip goes in, and the box is two lines again.
+  await endOf(page, 2);
+  await tapChip(page, 'bot.dig()');
+  await expect(page.locator('#npc')).not.toHaveClass(/open/);
+  expect((await lines(page))[2]).toBe('bot.dig()');
 });
 
 test('the 💡 button on a 360 px phone shows its word in every language', async ({ page }) => {

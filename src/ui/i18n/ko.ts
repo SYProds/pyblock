@@ -85,7 +85,7 @@ export const ko = {
     chipWhere: '먼저 코드에서 넣을 자리를 누른 다음 칩을 눌러요.',
     chipWhereWord: (chip: string, word: string) => `${chip} 칩은 바꿀 글자 자리에 들어가요. 코드에서 이 글자를 누른 다음 칩을 눌러요: ${word}`,
     chipWhereList: (last: string) => `색 칩은 [ ] 안에 넣어요. ${last} 바로 뒤를 누른 다음 칩을 눌러요.`,
-    chipWhereLine: '칩이 들어갈 줄을 먼저 눌러요. 그 줄 아래에 들어가요.',
+    chipWhereLine: '줄을 먼저 누르면 칩이 그 아래에 들어가요.',
     chipWhereWhile: 'while 칩은 빈 줄에 넣어요. 빈 줄을 먼저 눌러요.',
     elseExists: '이 if 줄에는 이미 else: 줄이 있어요. 그 아래에 넣을 칩을 눌러요.',
     undo: '되돌리기',

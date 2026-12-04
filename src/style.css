@@ -62,7 +62,9 @@ html[lang="ko"] { word-break: keep-all; overflow-wrap: anywhere; }
   /* minmax(0, …): nothing inside widens the page */
   #app { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(120px, 40%) minmax(0, 1fr); }
   #panel { gap: 6px; padding: 6px; }
-  #console { height: 56px; }
+  /* Three whole rows: scrolled to the end, no row shows cut at the top. Hidden until the level's first run or message. */
+  #console { height: calc(3 * 18px + 8px); line-height: 18px; }
+  #console.idle { display: none; }
   #editor .cm-editor { font-size: 15px; }
   /* Two lines of NPC text (what the kid last asked for first), a tap shows all of it. */
   /* The bottom gap is a border: clipped text never shows in it. */
@@ -76,7 +78,7 @@ html[lang="ko"] { word-break: keep-all; overflow-wrap: anywhere; }
   #app { grid-template-rows: 120px minmax(0, 1fr); }
   #title, #inv, #note { display: none; } /* the level picker still shows the level; the chips name the blocks */
   #npc { max-height: calc(1.35em + 12px); }
-  #console { height: 36px; }
+  #console { height: calc(18px + 8px); } /* one whole row: the editor keeps its few lines */
   #buttons button { min-height: 36px; padding: 6px; }
 }
 @media (max-width: 760px), (max-height: 520px) {

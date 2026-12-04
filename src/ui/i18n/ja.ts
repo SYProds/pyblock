@@ -85,7 +85,7 @@ export const ja: Strings = {
     chipWhere: 'まずコードの入れたい場所をタップしてから、チップをタップしてね。',
     chipWhereWord: (chip: string, word: string) => `${chip} のチップは、" " の中の言葉と入れかわるよ。コードでこの言葉をタップしてから、チップをタップしてね：${word}`,
     chipWhereList: (last: string) => `色のチップは [ ] の中に入れるよ。${last} のすぐ後ろをタップしてから、チップをタップしてね。`,
-    chipWhereLine: 'まずチップを入れたい行をタップしてね。その行の下に入るよ。',
+    chipWhereLine: '先に行をタップすると、チップはその下に入るよ。',
     chipWhereWhile: 'while のチップは空の行に入れるよ。先に空の行をタップしてね。',
     elseExists: 'この if の行にはもう else: の行があるよ。その下に入れるチップを押してね。',
     undo: '元に戻す',
