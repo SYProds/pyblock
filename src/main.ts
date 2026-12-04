@@ -1,15 +1,17 @@
 import * as THREE from 'three';
 import { LEVELS } from './levels';
 import { Replayer } from './play/replayer';
+import { createSound } from './play/sound';
 import { PyClient } from './python/client';
 import { createAvatarControls } from './render/avatar';
 import { createScene } from './render/scene';
 import { Block, blockByName } from './shared/blocks';
-import { applyVariant, buildWorld, isGoalMet } from './shared/rules';
+import { applyVariant, buildWorld, countLines, isGoalMet, starsFor } from './shared/rules';
 import type { BotState, Facing, Goal, Level, RunEvent, RunResult } from './shared/types';
 import type { World } from './shared/world';
 import { createEditor } from './ui/editor';
 import { createHud } from './ui/hud';
+import { isUnlocked, loadProgress, saveStars } from './ui/progress';
 import { lang, pickLang, S, setLang, type Lang } from './ui/strings';
 
 const canvas = document.getElementById('world') as HTMLCanvasElement;
@@ -33,7 +35,17 @@ const view = (() => {
     throw e;
   }
 })();
+let progress = loadProgress();
+// ?level=N opens that level, or the highest open one before it.
 let index = Math.max(0, LEVELS.findIndex((l) => l.id === Number(new URLSearchParams(location.search).get('level'))));
+while (!isUnlocked(progress, index)) index--;
+const starText = (n: number) => '★'.repeat(n) + '☆'.repeat(3 - n);
+const speedSaved = (() => { try { return localStorage.getItem('pyblock.speed'); } catch { return null; } })();
+let fast = speedSaved === '2';
+const sound = createSound();
+sound.muted = (() => { try { return localStorage.getItem('pyblock.sound') === 'off'; } catch { return false; } })();
+let soundEv: RunEvent | null = null; // the event whose sound already played
+let inv: Record<string, number> = {}; // what the robot carries at this point of the replay
 let level: Level, runLevel: Level, world: World, shown: BotState;
 let runId = 0; // bumped whenever a run is superseded (new run, stop, level change)
 let bubbleUntil = 0;
@@ -85,6 +97,18 @@ function setStage(l: Level) {
   view.setGoal(l.goal);
   placeRobot(l.bot);
   setGhost(false);
+  inv = { ...l.inventory };
+  showInv();
+}
+
+function showInv() {
+  const e = Object.entries(inv);
+  hud.setInv(runLevel.inventory ? `🎒 ${e.map(([k, n]) => `${k} ${n === Infinity ? '∞' : n}`).join(' · ')}` : null);
+}
+
+function refreshLevels() {
+  const items = LEVELS.flatMap((l, i) => (isUnlocked(progress, i) ? [{ id: l.id, label: progress.stars[l.id] ? `${l.id} ${starText(progress.stars[l.id])}` : String(l.id) }] : []));
+  hud.setLevels(items, level.id);
 }
 
 function say(text: string, ms = 2500) {
@@ -104,6 +128,10 @@ function bonk(at: { x: number; y: number; z: number }, t: number) {
 /** Draws one recorded event at progress t (0→1); t === 1 commits it to `shown`. */
 function apply(ev: RunEvent, t: number) {
   const r = view.robot;
+  if (ev !== soundEv && (ev.kind === 'move' || ev.kind === 'place' || ev.kind === 'dig')) {
+    soundEv = ev;
+    if (!ghost) sound.play(ev.ok ? ev.kind : 'fail'); // the demo stays quiet
+  }
   if (ev.kind === 'move') {
     const { from, to } = ev;
     if (ev.ok) {
@@ -133,6 +161,9 @@ function apply(ev: RunEvent, t: number) {
     }
     if (t === 1) {
       resetFx();
+      if (ev.kind === 'place') inv[ev.block]--; // Infinity stays Infinity
+      else inv[ev.block] = (inv[ev.block] ?? 0) + 1;
+      showInv();
       world.set(at.x, at.y, at.z, ev.kind === 'place' ? blockByName(ev.block)! : Block.Air);
       view.setWorld(world);
     }
@@ -145,13 +176,15 @@ function apply(ev: RunEvent, t: number) {
   }
 }
 
-const replayer = new Replayer({
+const replayOpts: ConstructorParameters<typeof Replayer>[0] = {
   apply,
   onLine: (n) => editor.highlightLine(n),
   // A demo is not the kid's run: its output stays out of their console.
   onSay: (t) => (say(t), ghost || hud.log(`🤖 ${t}`)),
-  onPrint: (t) => ghost || hud.log(t),
-});
+  onPrint: (t: string) => ghost || hud.log(t),
+  stepMs: fast ? 150 : 300,
+};
+const replayer = new Replayer(replayOpts);
 
 function load(i: number) {
   runId++;
@@ -167,6 +200,7 @@ function load(i: number) {
   bubble.hidden = true;
   hintStep = 0;
   showLevelText();
+  refreshLevels();
   hud.hideResult();
   hud.clearLog();
   hud.setRunning(false);
@@ -180,6 +214,7 @@ function load(i: number) {
 function showLevelText() {
   const t = S.levels[level.id];
   hud.setTitle(S.ui.level(level.id, t.title));
+  hud.setSpeed(fast ? '×2' : '×1');
   hud.setNpc(hintStep ? `💡 ${hintStep}/3 ${t.hints[hintStep - 1]}` : t.npc);
 }
 
@@ -229,7 +264,7 @@ async function run() {
   editor.markError(null);
   // Empty code changes nothing: a replay already playing carries on instead of leaving the robot mid-board.
   if (!editor.getCode().trim()) return hud.log(S.ui.empty);
-  const id = ++runId;
+  const id = ++runId, code = editor.getCode();
   replayer.cancel();
   bubble.hidden = true;
   hud.clearLog();
@@ -237,7 +272,7 @@ async function run() {
   // One concrete level per run: the worker, the page world, the flag and the messages all use it.
   setStage(applyVariant(level, level.variants ? Math.floor(Math.random() * level.variants.length) : 0));
   hud.setRunning(true);
-  const r = await client.run(runLevel, editor.getCode());
+  const r = await client.run(runLevel, code);
   if (id !== runId) return;
   lastResult = r;
   hud.setRunning(false);
@@ -254,9 +289,15 @@ async function run() {
   } else if (r.success) {
     const last = index === LEVELS.length - 1;
     say('🎉');
+    sound.play('success');
     hintStep = 0;
     hud.setNpc(last ? S.ui.npcAllDone : S.ui.npcSuccess);
-    hud.showResult({ success: true, message: last ? `${S.ui.success} ${S.ui.allDone}` : S.ui.success }, last ? undefined : () => load(index + 1));
+    const stars = starsFor(level, code);
+    progress = saveStars(progress, level.id, stars);
+    refreshLevels();
+    const lines = `${S.ui.lines(countLines(code))}${stars < 3 ? ` ${S.ui.moreStars(level.stars[0])}` : ''}`;
+    const message = `${S.ui.success} ${lines}`;
+    hud.showResult({ success: true, message: last ? `${message} ${S.ui.allDone}` : message, stars: starText(stars) }, last ? undefined : () => load(index + 1));
   } else {
     const msg = failMessage(r);
     say(msg);
@@ -265,6 +306,19 @@ async function run() {
 }
 
 hud.onRun(run);
+hud.onPick((id) => load(LEVELS.findIndex((l) => l.id === id)));
+hud.onSpeed(() => {
+  fast = !fast;
+  replayOpts.stepMs = fast ? 150 : 300;
+  hud.setSpeed(fast ? '×2' : '×1');
+  try { localStorage.setItem('pyblock.speed', fast ? '2' : '1'); } catch {}
+});
+hud.setSound(!sound.muted);
+hud.onSound(() => {
+  sound.muted = !sound.muted;
+  hud.setSound(!sound.muted);
+  try { localStorage.setItem('pyblock.sound', sound.muted ? 'off' : 'on'); } catch {}
+});
 hud.onLang((l: Lang) => {
   setLang(l);
   document.documentElement.lang = l;
@@ -308,4 +362,4 @@ function frame(now: number) {
 requestAnimationFrame(frame);
 
 // Test hook (e2e): handles to the live scene, and load() to enter a level again.
-Object.assign(window, { __pyblock: { view, load, get levelIndex() { return index; }, get shown() { return shown; }, get lastResult() { return lastResult; }, get runLevel() { return runLevel; }, get world() { return world; } } });
+Object.assign(window, { __pyblock: { view, load, get levelIndex() { return index; }, get shown() { return shown; }, get lastResult() { return lastResult; }, get runLevel() { return runLevel; }, get world() { return world; }, get inv() { return inv; } } });

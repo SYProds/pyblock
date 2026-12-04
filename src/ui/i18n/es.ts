@@ -30,6 +30,11 @@ export const es: Strings = {
     level: (id: number, title: string) => `Nivel ${id}: ${title}`,
     allDone: '¡Superaste todos los niveles! Pronto habrá más.',
     noWebgl: 'Este dispositivo no puede mostrar la vista 3D. Prueba con otro navegador u ordenador.',
+    lines: (n: number) => `¡Lo lograste en ${n} ${n === 1 ? 'línea' : 'líneas'}!`,
+    moreStars: (n: number) => `3 estrellas: ${n} ${n === 1 ? 'línea' : 'líneas'} o menos`,
+    pickLevel: 'Elige un nivel',
+    speed: 'Velocidad',
+    sound: 'Sonido',
   },
   err: {
     SyntaxError: 'Python no entiende esta línea. Revisa los paréntesis (), las comillas "", las comas (,), los dos puntos (:) y la sangría.',

@@ -55,17 +55,39 @@ async function touchDrag(page: Page, from: { x: number; y: number }, dx: number,
         const r = document.getElementById('run')!.getBoundingClientRect(), w = document.getElementById('world')!.getBoundingClientRect();
         const h = document.getElementById('hint')!.getBoundingClientRect(), stopRight = document.getElementById('stop')!.getBoundingClientRect().right;
         const sc = document.querySelector('.cm-scroller')!;
-        return { stopRight, hintRight: h.right, rowTops: [r.top, h.top], runBottom: r.bottom, worldH: w.height, docH: document.documentElement.scrollHeight, scrolls: sc.scrollHeight > sc.clientHeight };
+        const rect = (id: string) => document.getElementById(id)!.getBoundingClientRect();
+        const row = ['levelpick', 'lang', 'speed', 'sound'].map(rect);
+        const all = ['run', 'stop', 'hint', ...['levelpick', 'lang', 'speed', 'sound']].map(rect);
+        const disjoint = all.every((a, i) => all.every((b, j) => i >= j || a.right <= b.left + 0.5 || b.right <= a.left + 0.5 || a.bottom <= b.top + 0.5 || b.bottom <= a.top + 0.5));
+        const fits = all.every((b) => b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight);
+        const inside = row.every((b) => b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= w.bottom);
+        const apart = row.every((b, i) => i === 0 || b.left >= row[i - 1].right);
+        return { disjoint, fits, inside, apart, stopRight, hintRight: h.right, rowTops: [r.top, h.top], runBottom: r.bottom, worldH: w.height, docH: document.documentElement.scrollHeight, scrolls: sc.scrollHeight > sc.clientHeight };
       });
       expect(m.runBottom).toBeLessThanOrEqual(vp.height);
       expect(m.stopRight).toBeLessThanOrEqual(vp.width);
       expect(m.hintRight).toBeLessThanOrEqual(vp.width);
       expect(m.rowTops[1]).toBe(m.rowTops[0]); // Run, Stop and 💡 on one row
+      expect(m.inside).toBe(true); // level picker, language and speed fit on the 3D view, side by side
+      expect(m.apart).toBe(true);
+      expect(m.fits).toBe(true); // every control is on screen
+      expect(m.disjoint).toBe(true);
       expect(m.docH).toBeLessThanOrEqual(vp.height + 1);
       expect(m.worldH).toBeGreaterThanOrEqual(150);
       expect(m.scrolls).toBe(true);
     });
   }
+
+  test('the bag line on level 10 does not overlap the tools', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('pyblock.progress', JSON.stringify({ stars: Object.fromEntries(Array.from({ length: 9 }, (_, i) => [i + 1, 3])) })));
+    for (const vp of [{ width: 402, height: 681 }, { width: 390, height: 664 }, { width: 681, height: 402 }]) {
+      await page.setViewportSize(vp);
+      await page.goto('/?level=10');
+      await expect(page.locator('#inv')).toBeVisible();
+      const [a, b] = await Promise.all(['#inv', '#tools'].map((q) => page.locator(q).boundingBox()));
+      expect(a!.y + a!.height <= b!.y + 0.5 || b!.y + b!.height <= a!.y + 0.5 || a!.x + a!.width <= b!.x + 0.5 || b!.x + b!.width <= a!.x + 0.5).toBe(true);
+    }
+  });
 
   test('the success panel fits inside the phone screen', async ({ page }) => {
     await page.goto('/?level=3');

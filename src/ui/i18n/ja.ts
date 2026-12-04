@@ -30,6 +30,11 @@ export const ja: Strings = {
     level: (id: number, title: string) => `レベル ${id}: ${title}`,
     allDone: '全部のレベルをクリア！新しいレベルは準備中だよ。',
     noWebgl: 'この端末では3D画面を表示できません。別のブラウザかパソコンで開いてね。',
+    lines: (n: number) => `${n}行でクリア！`,
+    moreStars: (n: number) => `★3つは${n}行以下`,
+    pickLevel: 'レベルをえらぶ',
+    speed: 'スピード',
+    sound: 'サウンド',
   },
   err: {
     SyntaxError: '書き方がまちがっているよ。かっこ ()、引用符 ""、カンマ (,)、コロン (:)、字下げを確かめよう。',

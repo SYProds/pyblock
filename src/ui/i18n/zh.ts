@@ -31,6 +31,11 @@ export const zh: Strings = {
     level: (id: number, title: string) => `第 ${id} 关：${title}`,
     allDone: '所有关卡都通过啦！新关卡正在准备中。',
     noWebgl: '这台设备无法显示 3D 画面。请换个浏览器或电脑试试。',
+    lines: (n: number) => `用了 ${n} 行，成功！`,
+    moreStars: (n: number) => `3 颗星需要不超过 ${n} 行`,
+    pickLevel: '选择关卡',
+    speed: '速度',
+    sound: '声音',
   },
   err: {
     SyntaxError: '这行写法不对。检查括号 ()、引号 ""、逗号 (,)、冒号 (:) 和缩进。',
