@@ -1,4 +1,5 @@
 import wasmUrl from '@micropython/micropython-webassembly-pyscript/micropython-settrace.wasm?url';
+import { buildWorld } from '../shared/rules';
 import type { Level } from '../shared/types';
 import { setLang, type Lang } from '../ui/strings';
 import { toPyError } from './errors';
@@ -13,7 +14,7 @@ onmessage = async (e: MessageEvent<{ level: Level; code: string; lang: Lang }>) 
     r = await runner;
   } catch (err) {
     // wasm failed to load (offline, blocked): answer instead of leaving the run hanging
-    postMessage({ type: 'result', result: { events: [], error: { ...toPyError('LoadError', ''), raw: String(err) }, success: false, final: e.data.level.bot } });
+    postMessage({ type: 'result', result: { events: [], error: { ...toPyError('LoadError', ''), raw: String(err) }, success: false, final: e.data.level.bot, world: buildWorld(e.data.level), said: null } });
     return;
   }
   postMessage({ type: 'start' });

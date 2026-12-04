@@ -1,17 +1,19 @@
 import { loadMicroPython } from '@micropython/micropython-webassembly-pyscript';
-import { buildWorld, isGoalMet, stepForward, turn } from '../shared/rules';
-import type { BotState, Level, RunEvent, RunResult } from '../shared/types';
+import { buildWorld, dig, isGoalMet, look, place, stepForward, targetCell, turn, type Where } from '../shared/rules';
+import type { BotState, Inventory, Level, RunEvent, RunResult } from '../shared/types';
 import type { World } from '../shared/world';
 import { BOT_PY } from './bot_py';
 import { toPyError } from './errors';
 
 export const MAX_EVENTS = 2000;
+/** What bot.count reports for an unlimited block. */
+const UNLIMITED = 999;
 
 /** One per JS realm (page or worker): MicroPython keeps its proxy tables on globalThis. */
 export async function createRunner(o: { wasmUrl: string; onBeat?: (line: number) => void }) {
   const mp = await loadMicroPython({ url: o.wasmUrl });
   // State of the run in progress; the JS module below closes over it.
-  let world: World, bot: BotState, events: RunEvent[];
+  let world: World, bot: BotState, events: RunEvent[], inv: Inventory, said: string | null;
   const push = (ev: RunEvent) => (events.length >= MAX_EVENTS ? false : (events.push(ev), true));
 
   mp.registerJsModule('_bot', {
@@ -31,7 +33,26 @@ export async function createRunner(o: { wasmUrl: string; onBeat?: (line: number)
       bot = { ...bot, facing: turn(bot.facing, side) };
       return push({ kind: 'turn', line, facing: bot.facing }) ? 0 : -1;
     },
-    say: (text: string, line: number) => (push({ kind: 'say', line, text }) ? 0 : -1),
+    say(text: string, line: number): number {
+      said = text;
+      return push({ kind: 'say', line, text }) ? 0 : -1;
+    },
+    // place/dig/look answer -1 at the event cap (bot_py raises TooManyActions)
+    place(block: string, where: Where, line: number): number {
+      const r = place(world, bot, inv, block, where);
+      return push({ kind: 'place', line, at: r.at, block, ok: r.ok, ...(r.ok ? {} : { reason: r.reason }) }) ? +r.ok : -1;
+    },
+    dig(where: Where, line: number): string | number {
+      const seen = look(world, bot, where);
+      const r = dig(world, bot, inv, where);
+      return push({ kind: 'dig', line, at: r.at, block: r.ok ? r.block : seen, ok: r.ok, ...(r.ok ? {} : { reason: r.reason }) }) ? (r.ok ? r.block : '') : -1;
+    },
+    look(where: Where, line: number): string | number {
+      const block = look(world, bot, where);
+      return push({ kind: 'look', line, at: targetCell(bot, where), block }) ? block : -1;
+    },
+    // Infinity (unlimited) becomes a plain big int that still prints as a number
+    count: (block: string) => Math.min(inv[block] ?? 0, UNLIMITED),
     out: (text: string, line: number) => (push({ kind: 'print', line, text }) ? 0 : -1),
     beat: (line: number) => o.onBeat?.(line),
   });
@@ -43,13 +64,15 @@ export async function createRunner(o: { wasmUrl: string; onBeat?: (line: number)
       world = buildWorld(level);
       bot = { pos: { ...level.bot.pos }, facing: level.bot.facing };
       events = [];
+      inv = { ...level.inventory };
+      said = null;
       let error = null;
       try {
         pyRun(code, level.api.join(','));
       } catch (e: any) {
         error = toPyError(e?.type ?? e?.name ?? 'Error', String(e?.message ?? e));
       }
-      return { events, error, success: !error && isGoalMet(level, bot), final: bot };
+      return { events, error, success: !error && isGoalMet(level, bot), final: bot, world, said };
     },
   };
 }

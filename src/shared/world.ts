@@ -10,6 +10,11 @@ export class World {
     this.data = data ?? new Uint8Array(size.x * size.y * size.z);
   }
 
+  /** Rebuilds a World from its structured-clone copy (postMessage drops the prototype). */
+  static revive(w: World): World {
+    return new World(w.size, w.data);
+  }
+
   inBounds(x: number, y: number, z: number): boolean {
     return x >= 0 && y >= 0 && z >= 0 && x < this.size.x && y < this.size.y && z < this.size.z;
   }

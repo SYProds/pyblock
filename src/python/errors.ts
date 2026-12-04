@@ -1,8 +1,8 @@
 import type { PyErrorInfo } from '../shared/types';
 import { S } from '../ui/strings';
 
-const BOT_METHODS = ['move', 'turn', 'say'];
-const EXAMPLE: Record<string, string> = { move: 'bot.move("forward")', turn: 'bot.turn("right")', say: 'bot.say("안녕")' };
+const BOT_METHODS = ['move', 'turn', 'say', 'place', 'dig', 'look', 'count'];
+const EXAMPLE: Record<string, string> = { move: 'bot.move("forward")', turn: 'bot.turn("right")', say: 'bot.say("안녕")', place: 'bot.place("plank")', dig: 'bot.dig()', look: 'bot.look()', count: 'bot.count("plank")' };
 const TURN_WORDS = ['left', 'right'];
 
 function distance(a: string, b: string): number {
@@ -50,6 +50,8 @@ export function toPyError(type: string, traceback: string): PyErrorInfo {
       if (kind === 'direction' && TURN_WORDS.includes(unquote(given))) return own(S.err.turnWord(unquote(given)));
       if (kind === 'direction') return own(given.startsWith("'") ? S.err.direction(given, sug) : S.err.directionNum(given));
       if (kind === 'side') return own(S.err.side(given, sug));
+      if (kind === 'where') return own(S.err.where(given, sug));
+      if (kind === 'block') return own(S.err.block(given, sug));
       if (kind === 'steps') return own(S.err.steps(given));
       if (kind === 'input') return own(S.err.input);
       return own(S.err.locked(given));
@@ -74,7 +76,7 @@ export function toPyError(type: string, traceback: string): PyErrorInfo {
     }
     case 'TypeError': {
       // MicroPython counts self, so 'move() takes 3 ... 4 were given' would confuse a kid: name the command instead.
-      const bot = msg.match(/^(move|turn|say)\(\) takes/);
+      const bot = msg.match(/^(move|turn|say|place|dig|look|count)\(\) takes/);
       if (bot) return own(S.err.botArgs[bot[1]]);
       if (/unsupported types for __add__: '(str', 'int|int', 'str)'/.test(msg)) return py(S.err.strNum);
       return py(S.err.TypeError);

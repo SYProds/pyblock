@@ -1,3 +1,5 @@
+import { BLOCKS, PLACEABLE } from '../shared/blocks';
+
 /** Python side of the robot API. Kept as a string so Vite and Bun load it the same way. */
 export const BOT_PY = String.raw`
 import sys, time, _bot
@@ -13,6 +15,8 @@ _last = [0]
 _allowed = []
 
 _calls = []
+_placeable = ${JSON.stringify(PLACEABLE)}
+_names = ${JSON.stringify(BLOCKS.map((b) => b.name))}
 
 def _tr(frame, ev, arg):
     if frame.f_code.co_filename != "user.py":
@@ -39,6 +43,14 @@ def _done(n):
         raise TooManyActions()
     return n
 
+def _where(where):
+    if where not in ("forward", "up", "down"):
+        raise BotArgError("where|" + repr(where) + "|forward,up,down")
+
+def _block(name, options):
+    if type(name) is not str or name not in options:
+        raise BotArgError("block|" + repr(name) + "|" + ",".join(options))
+
 class Bot:
     def move(self, direction="forward", steps=1):
         _check("move")
@@ -57,6 +69,33 @@ class Bot:
     def say(self, text):
         _check("say")
         _done(_bot.say(str(text), _cur[0]))
+
+    def place(self, block, where="forward"):
+        _check("place")
+        _block(block, _placeable)
+        _where(where)
+        return _done(_bot.place(block, where, _cur[0])) == 1
+
+    def dig(self, where="forward"):
+        _check("dig")
+        _where(where)
+        r = _bot.dig(where, _cur[0])
+        if r == -1:  # event cap (a block name is never the number -1)
+            raise TooManyActions()
+        return r or None
+
+    def look(self, where="forward"):
+        _check("look")
+        _where(where)
+        r = _bot.look(where, _cur[0])
+        if r == -1:
+            raise TooManyActions()
+        return r
+
+    def count(self, block):
+        _check("count")
+        _block(block, _names)
+        return _bot.count(block)
 
 def _print(*args, sep=" ", end="\n"):
     _done(_bot.out(sep.join([str(a) for a in args]), _cur[0]))

@@ -31,6 +31,10 @@ export const fr: Strings = {
       move: 'bot.move prend une direction et un nombre de cases, deux valeurs au maximum. Exemple : bot.move("forward", 6)',
       turn: "bot.turn prend une valeur : 'left' ou 'right'. Exemple : bot.turn(\"right\")",
       say: 'bot.say prend un texte. Exemple : bot.say("Bonjour")',
+      place: `bot.place prend le nom d'un bloc et un endroit ; l'endroit est facultatif. Exemple : bot.place("plank", "down")`,
+      dig: 'bot.dig prend un endroit, et il est facultatif. Exemple : bot.dig("up")',
+      look: 'bot.look prend un endroit, et il est facultatif. Exemple : bot.look("down")',
+      count: `bot.count prend le nom d'un bloc. Exemple : bot.count("plank")`,
     },
     botAttr: (name: string, sug: string | null) =>
       sug ? `Cette commande n'existe pas : bot.${name}. Tu voulais dire bot.${sug} ?` : `Cette commande n'existe pas : bot.${name}. bot connaît move, turn et say.`,
@@ -41,6 +45,10 @@ export const fr: Strings = {
       sug ? `Direction inconnue : ${given}. Tu voulais dire '${sug}' ?` : `Direction inconnue : ${given}. Utilise 'forward' (avant) ou 'back' (arrière).`,
     side: (given: string, sug: string | null) =>
       sug ? `Direction inconnue : ${given}. Tu voulais dire '${sug}' ?` : `Direction inconnue : ${given}. Utilise 'left' (gauche) ou 'right' (droite).`,
+    where: (given: string, sug: string | null) =>
+      sug ? `Endroit inconnu : ${given}. Tu voulais dire '${sug}' ?` : `Endroit inconnu : ${given}. Utilise 'forward' (devant), 'up' (en haut) ou 'down' (en bas).`,
+    block: (given: string, sug: string | null) =>
+      sug ? `Bloc inconnu : ${given}. Tu voulais dire '${sug}' ?` : `Bloc inconnu : ${given}. Écris le nom du bloc entre guillemets. Exemple : bot.place("plank")`,
     directionNum: (given: string) => `La direction vient en premier : 'forward' ou 'back'. Le nombre vient en second, comme bot.move("forward", ${given}).`,
     steps: (given: string) => `Écris le nombre de cases sans guillemets, 1 ou plus. Exemple : bot.move("forward", 6) (tu as écrit : ${given})`,
     locked: (name: string) => `Tu ne peux pas encore utiliser cette commande dans ce niveau : bot.${name}`,

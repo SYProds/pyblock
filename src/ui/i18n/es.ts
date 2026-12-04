@@ -31,6 +31,10 @@ export const es: Strings = {
       move: 'bot.move acepta una dirección y un número de casillas, dos valores como máximo. Ejemplo: bot.move("forward", 6)',
       turn: "bot.turn acepta un valor: 'left' o 'right'. Ejemplo: bot.turn(\"right\")",
       say: 'bot.say acepta un texto. Ejemplo: bot.say("Hola")',
+      place: 'bot.place acepta el nombre de un bloque y un lugar; el lugar es opcional. Ejemplo: bot.place("plank", "down")',
+      dig: 'bot.dig acepta un lugar, y es opcional. Ejemplo: bot.dig("up")',
+      look: 'bot.look acepta un lugar, y es opcional. Ejemplo: bot.look("down")',
+      count: 'bot.count acepta el nombre de un bloque. Ejemplo: bot.count("plank")',
     },
     botAttr: (name: string, sug: string | null) =>
       sug ? `No existe esa orden: bot.${name}. ¿Quisiste decir bot.${sug}?` : `No existe esa orden: bot.${name}. bot sabe move, turn y say.`,
@@ -41,6 +45,10 @@ export const es: Strings = {
       sug ? `Dirección desconocida: ${given}. ¿Quisiste decir '${sug}'?` : `Dirección desconocida: ${given}. Usa 'forward' (adelante) o 'back' (atrás).`,
     side: (given: string, sug: string | null) =>
       sug ? `Dirección desconocida: ${given}. ¿Quisiste decir '${sug}'?` : `Dirección desconocida: ${given}. Usa 'left' (izquierda) o 'right' (derecha).`,
+    where: (given: string, sug: string | null) =>
+      sug ? `Lugar desconocido: ${given}. ¿Quisiste decir '${sug}'?` : `Lugar desconocido: ${given}. Usa 'forward' (delante), 'up' (arriba) o 'down' (abajo).`,
+    block: (given: string, sug: string | null) =>
+      sug ? `Bloque desconocido: ${given}. ¿Quisiste decir '${sug}'?` : `Bloque desconocido: ${given}. Escribe el nombre del bloque entre comillas. Ejemplo: bot.place("plank")`,
     directionNum: (given: string) => `Primero va la dirección: 'forward' o 'back'. El número va segundo, así: bot.move("forward", ${given}).`,
     steps: (given: string) => `Escribe el número de casillas sin comillas, 1 o más. Ejemplo: bot.move("forward", 6) (escribiste: ${given})`,
     locked: (name: string) => `Todavía no puedes usar esta orden en este nivel: bot.${name}`,

@@ -28,3 +28,17 @@ test('a direction typo shows the korean hint and marks line 1', async ({ page })
   await expect(page.locator('.cm-line.cm-error-line')).toHaveCount(1);
   await expect(page.locator('.cm-line').nth(0)).toHaveClass(/cm-error-line/);
 });
+
+test('the result that crosses the worker is a working World again', async ({ page }) => {
+  await page.goto('/');
+  await runCode(page, 'bot.move("forward")');
+  await expect(page.locator('#result')).toBeVisible({ timeout: 10_000 });
+  const w = await page.evaluate(() => {
+    const r = (window as any).__pyblock.lastResult;
+    return { block: r.world.get(0, 0, 0), size: r.world.clone().size, said: r.said, inBounds: r.world.inBounds(0, 0, 0) };
+  });
+  expect(w.block).toBeGreaterThan(0);
+  expect(w.size.x).toBeGreaterThan(0);
+  expect(w.inBounds).toBe(true);
+  expect(w.said).toBeNull();
+});

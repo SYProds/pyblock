@@ -31,6 +31,10 @@ export const en: Strings = {
       move: 'bot.move takes a direction and a number of squares, two values at most. Example: bot.move("forward", 6)',
       turn: "bot.turn takes one value: 'left' or 'right'. Example: bot.turn(\"right\")",
       say: 'bot.say takes one piece of text. Example: bot.say("Hello")',
+      place: 'bot.place takes a block name and a place; the place is optional. Example: bot.place("plank", "down")',
+      dig: 'bot.dig takes one place, and it is optional. Example: bot.dig("up")',
+      look: 'bot.look takes one place, and it is optional. Example: bot.look("down")',
+      count: 'bot.count takes one block name. Example: bot.count("plank")',
     },
     botAttr: (name: string, sug: string | null) =>
       sug ? `No such command: bot.${name}. Did you mean bot.${sug}?` : `No such command: bot.${name}. bot can move, turn and say.`,
@@ -41,6 +45,10 @@ export const en: Strings = {
       sug ? `Unknown direction: ${given}. Did you mean '${sug}'?` : `Unknown direction: ${given}. Use 'forward' or 'back'.`,
     side: (given: string, sug: string | null) =>
       sug ? `Unknown direction: ${given}. Did you mean '${sug}'?` : `Unknown direction: ${given}. Use 'left' or 'right'.`,
+    where: (given: string, sug: string | null) =>
+      sug ? `Unknown place: ${given}. Did you mean '${sug}'?` : `Unknown place: ${given}. Use 'forward', 'up' or 'down'.`,
+    block: (given: string, sug: string | null) =>
+      sug ? `Unknown block: ${given}. Did you mean '${sug}'?` : `Unknown block: ${given}. Write block names in quotes. Example: bot.place("plank")`,
     directionNum: (given: string) => `The direction goes first: 'forward' or 'back'. Put the number second, like bot.move("forward", ${given}).`,
     steps: (given: string) => `Write the number of squares without quotes, 1 or more. Example: bot.move("forward", 6) (you wrote: ${given})`,
     locked: (name: string) => `You can't use this command in this level yet: bot.${name}`,

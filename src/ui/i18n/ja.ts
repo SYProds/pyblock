@@ -31,6 +31,10 @@ export const ja: Strings = {
       move: 'bot.move には向きとマス数、2つまで入れられるよ。例: bot.move("forward", 6)',
       turn: "bot.turn には 'left' か 'right' を1つ入れよう。例: bot.turn(\"right\")",
       say: 'bot.say には話す文字を1つ入れよう。例: bot.say("こんにちは")',
+      place: 'bot.place にはブロックの名前と場所を入れるよ。場所は省いてもいいよ。例: bot.place("plank", "down")',
+      dig: 'bot.dig には場所を1つ入れるよ。省いてもいいよ。例: bot.dig("up")',
+      look: 'bot.look には場所を1つ入れるよ。省いてもいいよ。例: bot.look("down")',
+      count: 'bot.count にはブロックの名前を1つ入れるよ。例: bot.count("plank")',
     },
     botAttr: (name: string, sug: string | null) =>
       sug ? `そんな命令はないよ: bot.${name}。もしかして bot.${sug}？` : `そんな命令はないよ: bot.${name}。bot には move、turn、say があるよ。`,
@@ -41,6 +45,10 @@ export const ja: Strings = {
       sug ? `知らない向きだよ: ${given}。もしかして '${sug}'？` : `知らない向きだよ: ${given}。'forward'(前) か 'back'(後ろ) を使おう。`,
     side: (given: string, sug: string | null) =>
       sug ? `知らない向きだよ: ${given}。もしかして '${sug}'？` : `知らない向きだよ: ${given}。'left'(左) か 'right'(右) を使おう。`,
+    where: (given: string, sug: string | null) =>
+      sug ? `知らない場所だよ: ${given}。もしかして '${sug}'？` : `知らない場所だよ: ${given}。'forward'(前)、'up'(上)、'down'(下) のどれかを使おう。`,
+    block: (given: string, sug: string | null) =>
+      sug ? `知らないブロックだよ: ${given}。もしかして '${sug}'？` : `知らないブロックだよ: ${given}。ブロックの名前は引用符で囲もう。例: bot.place("plank")`,
     directionNum: (given: string) => `向きの場所には 'forward' か 'back' を書くよ。マス数は bot.move("forward", ${given}) のように2番目に書こう。`,
     steps: (given: string) => `マス数は引用符なしで、1以上の数で書こう。例: bot.move("forward", 6)（今の値: ${given}）`,
     locked: (name: string) => `このレベルではまだ使えない命令だよ: bot.${name}`,

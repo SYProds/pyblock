@@ -1,9 +1,9 @@
 import { beforeAll, expect, test } from 'bun:test';
 
-import type { PyErrorInfo } from '../src/shared/types';
+import type { ApiName, PyErrorInfo } from '../src/shared/types';
 import { fixtureLevel, getRunner } from './fixtures';
 
-let err: (code: string, api?: ('move' | 'turn' | 'say')[]) => PyErrorInfo;
+let err: (code: string, api?: ApiName[]) => PyErrorInfo;
 beforeAll(async () => {
   const r = await getRunner();
   err = (code, api) => {
@@ -30,7 +30,7 @@ test('a bot command written without bot. says to add it', () => {
 });
 
 test('no message asks a kid to define something, and none glues a particle to a value', () => {
-  const msgs = ['z + 1', 'bot.move("앞")', 'bot.move("back", "x")', 'bot.turn("오른쪽")', 'bot.trun("left")', 'bot.mvoe()'].map((c) => err(c).ko);
+  const msgs = ['z + 1', 'bot.move("앞")', 'bot.move("back", "x")', 'bot.turn("오른쪽")', 'bot.trun("left")', 'bot.mvoe()', 'bot.place("plnk")', 'bot.place("plank", "left")', 'bot.dig("sideways")', 'bot.count(3)', 'bot.place("zzzzzz")'].map((c) => err(c).ko);
   for (const m of msgs) {
     expect(m).not.toContain('먼저 만들어');
     expect(m).not.toMatch(/'[^']*'(는|은|를|을|라는|이라는)/);
@@ -137,4 +137,37 @@ test('a long but finite program names the 2,000 limit', () => {
   expect(e.type).toBe('TooManyActions');
   expect(e.ko).toContain('2,000');
   expect(e.ko).toContain('print');
+});
+
+test('a block name typo suggests the closest placeable block', () => {
+  const e = err('bot.place("plnk")');
+  expect(e.type).toBe('BotArgError');
+  expect(e.ko).toContain("'plank'");
+  expect(e.ko).toContain("'plnk'");
+});
+
+test('a wrong place for place, dig and look lists the choices', () => {
+  expect(err('bot.place("plank", "left")').ko).toContain("'down'");
+  expect(err('bot.dig("dwon")').ko).toContain("'down'");
+  expect(err('bot.look(1)').ko).toContain('1');
+});
+
+test('block arguments must be known names in quotes', () => {
+  expect(err('bot.count(3)').type).toBe('BotArgError');
+  expect(err('bot.place(plank)').type).toBe('NameError');
+  expect(err('bot.place("air")').type).toBe('BotArgError');
+  expect(err('bot.count("grsas")').ko).toContain("'grass'");
+});
+
+test('wrong argument counts for the new commands name the command', () => {
+  for (const [code, name] of [['bot.place()', 'bot.place'], ['bot.dig(1, 2)', 'bot.dig'], ['bot.look(1, 2)', 'bot.look'], ['bot.count()', 'bot.count']]) {
+    const e = err(code);
+    expect(e.type).toBe('TypeError');
+    expect(e.ko).toContain(name);
+    expect(e.raw).toBe('');
+  }
+});
+
+test('place without bot. says to add it', () => {
+  expect(err('place("plank")').ko).toContain('bot.place');
 });

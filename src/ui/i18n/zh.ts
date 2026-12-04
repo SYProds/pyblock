@@ -32,6 +32,10 @@ export const zh: Strings = {
       move: 'bot.move 最多放两个值：方向和格数。例如：bot.move("forward", 6)',
       turn: "bot.turn 里放一个值：'left' 或 'right'。例如：bot.turn(\"right\")",
       say: 'bot.say 里放一段要说的文字。例如：bot.say("你好")',
+      place: 'bot.place 里放方块名字和位置，位置可以不写。例如：bot.place("plank", "down")',
+      dig: 'bot.dig 里放一个位置，也可以不写。例如：bot.dig("up")',
+      look: 'bot.look 里放一个位置，也可以不写。例如：bot.look("down")',
+      count: 'bot.count 里放一个方块名字。例如：bot.count("plank")',
     },
     botAttr: (name: string, sug: string | null) =>
       sug ? `没有这个命令：bot.${name}。你是想用 bot.${sug} 吗？` : `没有这个命令：bot.${name}。bot 有 move、turn、say。`,
@@ -42,6 +46,10 @@ export const zh: Strings = {
       sug ? `不认识的方向：${given}。你是想写 '${sug}' 吗？` : `不认识的方向：${given}。请用 'forward'(前) 或 'back'(后)。`,
     side: (given: string, sug: string | null) =>
       sug ? `不认识的方向：${given}。你是想写 '${sug}' 吗？` : `不认识的方向：${given}。请用 'left'(左) 或 'right'(右)。`,
+    where: (given: string, sug: string | null) =>
+      sug ? `不认识的位置：${given}。你是想写 '${sug}' 吗？` : `不认识的位置：${given}。请用 'forward'(前)、'up'(上) 或 'down'(下)。`,
+    block: (given: string, sug: string | null) =>
+      sug ? `不认识的方块：${given}。你是想写 '${sug}' 吗？` : `不认识的方块：${given}。方块名字要放在引号里。例如：bot.place("plank")`,
     directionNum: (given: string) => `方向的位置要写 'forward' 或 'back'。格数放在第二个，像 bot.move("forward", ${given}) 这样。`,
     steps: (given: string) => `格数要写成不带引号、大于等于 1 的数字。例如：bot.move("forward", 6)（现在的值：${given}）`,
     locked: (name: string) => `这一关还不能用这个命令：bot.${name}`,

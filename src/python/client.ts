@@ -1,4 +1,6 @@
+import { buildWorld } from '../shared/rules';
 import type { Level, RunResult } from '../shared/types';
+import { World } from '../shared/world';
 import { lang } from '../ui/strings';
 import { toPyError } from './errors';
 
@@ -28,7 +30,7 @@ export class PyClient {
       else if (m.type === 'result') {
         // MicroPython's line tracing stays broken after "maximum recursion depth exceeded": start a fresh one.
         if (m.result.error?.type === 'RuntimeError') this.replace();
-        this.done(m.result);
+        this.done({ ...m.result, world: World.revive(m.result.world) });
       }
     };
     // The worker script itself failed to load. No respawn here (it would loop); the next run tries once more.
@@ -51,7 +53,7 @@ export class PyClient {
   }
 
   private fail(error: RunResult['error']) {
-    if (this.finish) this.done({ events: [], error, success: false, final: this.level.bot });
+    if (this.finish) this.done({ events: [], error, success: false, final: this.level.bot, world: buildWorld(this.level), said: null });
   }
 
   private kill(error: RunResult['error']) {
