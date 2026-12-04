@@ -1,0 +1,24 @@
+import type { Block } from './blocks';
+
+export type Vec3 = { x: number; y: number; z: number };
+/** 0=north(-z), 1=east(+x), 2=south(+z), 3=west(-x). Turning right is +1 mod 4. */
+export type Facing = 0 | 1 | 2 | 3;
+/** pos is the cell the 1-block-tall robot occupies. */
+export type BotState = { pos: Vec3; facing: Facing };
+
+export type ApiName = 'move' | 'turn' | 'say';
+
+export interface Level {
+  id: number;
+  title: string;
+  npcLine: string;
+  size: Vec3;
+  fills: { from: Vec3; to: Vec3; block: Block }[];
+  bot: BotState;
+  player: Vec3;
+  goal: { type: 'reach'; at: Vec3 };
+  /** print is always allowed. */
+  api: ApiName[];
+  startCode: string;
+  reference: string;
+}
