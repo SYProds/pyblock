@@ -17,5 +17,6 @@ export function fixtureLevel(o: { api?: ApiName[]; waterAt?: { x: number; z: num
 
 import { createRunner } from '../src/python/runner';
 // MicroPython keeps proxy tables on globalThis, so all test files must share one instance.
+// Never run code that hits MicroPython's recursion limit through it: line tracing stays broken afterwards.
 let shared: ReturnType<typeof createRunner> | undefined;
 export const getRunner = () => (shared ??= createRunner({ wasmUrl: WASM_PATH }));

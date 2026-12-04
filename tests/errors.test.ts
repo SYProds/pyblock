@@ -1,3 +1,4 @@
+import { toPyError } from '../src/python/errors';
 import { beforeAll, expect, test } from 'bun:test';
 
 import type { ApiName, PyErrorInfo } from '../src/shared/types';
@@ -48,7 +49,9 @@ test('ValueError, ImportError and unsupported features get fitting messages', ()
   expect(err('int("a")').ko).toContain('숫자');
   expect(err('import turtle').ko).toContain('random');
   expect(err('print("abc"[::-1])').ko).toContain('[::-1]');
-  expect(err('def f():\n    return f()\nf()').ko).toContain('자기');
+  // Real runaway recursion breaks MicroPython's line tracing for the rest of the realm (the page replaces its worker;
+  // e2e/recover.spec.ts covers that), so unit tests only check the message for the recursion error.
+  expect(toPyError('RuntimeError', 'Traceback (most recent call last):\n  File "user.py", line 2, in f\nRuntimeError: maximum recursion depth exceeded').ko).toContain('자기');
 });
 
 test('wrong argument kinds give friendly korean messages', () => {
