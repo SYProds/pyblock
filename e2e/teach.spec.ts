@@ -4,7 +4,7 @@ import { Block } from '../src/shared/blocks';
 import { S, TABLES } from '../src/ui/strings';
 import { runCode, setCode } from './helpers';
 
-const lines = (page: Page) => page.locator('.cm-line').allInnerTexts();
+const lines = (page: Page) => page.locator('.cm-line').allTextContents();
 
 test('a chip puts its code at the cursor and the NPC box says what it means until the next action', async ({ page }) => {
   await page.goto('/?level=4');
@@ -16,12 +16,43 @@ test('a chip puts its code at the cursor and the NPC box says what it means unti
   await expect(page.locator('#npc')).toContainText(TABLES.ko.levels[4].npc); // the goal stays
   await page.locator('#hint').click();
   await expect(page.locator('#npc')).not.toContainText(meaning);
-  // A value goes right where the cursor is.
+});
+
+const tapChip = (page: Page, chip: string) => page.locator('#chips button', { hasText: chip }).click();
+/** Puts the cursor after the first n characters of the code, the way a kid tapping there would. */
+async function cursorAt(page: Page, n: number) {
+  await page.locator('.cm-content').click();
+  await page.keyboard.press('ControlOrMeta+Home');
+  for (let i = 0; i < n; i++) await page.keyboard.press('ArrowRight');
+}
+
+test('a value chip waits for the kid to place the cursor, then swaps the string there (level 1)', async ({ page }) => {
   await page.goto('/?level=1');
-  await setCode(page, 'bot.move()');
-  await page.keyboard.press('ArrowLeft');
-  await page.locator('#chips button', { hasText: '"forward"' }).click();
-  expect(await lines(page)).toEqual(['bot.move("forward")']);
+  await tapChip(page, '"forward"');
+  expect(await lines(page)).toEqual(['bot.move("back")', '']); // nothing went in
+  await expect(page.locator('#tip')).toContainText(S.ui.chipWhere);
+  await cursorAt(page, 'bot.move("ba'.length);
+  await tapChip(page, '"forward"');
+  expect(await lines(page)).toEqual(['bot.move("forward")', '']);
+  await expect(page.locator('#tip')).not.toContainText(S.ui.chipWhere);
+});
+
+test('word chips: while then != stay apart (level 8), a colour joins the list (level 10), else: lines up with its if (level 7)', async ({ page }) => {
+  await page.goto('/?level=8');
+  await tapChip(page, 'while');
+  await tapChip(page, '!=');
+  expect((await lines(page)).at(-1)).toBe('while != ');
+  await page.evaluate(() => (window as any).__pyblock.load(9)); // level 10
+  await tapChip(page, '"yellow"');
+  expect((await lines(page)).join('\n')).toBe(LEVELS[9].startCode); // no stray line
+  await cursorAt(page, 'colors = ["red", "orange"'.length);
+  await tapChip(page, '"yellow"');
+  expect((await lines(page))[0]).toBe('colors = ["red", "orange", "yellow"]');
+  await page.evaluate(() => (window as any).__pyblock.load(6)); // level 7
+  await cursorAt(page, LEVELS[6].startCode.indexOf('bot.dig()') + 'bot.dig()'.length);
+  await tapChip(page, 'else:');
+  await tapChip(page, 'bot.place("plank", "down")');
+  expect((await lines(page)).slice(1, 6)).toEqual(['    if bot.look() == "ore":', '        bot.dig()', '    else:', '        bot.place("plank", "down")', '    bot.move()']);
 });
 
 test('a fresh level puts the cursor at the end of the start code, so a chip lands on a new line', async ({ page }) => {
@@ -169,6 +200,21 @@ test('↺ puts the start code back on the second tap', async ({ page }) => {
   await expect(page.locator('.cm-content')).toHaveText('bot.turn("left")');
   await page.locator('#reset').click();
   expect((await page.locator('.cm-line').allTextContents()).join('\n')).toBe(LEVELS[2].startCode);
+  // For a few seconds ↶ gets the kid's code back; typing ends that.
+  await expect(page.locator('#reset')).toHaveText('↶');
+  await page.locator('#reset').click();
+  await expect(page.locator('.cm-content')).toHaveText('bot.turn("left")');
+  await expect(page.locator('#reset')).toHaveText('↺');
+  await page.locator('#reset').click();
+  await page.locator('#reset').click();
+  await expect(page.locator('#reset')).toHaveText('↶');
+  await page.locator('.cm-content').click();
+  await page.keyboard.type('x');
+  await expect(page.locator('#reset')).toHaveText('↺');
+  // A new level forgets a pending question.
+  await page.locator('#reset').click();
+  await expect(page.locator('#reset')).toContainText(S.ui.resetAsk);
+  await page.evaluate(() => (window as any).__pyblock.load(3));
   await expect(page.locator('#reset')).toHaveText('↺');
 });
 
@@ -235,4 +281,51 @@ test('on a phone the console shows the first line of its newest message', async 
   expect(await page.locator('#console .raw').evaluate((e) => e.getBoundingClientRect().height)).toBeGreaterThan(await page.locator('#console').evaluate((e) => e.clientHeight));
   const m = await page.locator('#console').evaluate((c) => { const l = c.lastElementChild as HTMLElement; return { top: l.getBoundingClientRect().top, box: c.getBoundingClientRect().top }; });
   expect(m.top).toBeGreaterThanOrEqual(m.box);
+});
+
+/** Whether the robot's feet and head project inside the 3D view, at least 6 px apart (big enough to see). */
+const robotInView = (page: Page) => page.evaluate(() => {
+  const v = (window as any).__pyblock.view, r = v.robot.position, W = v.canvas.clientWidth, H = v.canvas.clientHeight;
+  const [a, b] = [0, 1].map((dy) => v.worldToScreen(r.clone().setY(r.y + dy)));
+  return [a, b].every((q) => !!q && q.x >= 0 && q.x <= W && q.y >= 0 && q.y <= H) && Math.hypot(a.x - b.x, a.y - b.y) >= 6;
+});
+
+for (const id of [4, 10])
+  test(`level ${id} with a phone keyboard open (390x380): the robot stays in the small 3D view, with and without the result panel`, async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('pyblock.speed', '2'));
+    await page.setViewportSize({ width: 390, height: 380 });
+    await page.goto(`/?level=${id}`);
+    await expect(page.locator('#inv')).toBeHidden(); // the chips name the blocks
+    await page.waitForTimeout(800);
+    expect(await robotInView(page)).toBe(true);
+    await runCode(page, LEVELS[id - 1].reference);
+    await expect(page.locator('#result')).toBeVisible({ timeout: 30_000 });
+    await page.waitForTimeout(800);
+    expect(await robotInView(page)).toBe(true);
+  });
+
+test('zoomed all the way out on a small phone, the camera stays in front of the fog', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 }); // a far framing to begin with
+  await page.goto('/?level=7');
+  await page.evaluate(() => ((window as any).__pyblock.view.orbit.dist = 20));
+  await page.waitForTimeout(1500);
+  // From the camera to the middle of what it frames: the robot's cell and the flag.
+  const d = await page.evaluate(() => {
+    const p = (window as any).__pyblock, v = p.view, r = v.robot.position, f = v.flag.position, V = r.constructor;
+    const lo = new V(Math.min(r.x - 0.5, f.x), Math.min(r.y, f.y), Math.min(r.z - 0.5, f.z)), hi = new V(Math.max(r.x + 0.5, f.x), Math.max(r.y + 1.2, f.y + 1.4), Math.max(r.z + 0.5, f.z));
+    return v.camera.position.distanceTo(lo.add(hi).multiplyScalar(0.5));
+  });
+  expect(d).toBeLessThan(38.5); // the fog starts at 40
+});
+
+test('on a phone the ▾ follows the width of the NPC box, and a new level closes the box', async ({ page }) => {
+  await page.setViewportSize({ width: 340, height: 664 });
+  await page.goto('/?level=11');
+  await expect(page.locator('#npc')).toHaveClass(/more/); // three lines at this width
+  await page.setViewportSize({ width: 600, height: 900 });
+  await expect(page.locator('#npc')).not.toHaveClass(/more/);
+  await page.locator('#npc').click();
+  await expect(page.locator('#npc')).toHaveClass(/open/);
+  await page.evaluate(() => (window as any).__pyblock.load(9));
+  await expect(page.locator('#npc')).not.toHaveClass(/open/);
 });

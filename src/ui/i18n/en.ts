@@ -67,6 +67,8 @@ export const en: Strings = {
     reset: 'Back to the start code',
     resetAsk: 'Start code? Tap again',
     lastHint: 'last hint',
+    chipWhere: 'First tap the spot in your code where it goes, then tap the chip.',
+    undo: 'Undo',
   },
   err: {
     SyntaxError: 'Python can\'t read this line. Check the brackets (), quotes "", commas (,), colons (:) and indentation.',

@@ -7,7 +7,7 @@ import { ATLAS_COLS, buildMesh } from './mesher';
 import { createAvatar, createFlag, createRobot } from './models';
 
 const SKY_TOP = '#5fa8ff', SKY_BOTTOM = '#cfe9ff';
-const BASE_DIST = 7, MIN_DIST = 6, MAX_DIST = 35; // orbit.dist at 1× zoom; how close and how far a framing camera goes (the fog starts at 40)
+const BASE_DIST = 7, MIN_DIST = 6, MAX_DIST = 35, FAR = 38; // orbit.dist at 1× zoom; how close and how far a framing camera goes, before and after the kid's zoom (the fog starts at 40)
 
 /** Pixels of the 3D view that overlays cover at each side; the camera frames the level in the rest. */
 export type Insets = { top: number; bottom: number; left: number; right: number };
@@ -142,10 +142,14 @@ export function createScene(canvas: HTMLCanvasElement) {
     },
     render(dt: number, ins: Insets = { top: 0, bottom: 0, left: 0, right: 0 }) {
       let d = orbit.dist;
+      const W = canvas.clientWidth, H = canvas.clientHeight;
+      // A free band too thin to frame anything in (a phone with its keyboard open): frame in the whole view on that axis.
+      if (H - ins.top - ins.bottom < 0.3 * H) ins = { ...ins, top: 0, bottom: 0 };
+      if (W - ins.left - ins.right < 0.3 * W) ins = { ...ins, left: 0, right: 0 };
       if (target === robot) {
         // The robot's whole cell, feet to head, and the goal.
         for (let i = 0; i < 8; i++) robotPts[i].set(robot.position.x + (i & 1) - 0.5, robot.position.y + ((i >> 1) & 1) * 1.2, robot.position.z + (i >> 2) - 0.5);
-        d = (Math.min(MAX_DIST, Math.max(MIN_DIST, fit([...robotPts, ...goalPts], ins, want))) * orbit.dist) / BASE_DIST;
+        d = Math.min(FAR, (Math.min(MAX_DIST, Math.max(MIN_DIST, fit([...robotPts, ...goalPts], ins, want))) * orbit.dist) / BASE_DIST);
       } else want.copy(target.position).y += 0.8;
       const k = jump ? 1 : Math.min(1, dt * 6);
       jump = false;
@@ -156,7 +160,6 @@ export function createScene(canvas: HTMLCanvasElement) {
       camera.position.y = Math.max(camera.position.y, 1.3); // never inside the floor or the (opaque) water
       camera.lookAt(look);
       // The picture's centre is the centre of the part the overlays leave free.
-      const W = canvas.clientWidth, H = canvas.clientHeight;
       if (W && H) camera.setViewOffset(W, H, (ins.right - ins.left) / 2, (ins.bottom - ins.top) / 2, W, H);
       // The avatar fades while it stands between the camera and the robot.
       head.copy(robot.position).y += 0.5;

@@ -67,6 +67,8 @@ export const ko = {
     reset: '처음 코드로',
     resetAsk: '처음 코드로? 한 번 더 눌러요',
     lastHint: '마지막 힌트',
+    chipWhere: '먼저 코드에서 넣을 자리를 누른 다음 칩을 눌러요.',
+    undo: '되돌리기',
   },
   err: {
     SyntaxError: '문법이 맞지 않아요. 괄호 (), 따옴표 "", 쉼표 (,), 콜론 (:), 들여쓰기를 확인해 봐요.',

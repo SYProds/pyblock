@@ -4,6 +4,7 @@ import { python } from '@codemirror/lang-python';
 import { EditorState, StateEffect, StateField, type Range } from '@codemirror/state';
 import { Decoration, keymap, type DecorationSet } from '@codemirror/view';
 import { basicSetup, EditorView } from 'codemirror';
+import { chipEdit } from './chips';
 
 type Marks = { run: number | null; err: number | null };
 const setMarks = StateEffect.define<Partial<Marks>>();
@@ -45,6 +46,8 @@ const straightQuotes = EditorState.transactionFilter.of((tr) => {
 });
 
 export function createEditor(parent: HTMLElement, doc: string) {
+  let placed = false; // the kid clicked, tapped or typed in the code since it was last set
+  let onType = () => {};
   const view = new EditorView({
     doc,
     parent,
@@ -58,21 +61,31 @@ export function createEditor(parent: HTMLElement, doc: string) {
       EditorView.lineWrapping, // a long line (level 10's colour list) stays in view on a phone
       // Phone keyboards would capitalise 'bot' and auto-correct code.
       EditorView.contentAttributes.of({ autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false' }),
+      EditorView.updateListener.of((u) => {
+        if (u.transactions.some((t) => t.isUserEvent('select') || t.isUserEvent('input') || t.isUserEvent('delete'))) placed = true;
+        if (u.transactions.some((t) => t.isUserEvent('input') || t.isUserEvent('delete'))) onType();
+      }),
     ],
   });
   const mark = (p: Partial<Marks>) => view.dispatch({ effects: setMarks.of(p) });
   return {
     view,
     getCode: () => view.state.doc.toString(),
-    /** The cursor goes to the end, where new code is added. */
-    setCode: (s: string) => view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: s }, selection: { anchor: s.length } }),
-    /** Puts a snippet at the cursor; a statement after a finished line (ends in ), ] or :) starts a new line, indented to match. */
-    insert(s: string) {
-      const sel = view.state.selection.main, line = view.state.doc.lineAt(sel.from), before = line.text.slice(0, sel.from - line.from);
-      const own = /^\w/.test(s) && /[)\]:]\s*$/.test(before);
-      const text = own ? `\n${/^\s*/.exec(line.text)![0]}${before.trimEnd().endsWith(':') ? '    ' : ''}${s}` : s;
-      view.dispatch({ changes: { from: sel.from, to: sel.to, insert: text }, selection: { anchor: sel.from + text.length }, scrollIntoView: true });
+    /** The cursor goes to the end, where new code is added; the kid has not placed it yet. */
+    setCode(s: string) {
+      view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: s }, selection: { anchor: s.length } });
+      placed = false;
     },
+    /** Puts a chip's code where it fits the cursor (see chipEdit); false when nothing went in. */
+    insert(chip: string) {
+      const sel = view.state.selection.main, e = chipEdit(view.state.doc.toString(), sel.head, placed, chip);
+      if (!e) return false;
+      view.dispatch({ changes: { from: e.from, to: e.to, insert: e.insert }, selection: { anchor: e.cursor }, scrollIntoView: true });
+      placed = true;
+      return true;
+    },
+    /** Called when the kid types or deletes in the code. */
+    onType: (cb: () => void) => (onType = cb),
     highlightLine: (n: number | null) => mark({ run: n }),
     markError: (n: number | null) => mark({ err: n }),
   };

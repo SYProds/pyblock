@@ -67,6 +67,8 @@ export const fr: Strings = {
     reset: 'Revenir au code de départ',
     resetAsk: 'Code de départ ? Touche encore',
     lastHint: 'dernier indice',
+    chipWhere: "Touche d'abord l'endroit de ton code où ça va, puis touche le bouton.",
+    undo: 'Annuler',
   },
   err: {
     SyntaxError: 'Python ne comprend pas cette ligne. Vérifie les parenthèses (), les guillemets "", les virgules (,), les deux-points (:) et l\'indentation.',

@@ -67,6 +67,8 @@ export const es: Strings = {
     reset: 'Volver al código inicial',
     resetAsk: '¿Código inicial? Toca otra vez',
     lastHint: 'última pista',
+    chipWhere: 'Primero toca en tu código el sitio donde va y luego toca el botón.',
+    undo: 'Deshacer',
   },
   err: {
     SyntaxError: 'Python no entiende esta línea. Revisa los paréntesis (), las comillas "", las comas (,), los dos puntos (:) y la sangría.',

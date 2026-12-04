@@ -236,7 +236,7 @@ test('a function named without () is told to add the brackets, on its line', asy
   await expect(page.locator('.cm-line').nth(code.split('\n').indexOf('pillar'))).toHaveClass(/cm-error-line/);
 });
 
-test('💡 during a run shows only the hint; after a success, the demo first hides the result panel', async ({ page }) => {
+test('💡 during a run shows only the hint; after a success, hint 2 keeps the result panel and plays no demo', async ({ page }) => {
   const w = watch(page);
   await page.goto('/?level=5');
   await robotIs(page, 'ghost');
@@ -250,9 +250,11 @@ test('💡 during a run shows only the hint; after a success, the demo first hid
   await expect(page.locator('#result')).toContainText(S.ui.success, { timeout: 20_000 });
   expect(await page.evaluate(() => { let s = true; (window as any).__pyblock.view.robot.traverse((m: any) => m.material && m.material.opacity < 1 && (s = false)); return s; })).toBe(true);
   await page.locator('#hint').click();
-  await page.locator('#hint').click(); // hint 2 again, now with nothing running: the demo
-  await expect(page.locator('#result')).toBeHidden();
-  await robotIs(page, 'ghost');
+  await page.locator('#hint').click(); // hint 2 again, nothing running, but the stars are showing: text only
+  await expect(page.locator('#npc')).toContainText(TABLES.ko.levels[5].hints[1]);
+  await page.waitForTimeout(1500); // a demo would have turned the robot see-through by now
+  await expect(page.locator('#result')).toBeVisible();
+  expect(await page.evaluate(() => { let s = true; (window as any).__pyblock.view.robot.traverse((m: any) => m.material && m.material.opacity < 1 && (s = false)); return s; })).toBe(true);
   expect(w.errors).toEqual([]);
 });
 

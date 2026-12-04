@@ -68,6 +68,8 @@ export const zh: Strings = {
     reset: '恢复初始代码',
     resetAsk: '恢复初始代码？再点一次',
     lastHint: '最后一个提示',
+    chipWhere: '先在代码里点一下要放的位置，再点这个按钮。',
+    undo: '撤销',
   },
   err: {
     SyntaxError: '这行写法不对。检查括号 ()、引号 ""、逗号 (,)、冒号 (:) 和缩进。',

@@ -57,6 +57,7 @@ let lastResult: RunResult | null = null;
 let hintStep = 0; // 0 = the NPC line, 1-3 = that hint
 let cheer: 'npcSuccess' | 'npcAllDone' | null = null; // the NPC's success line, shown until a hint or another level
 let chip: string | null = null; // the chip whose meaning the NPC box shows, until the next run, hint or level
+let chipMissed = false; // that chip found no spot: the NPC box also says to place the cursor first
 let ghost = false; // a demo is playing: the robot is see-through
 let demoLines: string[] = []; // the code the demo runs, for its captions
 const demoSeen = new Set<number>(); // levels whose demo played on entry this page session
@@ -235,10 +236,11 @@ function load(i: number) {
   chip = null;
   showLevelText();
   hud.setChips(level.chips, (c) => {
-    editor.insert(c);
+    chipMissed = !editor.insert(c);
     chip = c;
     showLevelText();
   });
+  hud.newLevel();
   refreshLevels();
   hud.hideResult();
   hud.clearLog();
@@ -256,7 +258,8 @@ function showLevelText() {
   hud.setSpeed(fast ? '×2' : '×1');
   // The goal stays; under it, what the kid last asked for: a chip's meaning or a hint.
   const hint = hintStep && `💡 ${hintStep}/3${hintStep === 3 ? ` — ${S.ui.lastHint}:` : ''} ${t.hints[hintStep - 1]}`;
-  hud.setNpc(cheer ? S.ui[cheer] : t.npc, chip ? `${chip} → ${S.chips[chip]}` : hint || '');
+  // A chip that found no spot first says where to tap (a phone shows the first two lines).
+  hud.setNpc(cheer ? S.ui[cheer] : t.npc, chip ? `${chipMissed ? `${S.ui.chipWhere}\n` : ''}${chip} → ${S.chips[chip]}` : hint || '');
 }
 
 /** Plays the demo code once on variant 0 with a see-through robot, then puts the level back (spec §6.2). Not a run: no result or message. */
@@ -337,7 +340,12 @@ async function run() {
 }
 
 hud.onRun(run);
-hud.onReset(() => editor.setCode(level.startCode));
+hud.onReset(() => {
+  const before = editor.getCode();
+  editor.setCode(level.startCode);
+  return before;
+}, (code) => editor.setCode(code));
+editor.onType(hud.endUndo);
 hud.onPick((id) => load(LEVELS.findIndex((l) => l.id === id)));
 hud.onSpeed(() => {
   fast = !fast;
@@ -375,7 +383,9 @@ hud.onHint(() => {
   showLevelText();
   // The kid's own run keeps going: a hint pressed during it is text only.
   const kidRun = !ghost && (replayer.playing || client.busy);
-  if (hintStep === 2 && level.demo && !kidRun) playDemo();
+  // After a success the panel with its stars stays: the hint is text only.
+  const won = hud.resultShown() && lastResult?.success;
+  if (hintStep === 2 && level.demo && !kidRun && !won) playDemo();
 });
 load(index);
 

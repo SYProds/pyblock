@@ -19,15 +19,26 @@ export function createHud() {
     pick.ariaLabel = S.ui.pickLevel;
     speed.ariaLabel = S.ui.speed;
     sound.ariaLabel = S.ui.sound;
-    $('reset').ariaLabel = $('reset').title = S.ui.reset;
+    $('reset').ariaLabel = $('reset').title = $('reset').textContent === '↶' ? S.ui.undo : S.ui.reset;
   };
   // A mouse or touch press lets go of the button, so a later Space jumps instead of pressing it again; keys keep focus (detail 0).
   const press = (id: string, cb: () => void) => ($(id).onclick = (e) => (e.detail > 0 && $(id).blur(), cb()));
   let onNext: (() => void) | undefined;
   next.onclick = () => onNext?.();
   $('close').onclick = () => (result.hidden = true);
-  // On a phone the NPC box shows two lines; a tap shows all of it.
-  $('npc').onclick = () => $('npc').classList.toggle('open');
+  // On a phone the NPC box shows two lines; a tap shows all of it, and a ▾ says when there is more (also after a resize).
+  const npc = $('npc'), more = () => npc.classList.toggle('more', npc.scrollHeight > npc.clientHeight + 1);
+  npc.onclick = () => npc.classList.toggle('open');
+  new ResizeObserver(more).observe(npc);
+  // ↺ asks on the first tap and puts the start code back on the second; then, for a while, ↶ puts the kid's code back.
+  const reset = $('reset');
+  let resetTimer = 0, undoCode: string | null = null;
+  const resetIdle = () => {
+    clearTimeout(resetTimer);
+    undoCode = null;
+    reset.textContent = '↺';
+    reset.ariaLabel = reset.title = S.ui.reset;
+  };
   return {
     relabel,
     onLang: (cb: (l: Lang) => void) => (picker.onchange = () => cb(picker.value as Lang)),
@@ -59,8 +70,12 @@ export function createHud() {
       $('goal').textContent = goal;
       $('tip').textContent = tip;
       $('tip').hidden = !tip;
-      const npc = $('npc');
-      npc.classList.toggle('more', npc.scrollHeight > npc.clientHeight + 1); // a ▾ says there is more to tap open
+      more();
+    },
+    /** A new level: the NPC box closes and ↺ forgets any question or undo. */
+    newLevel() {
+      npc.classList.remove('open');
+      resetIdle();
     },
     /** One button per code snippet; a mouse press keeps the editor's focus and cursor. */
     setChips(codes: string[], onTap: (code: string) => void) {
@@ -96,16 +111,28 @@ export function createHud() {
     onRun: (cb: () => void) => press('run', cb),
     onStop: (cb: () => void) => press('stop', cb),
     onHint: (cb: () => void) => press('hint', cb),
-    /** Two taps put the start code back (phones have no Ctrl+Z): the first asks, the second does it. */
-    onReset(cb: () => void) {
-      const b = $('reset');
-      let t = 0;
-      b.onclick = () => {
-        clearTimeout(t);
-        if (b.textContent !== '↺') return (b.textContent = '↺'), cb();
-        b.textContent = `↺ ${S.ui.resetAsk}`;
-        t = window.setTimeout(() => (b.textContent = '↺'), 3000);
+    /** Phones have no Ctrl+Z: reset returns the code it replaced, which undo gets back within 5 s. */
+    onReset(doReset: () => string, undo: (code: string) => void) {
+      reset.onclick = () => {
+        clearTimeout(resetTimer);
+        if (undoCode !== null) {
+          const code = undoCode;
+          resetIdle();
+          return undo(code);
+        }
+        if (reset.textContent === '↺') {
+          reset.textContent = `↺ ${S.ui.resetAsk}`;
+          resetTimer = window.setTimeout(resetIdle, 3000);
+          return;
+        }
+        undoCode = doReset();
+        reset.textContent = '↶';
+        reset.ariaLabel = reset.title = S.ui.undo;
+        resetTimer = window.setTimeout(resetIdle, 5000);
       };
     },
+    /** Typing in the code ends the undo window. */
+    endUndo: () => undoCode !== null && resetIdle(),
+    resultShown: () => !result.hidden,
   };
 }
