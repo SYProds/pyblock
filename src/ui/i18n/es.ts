@@ -79,8 +79,8 @@ export const es: Strings = {
     callParens: (name: string) => `Para llamar a una función, ponle paréntesis, así: ${name}()`,
     close: 'Cerrar',
     demo: '👀 Es una demostración: no cuenta para las estrellas. ¡Cuando acabe, te toca!',
-    controls: 'WASD para caminar, arrastra para girar la vista y usa la rueda para acercar.',
-    controlsTouch: 'Arrastra para girar la vista y pellizca con dos dedos para acercar.',
+    controls: 'WASD para caminar y la rueda para acercar. Arrastra la vista hacia abajo para mirar desde arriba.',
+    controlsTouch: 'Pellizca con dos dedos para acercar. Arrastra la vista hacia abajo para mirar desde arriba.',
     reset: 'Volver al código inicial',
     resetAsk: '¿Código inicial? Toca otra vez',
     lastHint: 'última pista',
@@ -175,7 +175,7 @@ export const es: Strings = {
       title: 'El puente largo',
       npc: '¡Qué puente tan largo! El número entre paréntesis dice cuántas casillas avanzas. ¿Cuántas hay hasta la bandera?',
       hints: [
-        'Cuenta las casillas entre el robot y la bandera.',
+        'Cuenta las casillas entre el robot y la bandera. Arrastra la vista hacia abajo para verlas desde arriba: se cuentan mejor.',
         'El segundo valor de bot.move es el número de casillas. Con una línea puedes avanzar muchas.',
         'La bandera está a 6 casillas: bot.move("forward", 6)',
       ],
@@ -202,7 +202,7 @@ export const es: Strings = {
       title: 'Camino en zigzag',
       npc: '¡El camino hace zigzag como una escalera! Un bucle puede tener varios comandos dentro. ¿Qué hace en cada vuelta?',
       hints: [
-        'Una casilla adelante, gira a la derecha, una casilla, gira a la izquierda. Eso se repite tres veces.',
+        'Una casilla adelante, gira a la derecha, una casilla, gira a la izquierda. Eso se repite tres veces. Arrastra la vista hacia abajo para verlo desde arriba.',
         'Las líneas con la misma sangría bajo for se repiten juntas como un grupo, en el mismo orden.',
         'El número es 3 y dentro del bucle van dos líneas más: bot.move() y bot.turn("left")',
       ],
@@ -247,7 +247,7 @@ export const es: Strings = {
       title: 'Tres columnas',
       npc: '¡Haz tres columnas iguales en las casillas transparentes a la derecha del camino! La función sabe cómo: llámala en cada una.',
       hints: [
-        'Sigue el camino y llama a la función cada vez que una casilla de columna quede a la derecha del robot. El camino gira a la izquierda una vez.',
+        'Sigue el camino y llama a la función cada vez que una casilla de columna quede a la derecha del robot. El camino gira a la izquierda una vez. Arrastra la vista hacia abajo para verlo desde arriba.',
         'Las líneas con sangría bajo def pillar(): son la función. Cada vez que escribes pillar(), se ejecutan todas.',
         'Después de pillar(), sigue así: bot.move("forward", 3), pillar(), bot.turn("left"), bot.move("forward", 2), pillar()',
       ],

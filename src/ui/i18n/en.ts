@@ -79,8 +79,8 @@ export const en: Strings = {
     callParens: (name: string) => `To call a function, add brackets, like ${name}()`,
     close: 'Close',
     demo: "👀 It's a demo — it doesn't count for stars. Your turn when it ends!",
-    controls: 'WASD to walk, drag to turn the view, wheel to zoom.',
-    controlsTouch: 'Drag to turn the view, pinch with two fingers to zoom.',
+    controls: 'WASD to walk, wheel to zoom. Drag the view down to look from above.',
+    controlsTouch: 'Pinch with two fingers to zoom. Drag the view down to look from above.',
     reset: 'Back to the start code',
     resetAsk: 'Start code? Tap again',
     lastHint: 'last hint',
@@ -175,7 +175,7 @@ export const en: Strings = {
       title: 'Long Bridge',
       npc: 'What a long bridge! The number in the brackets is how many squares to go at once. How far is the flag?',
       hints: [
-        'Count the squares between the robot and the flag.',
+        'Count the squares between the robot and the flag. Drag the view down to see them from above: easier to count.',
         'The second value in bot.move is the number of squares. One line can go many squares.',
         'The flag is 6 squares away: bot.move("forward", 6)',
       ],
@@ -202,7 +202,7 @@ export const en: Strings = {
       title: 'Zigzag Path',
       npc: 'The path zigzags like stairs! A loop can hold several commands. What should one round do?',
       hints: [
-        'One square forward, turn right, one square, turn left. That happens three times.',
+        'One square forward, turn right, one square, turn left. That happens three times. Drag the view down to see it from above.',
         'Lines indented the same under for repeat together as one group, in the same order.',
         'The number is 3, and two more lines go inside the loop: bot.move() and bot.turn("left")',
       ],
@@ -247,7 +247,7 @@ export const en: Strings = {
       title: 'Three Pillars',
       npc: 'Build three same pillars on the see-through spots right of the path! The function knows how, so call it for each one.',
       hints: [
-        "Follow the path and call the function each time a pillar spot is on the robot's right. The path turns left once.",
+        "Follow the path and call the function each time a pillar spot is on the robot's right. The path turns left once. Drag the view down to see it from above.",
         'The indented lines under def pillar(): are the function. Every time you write pillar(), all of them run.',
         'After pillar(), keep going: bot.move("forward", 3), pillar(), bot.turn("left"), bot.move("forward", 2), pillar()',
       ],

@@ -79,8 +79,8 @@ export const fr: Strings = {
     callParens: (name: string) => `Pour appeler une fonction, ajoute des parenthèses, comme ${name}()`,
     close: 'Fermer',
     demo: "👀 C'est une démo : elle ne compte pas pour les étoiles. À toi quand elle est finie !",
-    controls: 'WASD pour marcher, fais glisser pour tourner la vue, molette pour zoomer.',
-    controlsTouch: 'Fais glisser pour tourner la vue, pince avec deux doigts pour zoomer.',
+    controls: "WASD pour marcher, molette pour zoomer. Fais glisser la vue vers le bas pour voir d'en haut.",
+    controlsTouch: "Pince avec deux doigts pour zoomer. Fais glisser la vue vers le bas pour voir d'en haut.",
     reset: 'Revenir au code de départ',
     resetAsk: 'Code de départ ? Touche encore',
     lastHint: 'dernier indice',
@@ -175,7 +175,7 @@ export const fr: Strings = {
       title: 'Le long pont',
       npc: "Quel long pont ! Le nombre entre parenthèses, c'est le nombre de cases d'un coup. Combien jusqu'au drapeau ?",
       hints: [
-        'Compte les cases entre le robot et le drapeau.',
+        "Compte les cases entre le robot et le drapeau. Fais glisser la vue vers le bas pour les voir d'en haut : c'est plus facile.",
         "La deuxième valeur de bot.move, c'est le nombre de cases. Une seule ligne peut avancer de plusieurs cases.",
         'Le drapeau est à 6 cases : bot.move("forward", 6)',
       ],
@@ -202,7 +202,7 @@ export const fr: Strings = {
       title: 'Chemin en zigzag',
       npc: 'Le chemin fait des zigzags comme un escalier ! Une boucle peut contenir plusieurs commandes. Que fait un tour ?',
       hints: [
-        'Une case en avant, tourne à droite, une case, tourne à gauche. Ça se répète trois fois.',
+        "Une case en avant, tourne à droite, une case, tourne à gauche. Ça se répète trois fois. Fais glisser la vue vers le bas pour voir d'en haut.",
         'Les lignes indentées pareil sous for se répètent ensemble, comme un groupe, dans le même ordre.',
         'Le nombre, c\'est 3, et deux lignes de plus dans la boucle : bot.move() et bot.turn("left")',
       ],
@@ -247,7 +247,7 @@ export const fr: Strings = {
       title: 'Trois piliers',
       npc: 'Construis trois piliers identiques sur les cases transparentes à droite du chemin ! La fonction sait faire : appelle-la.',
       hints: [
-        "Suis le chemin et appelle la fonction chaque fois qu'une case de pilier est à droite du robot. Le chemin tourne une fois à gauche.",
+        "Suis le chemin et appelle la fonction chaque fois qu'une case de pilier est à droite du robot. Le chemin tourne une fois à gauche. Fais glisser la vue vers le bas pour voir d'en haut.",
         'Les lignes indentées sous def pillar(): forment la fonction. Chaque fois que tu écris pillar(), elles s\'exécutent toutes.',
         'Après pillar(), continue : bot.move("forward", 3), pillar(), bot.turn("left"), bot.move("forward", 2), pillar()',
       ],

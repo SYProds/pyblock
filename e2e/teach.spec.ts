@@ -221,6 +221,30 @@ for (const vp of [{ width: 1280, height: 720 }, { width: 1366, height: 768 }, { 
     }
   });
 
+for (const vp of [{ width: 1280, height: 720 }, { width: 390, height: 664 }])
+  test(`dragging the 3D view down looks from above, as the controls line says, with the robot, flag and ghosts in view (D3, ${vp.width}x${vp.height})`, async ({ page }) => {
+    await page.setViewportSize(vp);
+    expect(S.ui.controls).toContain('화면을 아래로 끌면 위에서 내려다봐요');
+    expect(S.ui.controlsTouch).toContain('화면을 아래로 끌면 위에서 내려다봐요');
+    for (const id of [3, 6, 11]) {
+      await page.goto(`/?level=${id}`);
+      if (LEVELS[id - 1].demo) {
+        await robotIs(page, 'ghost');
+        await robotIs(page, 'solid');
+      }
+      await expect(page.locator('#note')).toHaveText(S.ui.controls);
+      const pitch = () => page.evaluate(() => (window as any).__pyblock.view.orbit.pitch);
+      const before = await pitch(), b = (await page.locator('#world').boundingBox())!;
+      await page.mouse.move(b.x + b.width / 2, b.y + b.height * 0.4); // below the tools
+      await page.mouse.down();
+      await page.mouse.move(b.x + b.width / 2, b.y + b.height * 0.95, { steps: 10 });
+      await page.mouse.up();
+      expect(await pitch(), `level ${id}`).toBeGreaterThan(before + 0.4);
+      await page.waitForTimeout(800); // the camera settles
+      expect(await hidden(page), `level ${id}`).toEqual([]);
+    }
+  });
+
 test('on a phone after a failed run the last console line is whole inside the console, and no row shows cut at its top (D9)', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 664 });
   await page.goto('/?level=11');
