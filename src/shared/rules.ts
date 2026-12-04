@@ -75,7 +75,23 @@ export function turn(f: Facing, side: 'left' | 'right'): Facing {
   return ((f + (side === 'right' ? 1 : 3)) % 4) as Facing;
 }
 
-export function isGoalMet(level: Level, bot: BotState): boolean {
-  const a = level.goal.at, p = bot.pos;
-  return a.x === p.x && a.y === p.y && a.z === p.z;
+export function isGoalMet(level: Level, bot: BotState, world: World, said: string | null): boolean {
+  const { reach, blocks, say } = level.goal;
+  if (!reach && !blocks && say === undefined) return false;
+  if (reach && (reach.x !== bot.pos.x || reach.y !== bot.pos.y || reach.z !== bot.pos.z)) return false;
+  if (blocks && !blocks.every((b) => world.get(b.at.x, b.at.y, b.at.z) === b.block)) return false;
+  return say === undefined || said === say;
+}
+
+/** The concrete level for one run: variant i's fills go after the base fills and its goal overrides. */
+export function applyVariant(level: Level, i: number): Level {
+  const v = level.variants?.[i];
+  return { ...level, fills: [...level.fills, ...(v?.fills ?? [])], goal: { ...level.goal, ...v?.goal } };
+}
+
+export const countLines = (code: string) => code.split('\n').filter((l) => l.trim() && !l.trim().startsWith('#')).length;
+
+export function starsFor(level: Level, code: string): 1 | 2 | 3 {
+  const n = countLines(code);
+  return n <= level.stars[0] ? 3 : n <= level.stars[1] ? 2 : 1;
 }

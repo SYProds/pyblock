@@ -12,19 +12,28 @@ export type Inventory = Record<string, number>;
 
 export type ApiName = 'move' | 'turn' | 'say' | 'place' | 'dig' | 'look' | 'count';
 
+export type Fill = { from: Vec3; to: Vec3; block: Block };
+/** Every condition that is present must hold; a goal with none is never met. */
+export type Goal = { reach?: Vec3; blocks?: { at: Vec3; block: Block }[]; say?: string };
+export type Variant = { fills: Fill[]; goal?: Partial<Goal> };
+
 export interface Level {
   id: number;
   size: Vec3;
-  fills: { from: Vec3; to: Vec3; block: Block }[];
+  fills: Fill[];
   bot: BotState;
   player: Vec3;
-  goal: { type: 'reach'; at: Vec3 };
+  goal: Goal;
+  /** Random variations: a run picks one (see applyVariant). */
+  variants?: Variant[];
   /** print is always allowed. */
   api: ApiName[];
   /** What the robot carries at the start of every run. */
   inventory?: Inventory;
   startCode: string;
   reference: string;
+  /** Most code lines for 3 stars and for 2 stars; more earns 1. */
+  stars: [number, number];
 }
 
 export type RunEvent =

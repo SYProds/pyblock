@@ -8,6 +8,8 @@ export const en: Strings = {
     next: 'Next level ▶',
     success: 'You did it! The robot reached the flag.',
     notYet: 'Not at the flag yet. Count how many more squares to go.',
+    unbuilt: "The build isn't finished yet. Look at the see-through blocks again.",
+    wrongSay: "The robot didn't say the right answer. Think about what it should say.",
     passed: 'You went past the flag! Try fewer squares.',
     water: 'Water ahead! Stop there or turn.',
     edge: 'One more step would leave the map!',

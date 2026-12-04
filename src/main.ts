@@ -4,8 +4,8 @@ import { Replayer } from './play/replayer';
 import { PyClient } from './python/client';
 import { createAvatarControls } from './render/avatar';
 import { createScene } from './render/scene';
-import { buildWorld } from './shared/rules';
-import type { BotState, Facing, Level, RunEvent, RunResult } from './shared/types';
+import { applyVariant, buildWorld, isGoalMet } from './shared/rules';
+import type { BotState, Facing, Goal, Level, RunEvent, RunResult } from './shared/types';
 import type { World } from './shared/world';
 import { createEditor } from './ui/editor';
 import { createHud } from './ui/hud';
@@ -33,7 +33,7 @@ const view = (() => {
   }
 })();
 let index = Math.max(0, LEVELS.findIndex((l) => l.id === Number(new URLSearchParams(location.search).get('level'))));
-let level: Level, world: World, shown: BotState;
+let level: Level, runLevel: Level, world: World, shown: BotState;
 let runId = 0; // bumped whenever a run is superseded (new run, stop, level change)
 let bubbleUntil = 0;
 let lastResult: RunResult | null = null;
@@ -94,10 +94,11 @@ function load(i: number) {
   client.stop();
   index = i;
   level = LEVELS[i];
-  world = buildWorld(level);
+  runLevel = applyVariant(level, 0); // variant 0 until a run picks one
+  world = buildWorld(runLevel);
   view.setWorld(world);
   placeRobot(level.bot);
-  view.flag.position.set(level.goal.at.x + 0.5, level.goal.at.y, level.goal.at.z + 0.5);
+  view.setGoal(runLevel.goal);
   controls.place(level.player);
   view.orbit.yaw = yawOf(level.bot.facing) + 0.35; // start behind the robot so "forward" points into the screen
   view.follow(touch ? view.robot : view.avatar);
@@ -116,23 +117,32 @@ function showLevelText() {
 }
 
 function failMessage(r: RunResult): string {
-  const g = level.goal.at;
-  if (r.events.some((e) => e.kind === 'move' && e.ok && e.to.x === g.x && e.to.y === g.y && e.to.z === g.z)) return S.ui.passed;
-  const last = [...r.events].reverse().find((e) => e.kind === 'move' && !e.ok);
-  return last?.kind === 'move' && last.reason ? S.ui[last.reason] : S.ui.notYet;
+  const g = runLevel.goal;
+  const met = (goal: Goal) => isGoalMet({ ...runLevel, goal }, r.final, r.world, r.said);
+  if (g.reach && !met({ reach: g.reach })) {
+    if (r.events.some((e) => e.kind === 'move' && e.ok && e.to.x === g.reach!.x && e.to.y === g.reach!.y && e.to.z === g.reach!.z)) return S.ui.passed;
+    const last = [...r.events].reverse().find((e) => e.kind === 'move' && !e.ok);
+    return last?.kind === 'move' && last.reason ? S.ui[last.reason] : S.ui.notYet;
+  }
+  return g.blocks && !met({ blocks: g.blocks }) ? S.ui.unbuilt : S.ui.wrongSay;
 }
 
 async function run() {
   const id = ++runId;
   replayer.cancel();
-  placeRobot(level.bot);
   bubble.hidden = true;
   hud.clearLog();
   hud.hideResult();
   editor.markError(null);
   if (!editor.getCode().trim()) return hud.log(S.ui.empty);
+  // One concrete level per run: the worker, the page world, the flag and the messages all use it.
+  runLevel = applyVariant(level, level.variants ? Math.floor(Math.random() * level.variants.length) : 0);
+  world = buildWorld(runLevel);
+  view.setWorld(world);
+  view.setGoal(runLevel.goal);
+  placeRobot(runLevel.bot);
   hud.setRunning(true);
-  const r = await client.run(level, editor.getCode());
+  const r = await client.run(runLevel, editor.getCode());
   if (id !== runId) return;
   lastResult = r;
   hud.setRunning(false);
@@ -195,4 +205,4 @@ function frame(now: number) {
 requestAnimationFrame(frame);
 
 // Test hook (e2e): read-only handles to the live scene.
-Object.assign(window, { __pyblock: { view, get levelIndex() { return index; }, get shown() { return shown; }, get lastResult() { return lastResult; } } });
+Object.assign(window, { __pyblock: { view, get levelIndex() { return index; }, get shown() { return shown; }, get lastResult() { return lastResult; }, get runLevel() { return runLevel; } } });

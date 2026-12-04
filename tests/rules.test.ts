@@ -1,8 +1,10 @@
 import { expect, test } from 'bun:test';
 import { Block } from '../src/shared/blocks';
 import { World } from '../src/shared/world';
-import { dig, look, place, stepForward, targetCell, turn } from '../src/shared/rules';
-import type { BotState, Inventory } from '../src/shared/types';
+import { applyVariant, countLines, dig, isGoalMet, look, place, starsFor, stepForward, targetCell, turn } from '../src/shared/rules';
+import type { BotState, Inventory, Level } from '../src/shared/types';
+import { fixtureLevel } from './fixtures';
+import { LEVELS } from '../src/levels';
 
 function floor(): World {
   const w = new World({ x: 5, y: 4, z: 5 });
@@ -152,3 +154,64 @@ test('look names the block, air outside the map', () => {
   expect(look(w, north(), 'down')).toBe('grass');
   expect(look(w, north(2, 1, 0), 'forward')).toBe('air');
 });
+
+const lv = (goal: Level['goal']): Level => ({ ...fixtureLevel(), goal });
+const at = { x: 2, y: 1, z: 2 };
+
+test('isGoalMet: reach, blocks and say each decide alone, and all must hold together', () => {
+  const w = floor();
+  w.set(1, 1, 1, Block.Stone);
+  const here = north(), away = north(0, 1, 0);
+  expect(isGoalMet(lv({ reach: at }), here, w, null)).toBe(true);
+  expect(isGoalMet(lv({ reach: at }), away, w, null)).toBe(false);
+  const blocks = [{ at: { x: 1, y: 1, z: 1 }, block: Block.Stone }];
+  expect(isGoalMet(lv({ blocks }), away, w, null)).toBe(true);
+  expect(isGoalMet(lv({ blocks: [{ at: { x: 1, y: 1, z: 1 }, block: Block.Brick }] }), away, w, null)).toBe(false);
+  expect(isGoalMet(lv({ say: '3' }), away, w, '3')).toBe(true);
+  expect(isGoalMet(lv({ say: '3' }), away, w, '4')).toBe(false);
+  expect(isGoalMet(lv({ say: '3' }), away, w, null)).toBe(false);
+  const all = { reach: at, blocks, say: '3' };
+  expect(isGoalMet(lv(all), here, w, '3')).toBe(true);
+  expect(isGoalMet(lv(all), away, w, '3')).toBe(false);
+  expect(isGoalMet(lv(all), here, w, '2')).toBe(false);
+  expect(isGoalMet(lv({ ...all, blocks: [{ at: { x: 1, y: 1, z: 1 }, block: Block.Brick }] }), here, w, '3')).toBe(false);
+});
+
+test('isGoalMet: a level with no conditions is never met', () => {
+  expect(isGoalMet(lv({}), north(), floor(), '')).toBe(false);
+});
+
+test('applyVariant returns a new level and never mutates the original', () => {
+  const base: Level = {
+    ...fixtureLevel(),
+    goal: { reach: at, say: 'a' },
+    variants: [{ fills: [{ from: at, to: at, block: Block.Stone }], goal: { say: 'b' } }],
+  };
+  const fillCount = base.fills.length;
+  const v = applyVariant(base, 0);
+  expect(v).not.toBe(base);
+  expect(v.fills.length).toBe(fillCount + 1);
+  expect(v.goal).toEqual({ reach: at, say: 'b' });
+  expect(base.fills.length).toBe(fillCount);
+  expect(base.goal).toEqual({ reach: at, say: 'a' });
+  v.goal.say = 'c';
+  v.fills.pop();
+  expect(base.goal.say).toBe('a');
+  expect(base.fills.length).toBe(fillCount);
+  expect(applyVariant(fixtureLevel(), 0).goal).toEqual(fixtureLevel().goal);
+});
+
+test('countLines skips blank and comment lines but counts code with a trailing comment', () => {
+  expect(countLines('# a\n\nbot.move()\n  # b\nbot.turn("left")')).toBe(2);
+  expect(countLines('bot.move()  # go\n')).toBe(1);
+  expect(countLines('')).toBe(0);
+});
+
+test('starsFor: 3 up to the first limit, 2 up to the second, else 1', () => {
+  const l: Level = { ...fixtureLevel(), stars: [5, 7] };
+  const code = (n: number) => 'bot.move()\n'.repeat(n);
+  expect([4, 5, 6, 7, 8].map((n) => starsFor(l, code(n)))).toEqual([3, 3, 2, 2, 1]);
+});
+
+for (const level of LEVELS)
+  test(`level ${level.id}: the reference earns 3 stars`, () => expect(starsFor(level, level.reference)).toBe(3));

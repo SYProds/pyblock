@@ -8,6 +8,8 @@ export const es: Strings = {
     next: 'Siguiente nivel ▶',
     success: '¡Lo lograste! El robot llegó a la bandera.',
     notYet: 'Todavía no llega a la bandera. Cuenta cuántas casillas faltan.',
+    unbuilt: 'La construcción aún no está terminada. Mira otra vez dónde están los bloques transparentes.',
+    wrongSay: 'El robot no dijo la respuesta correcta. Piensa qué debería decir.',
     passed: '¡Te pasaste de la bandera! Prueba con menos casillas.',
     water: '¡Hay agua delante! Para ahí o gira.',
     edge: '¡Un paso más y saldrías del mapa!',

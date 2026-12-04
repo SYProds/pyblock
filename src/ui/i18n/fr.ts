@@ -8,6 +8,8 @@ export const fr: Strings = {
     next: 'Niveau suivant ▶',
     success: 'Bravo ! Le robot a atteint le drapeau.',
     notYet: 'Pas encore au drapeau. Compte combien de cases il reste.',
+    unbuilt: "La construction n'est pas encore finie. Regarde encore où sont les blocs transparents.",
+    wrongSay: "Le robot n'a pas dit la bonne réponse. Réfléchis à ce qu'il doit dire.",
     passed: 'Tu as dépassé le drapeau ! Essaie avec moins de cases.',
     water: "De l'eau devant ! Arrête-toi là ou tourne.",
     edge: 'Encore un pas et tu sors de la carte !',

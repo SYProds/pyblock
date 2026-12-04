@@ -1,9 +1,15 @@
 import * as THREE from 'three';
+import { BLOCKS } from '../shared/blocks';
+import type { Goal } from '../shared/types';
 import type { World } from '../shared/world';
 import { createAtlas } from './atlas';
 import { buildMesh } from './mesher';
 import { createAvatar, createFlag, createRobot } from './models';
 
+const GHOST: Record<string, string> = {
+  red: '#e53935', orange: '#fb8c00', yellow: '#fdd835', green: '#43a047', blue: '#1e88e5', purple: '#8e24aa',
+  plank: '#c9a063', stone: '#9e9e9e', brick: '#b5533c', sand: '#e6d79a', glass: '#bfe9f5', wood: '#7a5230',
+};
 const SKY_TOP = '#5fa8ff', SKY_BOTTOM = '#cfe9ff';
 
 function skyTexture() {
@@ -41,6 +47,9 @@ export function createScene(canvas: HTMLCanvasElement) {
   let worldMesh: THREE.Mesh | null = null;
   const robot = createRobot(), avatar = createAvatar(), flag = createFlag();
   scene.add(robot, avatar, flag);
+  // Goal preview: see-through boxes, slightly oversized so a finished build does not z-fight with them.
+  const ghosts = new THREE.Group();
+  scene.add(ghosts);
 
   /** Camera orbit around the followed object; avatar controls change yaw/pitch/dist. */
   const orbit = { yaw: Math.PI * 0.85, pitch: 0.55, dist: 7 };
@@ -72,6 +81,17 @@ export function createScene(canvas: HTMLCanvasElement) {
       geo.setIndex(new THREE.BufferAttribute(m.indices, 1));
       worldMesh = new THREE.Mesh(geo, material);
       scene.add(worldMesh);
+    },
+    /** Shows the blocks a goal wants built, or nothing; the flag is shown only for a reach goal. */
+    setGoal(goal: Goal) {
+      flag.visible = !!goal.reach;
+      if (goal.reach) flag.position.set(goal.reach.x + 0.5, goal.reach.y, goal.reach.z + 0.5);
+      ghosts.clear();
+      for (const { at, block } of goal.blocks ?? []) {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(1.02, 1.02, 1.02), new THREE.MeshBasicMaterial({ color: GHOST[BLOCKS[block].name] ?? '#ffffff', transparent: true, opacity: 0.45, depthWrite: false }));
+        m.position.set(at.x + 0.5, at.y + 0.5, at.z + 0.5);
+        ghosts.add(m);
+      }
     },
     follow(t: THREE.Object3D) {
       target = t;

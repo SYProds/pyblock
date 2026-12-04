@@ -33,7 +33,7 @@ for (const level of LEVELS) {
   });
 
   test(`level ${level.id}: a goal block marks the goal`, () => {
-    const a = level.goal.at;
+    const a = level.goal.reach!;
     expect(buildWorld(level).get(a.x, a.y - 1, a.z)).toBe(Block.Goal);
   });
 }
