@@ -41,10 +41,10 @@
 
 ## Review Focus
 
-1. **놓기·캐기 뒤 재생 화면과 판정의 월드가 같아야 한다.** 재생이 블록을 바꾸는 순서·위치가 워커 판정과 다르면 "깼는데 실패"가 된다. → Task 6 테스트(재생 후 메인 월드 == 워커 최종 월드)
+1. **놓기·캐기 뒤 재생 화면과 판정의 월드가 같아야 한다.** 재생이 블록을 바꾸는 순서·위치가 워커 판정과 다르면 "깼는데 실패"가 된다. → Task 5 E2E(재생 후 메인 월드 == 워커 최종 월드)
 2. **무작위 변형 레벨에서 같은 실행의 워커와 화면이 같은 변형을 써야 한다.** → Task 5 테스트
-3. **힌트·시연 중에 실행을 누르거나 레벨을 바꿔도 로봇이 둘이 되거나 반투명이 남지 않아야 한다.** → Task 7 E2E
-4. **진행 저장이 막힌 브라우저(Claude 앱 프레임 등)에서도 게임이 진행돼야 한다.** → Task 8 E2E(`localStorage` 던지기)
+3. **힌트·시연 중에 실행을 누르거나 레벨을 바꿔도 로봇이 둘이 되거나 반투명이 남지 않아야 한다.** → Task 6 E2E
+4. **진행 저장이 막힌 브라우저(Claude 앱 프레임 등)에서도 게임이 진행돼야 한다.** → Task 7 E2E(`localStorage` 던지기)
 5. **휴대폰 한 화면에 새 버튼(💡, ×2, 🔊, 레벨 선택)이 다 들어가고 3D 화면이 150px 이상 남아야 한다.** → Task 8 E2E
 
 ---
@@ -135,7 +135,7 @@ tests/*.test.ts, e2e/*.spec.ts
 - 실행 시작마다 월드를 레벨(변형 적용) 시작 상태로 다시 만든다.
 - 실패 이유 문구 추가: `full`, `none`, `empty`, `hard`(말풍선·콘솔, 6개 언어).
 
-- [ ] **Step 1: 실패하는 테스트** — `tests/mesher.test.ts`: 색 블록이 서로 다른 타일 번호를 받는다; `e2e/phase2.spec.ts`: 픽스처 대신 레벨 4 참고 정답 실행 후 `__pyblock`의 메인 월드가 `lastResult.world`와 칸마다 같다(**Review Focus 1**).
+- [ ] **Step 1: 실패하는 테스트** — `tests/mesher.test.ts`: 색 블록 6개가 서로 다른 타일 번호를 받고 32칸 안에 있다. 재생 중 월드 변경은 레벨이 생기는 Task 5에서 E2E로 검증한다.
 - [ ] **Step 2:** FAIL → **Step 3:** 구현 → **Step 4:** PASS
 - [ ] **Step 5: Commit** — `feat: show placed and dug blocks during replay`
 
@@ -168,7 +168,7 @@ tests/*.test.ts, e2e/*.spec.ts
 
 - [ ] **Step 1: 실패하는 테스트** — `tests/levels.test.ts`를 모든 레벨·모든 변형으로 넓힌다: 참고 정답 성공 + 별 3 + 오류 없음, 시작 코드는 실패 + 오류 없음, 아바타·로봇 시작 칸 규칙(기존), `reach`가 있으면 그 아래가 goal 블록, 각 레벨 api가 참고 정답에 필요한 명령을 모두 포함, 9번 레벨에 `count` 없음, 모든 언어 표에 `levels[id]`와 힌트 3개.
 - [ ] **Step 2:** FAIL → **Step 3:** 레벨 데이터와 6개 언어 문구 작성 → **Step 4:** `bun test` PASS
-- [ ] **Step 5:** 변형 레벨에서 워커와 화면이 같은 변형을 쓰는지 E2E: 레벨 8을 5번 실행, 매번 `lastResult.final`과 화면 로봇 위치가 같고 성공(**Review Focus 2**).
+- [ ] **Step 5: E2E** — `e2e/phase2.spec.ts`: 레벨 4와 10의 참고 정답 실행 후 메인 월드가 `lastResult.world`와 칸마다 같다(**Review Focus 1**). 레벨 8을 5번 실행해 매번 `lastResult.final`과 화면 로봇 위치가 같고 성공한다(**Review Focus 2**).
 - [ ] **Step 6: Commit** — `feat: levels 4-12`
 
 ### Task 6: 힌트와 고스트 시연
