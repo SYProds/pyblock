@@ -274,7 +274,9 @@ async function playDemo() {
   if (id !== runId) return; // Run, Stop or a level change took over and set the stage themselves
   await replayer.play(r.events);
   await new Promise((done) => setTimeout(done, 800)); // the end of the demo stays a moment
-  if (id === runId) setStage(runLevel);
+  if (id !== runId) return;
+  setStage(runLevel);
+  bubble.hidden = true; // its last caption goes with it
 }
 
 /** A message for the console, led by the line of code it is about. */

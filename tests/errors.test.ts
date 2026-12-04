@@ -124,7 +124,7 @@ test('too many values for a bot command names the command and hides the self-cou
 
 test('index, key and value errors get their own messages', () => {
   expect(err('[1][5]').ko).toContain('번호');
-  expect(err('{}["k"]').ko).toContain('키');
+  expect(err('{}["k"]').ko).toContain('찾는 이름'); // no dictionaries in this game: a generic word
   expect(err('int("a")').ko).toContain('숫자');
 });
 

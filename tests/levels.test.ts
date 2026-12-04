@@ -97,9 +97,9 @@ for (const level of LEVELS) {
   });
 }
 
-test('level 9 keeps bot.count locked and asks for a different number in each variant', () => {
+test('no level offers bot.count, which no level teaches; level 9 asks for a different number in each variant', () => {
   const l9 = LEVELS.find((l) => l.id === 9)!;
-  expect(l9.api).not.toContain('count');
+  for (const l of LEVELS) expect(l.api, `level ${l.id}`).not.toContain('count');
   expect(new Set(variantsOf(l9).map((l) => l.goal.say)).size).toBe(variantsOf(l9).length);
 });
 

@@ -9,7 +9,6 @@ const cell = (x: number, y: number, z: number, block: Block) => box(x, y, z, x, 
 
 const MOVE_TO_DIG = ['move', 'turn', 'say', 'place', 'dig'] as const;
 const NO_COUNT = [...MOVE_TO_DIG, 'look'] as const;
-const ALL = [...NO_COUNT, 'count'] as const;
 const COLORS = { red: Infinity, orange: Infinity, yellow: Infinity, green: Infinity, blue: Infinity, purple: Infinity };
 
 /**
@@ -219,7 +218,7 @@ export const LEVELS: Level[] = [
     player: { x: 5, y: 1, z: 10 },
     cameraYaw: 0.8, // the wall is built along the robot's track: from the side, but not so far that its end leaves the view
     goal: { blocks: [Block.Red, Block.Orange, Block.Yellow, Block.Green, Block.Blue].map((block, i) => ({ at: { x: 2, y: 1, z: 4 + i }, block })) },
-    api: [...ALL],
+    api: [...NO_COUNT],
     inventory: COLORS,
     startCode: 'colors = ["red", "orange"]\nfor c in colors:\n    bot.place(c)\n    bot.move("back")\n',
     reference: 'colors = ["red", "orange", "yellow", "green", "blue"]\nfor c in colors:\n    bot.place(c)\n    bot.move("back")\n',
@@ -237,7 +236,7 @@ export const LEVELS: Level[] = [
     // From behind on the left: the pillars rise on the far side.
     cameraYaw: -0.9,
     goal: { blocks: [[5, 8], [5, 5], [2, 4]].flatMap(([x, z]) => [1, 2].map((y) => ({ at: { x, y, z }, block: Block.Stone }))) },
-    api: [...ALL],
+    api: [...NO_COUNT],
     inventory: { stone: Infinity },
     startCode: 'def pillar():\n    bot.turn("right")\n    bot.place("stone")\n    bot.place("stone", "up")\n    bot.turn("left")\n\npillar()\n',
     reference: 'def pillar():\n    bot.turn("right")\n    bot.place("stone")\n    bot.place("stone", "up")\n    bot.turn("left")\n\npillar()\nbot.move("forward", 3)\npillar()\nbot.turn("left")\nbot.move("forward", 2)\npillar()\n',
@@ -257,7 +256,7 @@ export const LEVELS: Level[] = [
       blocks: [[2, 7, Block.Red], [2, 6, Block.Red], [2, 5, Block.Red], [3, 5, Block.Blue], [4, 5, Block.Blue], [4, 4, Block.Yellow]]
         .map(([x, z, block]) => ({ at: { x, y: 0, z }, block })),
     },
-    api: [...ALL],
+    api: [...NO_COUNT],
     inventory: COLORS,
     startCode: 'def bridge(block, n):\n    for i in range(n):\n        bot.place(block, "down")\n        bot.move()\n\nbridge("red", 3)\n',
     reference: 'def bridge(block, n):\n    for i in range(n):\n        bot.place(block, "down")\n        bot.move()\n\nbridge("red", 3)\nbot.turn("right")\nbridge("blue", 2)\nbot.turn("left")\nbridge("yellow", 1)\n',

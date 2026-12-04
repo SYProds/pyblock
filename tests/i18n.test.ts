@@ -26,6 +26,12 @@ for (const lang of Object.keys(LANGS) as Lang[]) {
     });
 }
 
+test('kid-facing text uses no word that no level teaches (매개변수 only where level 12 explains it)', () => {
+  for (const [lang, t] of Object.entries(TABLES)) for (const [k, v] of leaves(t)) expect(v, `${lang} ${k}`).not.toMatch(/f-string|딕셔너리|dictionary|diccionario|dictionnaire|辞書|字典/i);
+  for (const [k, v] of leaves(TABLES.ko)) if (!/^(levels\.12\.|chips\.)/.test(k)) expect(v, k).not.toContain('매개변수');
+  expect(TABLES.ko.levels[7].npc).not.toContain('계단');
+});
+
 test('NPC lines stay short enough for a 390px phone bubble', () => {
   for (const lang of Object.keys(LANGS) as Lang[])
     for (const [id, l] of Object.entries(TABLES[lang].levels))
