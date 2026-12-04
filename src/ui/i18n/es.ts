@@ -64,6 +64,9 @@ export const es: Strings = {
     demo: '👀 Es una demostración: no cuenta para las estrellas. ¡Cuando acabe, te toca!',
     controls: 'WASD para caminar, arrastra para girar la vista y usa la rueda para acercar.',
     controlsTouch: 'Arrastra para girar la vista y pellizca con dos dedos para acercar.',
+    reset: 'Volver al código inicial',
+    resetAsk: '¿Código inicial? Toca otra vez',
+    lastHint: 'última pista',
   },
   err: {
     SyntaxError: 'Python no entiende esta línea. Revisa los paréntesis (), las comillas "", las comas (,), los dos puntos (:) y la sangría.',

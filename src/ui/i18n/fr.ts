@@ -64,6 +64,9 @@ export const fr: Strings = {
     demo: "👀 C'est une démo : elle ne compte pas pour les étoiles. À toi quand elle est finie !",
     controls: 'WASD pour marcher, fais glisser pour tourner la vue, molette pour zoomer.',
     controlsTouch: 'Fais glisser pour tourner la vue, pince avec deux doigts pour zoomer.',
+    reset: 'Revenir au code de départ',
+    resetAsk: 'Code de départ ? Touche encore',
+    lastHint: 'dernier indice',
   },
   err: {
     SyntaxError: 'Python ne comprend pas cette ligne. Vérifie les parenthèses (), les guillemets "", les virgules (,), les deux-points (:) et l\'indentation.',

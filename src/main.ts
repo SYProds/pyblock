@@ -109,16 +109,13 @@ function help() {
 }
 canvas.addEventListener('pointerdown', help);
 
-const overlays = ['tools', 'inv', 'title', 'result', 'note'].map((id) => document.getElementById(id)!);
+const [topOverlays, bottomOverlays] = [['tools', 'inv'], ['title', 'result', 'note']].map((ids) => ids.map((id) => document.getElementById(id)!));
 /** How far the overlays reach into the 3D view from its top and from its bottom (each as a full-width band), plus a margin. */
 function insets(): Insets {
   const s = canvas.getBoundingClientRect(), ins = { top: 8, bottom: 8, left: 8, right: 8 };
-  for (const o of overlays) {
-    if (o.hidden) continue;
-    const r = o.getBoundingClientRect();
-    if (r.top + r.bottom < s.top + s.bottom) ins.top = Math.max(ins.top, r.bottom - s.top + 8);
-    else ins.bottom = Math.max(ins.bottom, s.bottom - r.top + 8);
-  }
+  const shown = (o: HTMLElement) => !o.hidden && o.offsetParent !== null; // offsetParent: not display: none
+  for (const o of topOverlays) if (shown(o)) ins.top = Math.max(ins.top, o.getBoundingClientRect().bottom - s.top + 8);
+  for (const o of bottomOverlays) if (shown(o)) ins.bottom = Math.max(ins.bottom, s.bottom - o.getBoundingClientRect().top + 8);
   return ins;
 }
 
@@ -135,8 +132,7 @@ function setStage(l: Level) {
 }
 
 function showInv() {
-  const e = Object.entries(inv);
-  hud.setInv(runLevel.inventory ? `🎒 ${e.map(([k, n]) => `${k} ${n === Infinity ? '∞' : n}`).join(' · ')}` : null);
+  hud.setInv(runLevel.inventory ? Object.entries(inv) : null);
 }
 
 function refreshLevels() {
@@ -258,7 +254,9 @@ function showLevelText() {
   const t = S.levels[level.id];
   hud.setTitle(S.ui.level(level.id, t.title));
   hud.setSpeed(fast ? '×2' : '×1');
-  hud.setNpc(cheer ? S.ui[cheer] : hintStep ? `💡 ${hintStep}/3 ${t.hints[hintStep - 1]}` : t.npc, chip ? `${chip} → ${S.chips[chip]}` : '');
+  // The goal stays; under it, what the kid last asked for: a chip's meaning or a hint.
+  const hint = hintStep && `💡 ${hintStep}/3${hintStep === 3 ? ` — ${S.ui.lastHint}:` : ''} ${t.hints[hintStep - 1]}`;
+  hud.setNpc(cheer ? S.ui[cheer] : t.npc, chip ? `${chip} → ${S.chips[chip]}` : hint || '');
 }
 
 /** Plays the demo code once on variant 0 with a see-through robot, then puts the level back (spec §6.2). Not a run: no result or message. */
@@ -337,6 +335,7 @@ async function run() {
 }
 
 hud.onRun(run);
+hud.onReset(() => editor.setCode(level.startCode));
 hud.onPick((id) => load(LEVELS.findIndex((l) => l.id === id)));
 hud.onSpeed(() => {
   fast = !fast;

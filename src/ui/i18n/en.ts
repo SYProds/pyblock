@@ -64,6 +64,9 @@ export const en: Strings = {
     demo: "👀 It's a demo — it doesn't count for stars. Your turn when it ends!",
     controls: 'WASD to walk, drag to turn the view, wheel to zoom.',
     controlsTouch: 'Drag to turn the view, pinch with two fingers to zoom.',
+    reset: 'Back to the start code',
+    resetAsk: 'Start code? Tap again',
+    lastHint: 'last hint',
   },
   err: {
     SyntaxError: 'Python can\'t read this line. Check the brackets (), quotes "", commas (,), colons (:) and indentation.',

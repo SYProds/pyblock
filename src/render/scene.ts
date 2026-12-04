@@ -7,7 +7,7 @@ import { ATLAS_COLS, buildMesh } from './mesher';
 import { createAvatar, createFlag, createRobot } from './models';
 
 const SKY_TOP = '#5fa8ff', SKY_BOTTOM = '#cfe9ff';
-const BASE_DIST = 7, MIN_DIST = 6; // orbit.dist at 1× zoom; the closest a framing camera comes
+const BASE_DIST = 7, MIN_DIST = 6, MAX_DIST = 35; // orbit.dist at 1× zoom; how close and how far a framing camera goes (the fog starts at 40)
 
 /** Pixels of the 3D view that overlays cover at each side; the camera frames the level in the rest. */
 export type Insets = { top: number; bottom: number; left: number; right: number };
@@ -145,7 +145,7 @@ export function createScene(canvas: HTMLCanvasElement) {
       if (target === robot) {
         // The robot's whole cell, feet to head, and the goal.
         for (let i = 0; i < 8; i++) robotPts[i].set(robot.position.x + (i & 1) - 0.5, robot.position.y + ((i >> 1) & 1) * 1.2, robot.position.z + (i >> 2) - 0.5);
-        d = (Math.max(MIN_DIST, fit([...robotPts, ...goalPts], ins, want)) * orbit.dist) / BASE_DIST;
+        d = (Math.min(MAX_DIST, Math.max(MIN_DIST, fit([...robotPts, ...goalPts], ins, want))) * orbit.dist) / BASE_DIST;
       } else want.copy(target.position).y += 0.8;
       const k = jump ? 1 : Math.min(1, dt * 6);
       jump = false;

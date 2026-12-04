@@ -144,3 +144,95 @@ test('the first touch on the 3D view says how to look around, once', async ({ pa
   await page.waitForTimeout(200);
   await expect(page.locator('#note')).toBeHidden();
 });
+
+const rect = (page: Page, sel: string) => page.locator(sel).evaluate((e) => { const r = e.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height }; });
+type Rect = Awaited<ReturnType<typeof rect>>;
+const apart = (a: Rect, b: Rect) => a.right <= b.left + 0.5 || b.right <= a.left + 0.5 || a.bottom <= b.top + 0.5 || b.bottom <= a.top + 0.5;
+
+test('the editor wraps level 10\'s long colour line instead of scrolling sideways', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.goto('/?level=10');
+  await setCode(page, LEVELS[9].reference);
+  const m = await page.evaluate(() => {
+    const s = document.querySelector('.cm-scroller')!, l = document.querySelectorAll('.cm-line');
+    return { wide: s.scrollWidth - s.clientWidth, first: l[0].getBoundingClientRect().height, second: l[1].getBoundingClientRect().height };
+  });
+  expect(m.wide).toBeLessThanOrEqual(1);
+  expect(m.first).toBeGreaterThan(m.second * 1.5); // the colour list takes two rows
+});
+
+test('↺ puts the start code back on the second tap', async ({ page }) => {
+  await page.goto('/?level=3');
+  await setCode(page, 'bot.turn("left")');
+  await page.locator('#reset').click();
+  await expect(page.locator('#reset')).toContainText(S.ui.resetAsk);
+  await expect(page.locator('.cm-content')).toHaveText('bot.turn("left")');
+  await page.locator('#reset').click();
+  expect((await page.locator('.cm-line').allTextContents()).join('\n')).toBe(LEVELS[2].startCode);
+  await expect(page.locator('#reset')).toHaveText('↺');
+});
+
+test('a short portrait screen (keyboard open) stays stacked with a 3D view at least 120 px tall', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 380 });
+  await page.goto('/?level=3');
+  const [w, p] = await Promise.all([rect(page, '#world'), rect(page, '#panel')]);
+  expect(w.height).toBeGreaterThanOrEqual(120);
+  expect(w.width).toBe(390);
+  expect(p.top).toBeGreaterThanOrEqual(w.bottom - 1);
+});
+
+test('on a phone the NPC box is two lines until tapped, and the editor shows at least 8 lines', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.goto('/?level=11');
+  await setCode(page, Array.from({ length: 12 }, (_, i) => `x${i} = ${i}`).join('\n'));
+  await page.locator('#hint').click(); // a hint over the goal: more than two lines
+  const lineH = await page.locator('.cm-line').first().evaluate((e) => e.getBoundingClientRect().height);
+  const rows = await page.locator('#goal').evaluate((e) => parseFloat(getComputedStyle(e).lineHeight));
+  const box = await rect(page, '#npc');
+  expect(box.height).toBeLessThanOrEqual(2 * rows + 24);
+  expect((await rect(page, '.cm-scroller')).height).toBeGreaterThanOrEqual(8 * lineH);
+  await page.locator('#npc').click();
+  await expect(page.locator('#tip')).toBeInViewport(); // the hint the kid asked for is what shows
+  expect((await rect(page, '#npc')).height).toBeGreaterThan(box.height);
+});
+
+test('a hint keeps the goal in view, and the third says it is the last', async ({ page }) => {
+  await page.goto('/?level=2');
+  for (let i = 0; i < 3; i++) await page.locator('#hint').click();
+  await expect(page.locator('#goal')).toHaveText(TABLES.ko.levels[2].npc);
+  await expect(page.locator('#tip')).toContainText(`3/3 — ${S.ui.lastHint}`);
+  await expect(page.locator('#tip')).toContainText(TABLES.ko.levels[2].hints[2]);
+});
+
+for (const id of [10, 12])
+  test(`level ${id} on a phone: the bag is one line of colour chips`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 664 });
+    await page.goto(`/?level=${id}`);
+    const m = await page.locator('#inv').evaluate((e) => ({ h: e.getBoundingClientRect().height, tops: new Set([...e.querySelectorAll('span')].map((s) => Math.round(s.getBoundingClientRect().top))).size, over: e.scrollWidth - e.clientWidth, n: e.querySelectorAll('i').length }));
+    expect(m).toEqual({ h: m.h, tops: 1, over: 0, n: 6 });
+    expect(m.h).toBeLessThanOrEqual(30);
+  });
+
+for (const vp of [{ width: 390, height: 664 }, { width: 681, height: 402 }])
+  test(`at ${vp.width}x${vp.height} the success panel stays clear of the controls, and a failed run's bubble clear of the bag`, async ({ page }) => {
+    await page.setViewportSize(vp);
+    await page.goto('/?level=4');
+    await runCode(page, 'bot.move("forward", 2)\nbot.place("plank", "down")\nbot.move("forward", 4)'); // bonks on the wall
+    await expect(page.locator('#bubble')).toBeVisible({ timeout: 15_000 });
+    await page.waitForTimeout(200);
+    for (const sel of ['#inv', '#tools']) expect(apart(await rect(page, '#bubble'), await rect(page, sel)), sel).toBe(true);
+    await runCode(page, LEVELS[3].reference);
+    await expect(page.locator('#result')).toBeVisible({ timeout: 15_000 });
+    expect(apart(await rect(page, '#result'), await rect(page, '#tools'))).toBe(true);
+  });
+
+test('on a phone the console shows the first line of its newest message', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.goto('/?level=9');
+  await runCode(page, `bot.say(${'x'.repeat(200)})`); // the error's English line, last, is taller than the console
+  await expect(page.locator('#console .raw')).toBeVisible({ timeout: 20_000 });
+  await page.waitForTimeout(300);
+  expect(await page.locator('#console .raw').evaluate((e) => e.getBoundingClientRect().height)).toBeGreaterThan(await page.locator('#console').evaluate((e) => e.clientHeight));
+  const m = await page.locator('#console').evaluate((c) => { const l = c.lastElementChild as HTMLElement; return { top: l.getBoundingClientRect().top, box: c.getBoundingClientRect().top }; });
+  expect(m.top).toBeGreaterThanOrEqual(m.box);
+});

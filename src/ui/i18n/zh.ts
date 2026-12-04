@@ -65,6 +65,9 @@ export const zh: Strings = {
     demo: '👀 这是示范 — 不算星星。结束后轮到你！',
     controls: 'WASD 走路，拖动旋转视角，滚轮缩放。',
     controlsTouch: '拖动旋转视角，两根手指缩放。',
+    reset: '恢复初始代码',
+    resetAsk: '恢复初始代码？再点一次',
+    lastHint: '最后一个提示',
   },
   err: {
     SyntaxError: '这行写法不对。检查括号 ()、引号 ""、逗号 (,)、冒号 (:) 和缩进。',

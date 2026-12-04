@@ -18,11 +18,14 @@ html[lang="ko"] { word-break: keep-all; overflow-wrap: anywhere; }
 /* Code chips: tap to insert. Two rows at most on a desktop, one scrolling row on phones. */
 #chips { display: flex; flex-wrap: wrap; gap: 6px; }
 #chips button { flex: none; padding: 5px 8px; border: 1px solid #4a5468; border-radius: 14px; background: #1d2330; color: #ffe08a; font: 13px/1.3 ui-monospace, Menlo, Consolas, monospace; white-space: pre; cursor: pointer; }
-#editor { flex: 1; min-height: 0; overflow: auto; border-radius: 8px; background: #fff; color: #222; }
+#editor { position: relative; flex: 1; min-height: 0; overflow: auto; border-radius: 8px; background: #fff; color: #222; }
+/* ↺ sits in the editor's corner; the code wraps short of it. */
+#reset { position: absolute; top: 4px; right: 4px; z-index: 5; min-width: 30px; height: 30px; padding: 0 8px; border: 0; border-radius: 15px; background: #e4e9f0; color: #333; font-size: 18px; cursor: pointer; }
+#editor .cm-content { padding-right: 34px; }
 #editor .cm-editor { height: 100%; font-size: 17px; }
 #editor .cm-run-line { background: #fff3b0; }
 #editor .cm-error-line { background: #ffd6d6; }
-#console { height: 120px; margin: 0; padding: 8px; overflow: auto; border-radius: 8px; background: #11151d; font-size: 14px; white-space: pre-wrap; }
+#console { position: relative; height: 120px; margin: 0; padding: 8px; overflow: auto; border-radius: 8px; background: #11151d; font-size: 14px; white-space: pre-wrap; }
 #console .err { color: #ff9b9b; font-size: 15px; }
 #console .raw { color: #8a93a3; font-size: 12px; }
 #buttons { display: flex; gap: 8px; }
@@ -38,31 +41,55 @@ html[lang="ko"] { word-break: keep-all; overflow-wrap: anywhere; }
 #tools { position: absolute; top: 8px; right: 8px; display: flex; gap: 6px; }
 #tools > * { min-height: 36px; padding: 4px 8px; border: 0; border-radius: 8px; background: #000a; color: #fff; font-size: 15px; }
 #speed, #sound { min-width: 44px; font-weight: 700; cursor: pointer; }
-#inv { position: absolute; top: 8px; left: 8px; max-width: calc(100% - 340px); padding: 6px 10px; border-radius: 8px; background: #000a; font-size: 14px; }
+/* The bag: one line of colour dot, name and count per block. */
+#inv { position: absolute; top: 8px; left: 8px; max-width: calc(100% - 340px); padding: 6px 10px; border-radius: 8px; background: #000a; font-size: 14px; white-space: nowrap; overflow: hidden; }
+#inv span { margin-left: 4px; }
+#inv i { display: inline-block; width: 10px; height: 10px; margin-right: 3px; border-radius: 50%; box-shadow: 0 0 0 1px #fff9; }
+#inv small { font-size: 11px; opacity: 0.85; }
 #result-stars { margin: 0 0 4px; font-size: 32px; letter-spacing: 4px; color: #f0a500; }
 #result-msg { margin: 0 0 8px; }
 #no-webgl { margin: 0; padding: 40px 24px; font-size: 18px; line-height: 1.5; }
-/* Phones in portrait: 3D view on top, panel below, everything inside one screen (the editor scrolls inside). */
-@media (max-width: 760px) and (orientation: portrait) {
-  /* minmax(0, …): a long code line scrolls inside the editor instead of widening the page */
-  #app { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(150px, 40%) minmax(0, 1fr); }
-  #console { height: 64px; }
-}
 /* Short screens (phones in landscape): smaller panel parts so the editor keeps room. */
 @media (max-height: 520px) {
   #panel { gap: 6px; padding: 6px; }
   #npc { padding: 6px 10px; font-size: 14px; }
   #console { height: 28vh; }
 }
+/* Phones in portrait and narrow windows: 3D view on top, panel below, everything inside one screen (the editor scrolls inside).
+   Width decides, not height: an open phone keyboard makes a portrait screen short, and it must stay stacked. */
+@media (max-width: 760px) and (orientation: portrait), (max-width: 560px) {
+  /* minmax(0, …): nothing inside widens the page */
+  #app { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(120px, 40%) minmax(0, 1fr); }
+  #panel { gap: 6px; padding: 6px; }
+  #console { height: 56px; }
+  #editor .cm-editor { font-size: 15px; }
+  /* Two lines of NPC text (what the kid last asked for first), a tap shows all of it. */
+  /* The bottom gap is a border: clipped text never shows in it. */
+  #npc { position: relative; display: flex; flex-direction: column; max-height: calc(2.7em + 12px); overflow: hidden; padding: 6px 10px 0; border-bottom: 6px solid #fff; font-size: 14px; line-height: 1.35; cursor: pointer; }
+  #npc #tip { order: -1; margin: 0; }
+  #npc.open { max-height: none; }
+  #npc.more:not(.open)::after { content: '▾'; position: absolute; right: 4px; bottom: 0; padding: 0 4px; border-radius: 6px; background: #fff; color: #666; }
+}
+/* The same with a phone keyboard open: the smallest 3D view and NPC box, so the editor keeps a few lines. */
+@media (max-width: 760px) and (orientation: portrait) and (max-height: 520px), (max-width: 560px) and (max-height: 520px) {
+  #app { grid-template-rows: 120px minmax(0, 1fr); }
+  #title { display: none; } /* the level picker still shows the level */
+  #npc { max-height: calc(1.35em + 12px); }
+  #console { height: 36px; }
+  #buttons button { min-height: 36px; padding: 6px; }
+}
 @media (max-width: 760px), (max-height: 520px) {
-  /* A small strip at the top (the camera keeps the robot mid-view, so it never covers it): stars over one line, then the buttons. */
-  #result { top: 6px; bottom: auto; display: grid; grid-template-columns: 1fr auto auto; align-items: center; column-gap: 8px; width: calc(100% - 12px); max-width: 480px; padding: 6px 6px 6px 12px; border-radius: 12px; font-size: 14px; text-align: left; }
+  /* A small strip at the bottom in place of the title chip, clear of the controls (the camera frames the robot above it). */
+  #result { top: auto; bottom: 6px; display: grid; grid-template-columns: 1fr auto auto; align-items: center; column-gap: 8px; width: calc(100% - 12px); max-width: 480px; padding: 6px 6px 6px 12px; border-radius: 12px; font-size: 14px; text-align: left; }
   #result-stars { margin: 0; font-size: 16px; letter-spacing: 0; }
   #result-msg { grid-row: 2; margin: 0; line-height: 1.3; }
   #result .wide { display: none; }
   #result #next { grid-area: 1 / 2 / 3; min-height: 36px; padding: 6px 10px; font-size: 14px; }
   #result #close { grid-area: 1 / 3 / 3; position: static; }
-  #inv { top: 52px; max-width: calc(100% - 16px); }
+  #stage:has(#result:not([hidden])) #title { visibility: hidden; }
+  #inv { top: 52px; left: 4px; max-width: calc(100% - 8px); padding: 4px 6px; font-size: 12px; }
+  #inv span { margin-left: 0; }
+  #inv i { width: 8px; height: 8px; margin-right: 2px; }
   #tools { gap: 4px; }
   #note { left: 6px; right: 6px; bottom: 6px; width: auto; max-width: none; transform: none; font-size: 13px; }
   #stage:has(#note:not([hidden])) #title { visibility: hidden; } /* the banner takes the title chip's place */

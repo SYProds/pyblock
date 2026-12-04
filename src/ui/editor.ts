@@ -55,6 +55,7 @@ export function createEditor(parent: HTMLElement, doc: string) {
       indentUnit.of('    '),
       keymap.of([indentWithTab]),
       straightQuotes,
+      EditorView.lineWrapping, // a long line (level 10's colour list) stays in view on a phone
       // Phone keyboards would capitalise 'bot' and auto-correct code.
       EditorView.contentAttributes.of({ autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false' }),
     ],
