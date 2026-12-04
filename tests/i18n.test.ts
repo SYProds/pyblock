@@ -26,6 +26,12 @@ for (const lang of Object.keys(LANGS) as Lang[]) {
     });
 }
 
+test('NPC lines stay short enough for a 390px phone bubble', () => {
+  for (const lang of Object.keys(LANGS) as Lang[])
+    for (const [id, l] of Object.entries(TABLES[lang].levels))
+      expect([...l.npc].length, `${lang} level ${id}`).toBeLessThanOrEqual(['ja', 'zh', 'ko'].includes(lang) ? 70 : 130);
+});
+
 test('pickLang: URL first, then the saved choice, then the browser, then English', () => {
   expect(pickLang('?lang=ja', 'fr', ['ko-KR'])).toBe('ja');
   expect(pickLang('?lang=xx', 'fr', ['ko-KR'])).toBe('fr');

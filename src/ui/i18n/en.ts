@@ -144,19 +144,19 @@ export const en: Strings = {
     },
     7: {
       title: 'Ore or Hole?',
-      npc: "Every square has an ore block in the way or a hole in the floor. It changes each run, so look ahead and pick what to do! Don't dig the brick step, just climb it.",
+      npc: 'Most squares have ore or a hole, and it changes each run! Look ahead, then choose. Climb the brick step, don\'t dig it.',
       hints: [
         "If it's ore, dig it; if not, place a plank; then take a step. Do that for every square.",
-        'if bot.look() == "ore": asks "Is the square in front ore?" If yes, the line right under if runs; if not, the lines under else: run.',
-        'Write else: lined up with if, and put this line under it: bot.place("plank", "down"). The bot.move() after the loop is the last step onto the flag.',
+        'if bot.look() == "ore": asks "Is the square in front ore?" If yes, the line under if runs; if not, the line under else: runs.',
+        'Write else: lined up with if, and put this line under it: bot.place("plank", "down")',
       ],
     },
     8: {
       title: 'All the Way to the Wall',
-      npc: 'The wall is a different distance away every run! It is low, so a robot that keeps going climbs right over it. Make it stop when it sees bricks.',
+      npc: 'The wall\'s distance changes every run, and it\'s low, so a robot that keeps going climbs over. Make it stop at bricks.',
       hints: [
         "Don't count squares. Just check whether the square in front is brick.",
-        'Lines under while condition: repeat as long as the condition is true. == means equal, != means not equal.',
+        'The lines indented under while repeat as long as the condition is true. == means equal, != means not equal.',
         'Change just the ==: while bot.look() != "brick":',
       ],
     },
@@ -175,21 +175,21 @@ export const en: Strings = {
       hints: [
         'The order is red, orange, yellow, green, blue. Add more colours to the list.',
         'A list holds several values inside [ ], separated by commas. The line for c in colors: puts each value into c in turn.',
-        'Add three more colours: colors = ["red", "orange", "yellow", ...]',
+        'Add all five colours: colors = ["red", "orange", "yellow", "green", "blue"]',
       ],
     },
     11: {
       title: 'Three Pillars',
-      npc: 'Build three identical pillars on the see-through spots to the right of the path! How to build one is already written in a function. Call it wherever a pillar goes.',
+      npc: 'Build three same pillars on the see-through spots right of the path! The function knows how, so call it for each one.',
       hints: [
         "Follow the path and call the function each time a pillar spot is on the robot's right. The path turns left once.",
-        'The indented lines under def pillar(): are the function. Every time you write pillar(), all of them run. bot.place("stone", "up") puts a stone in the square just above the one in front.',
+        'The indented lines under def pillar(): are the function. Every time you write pillar(), all of them run.',
         'After pillar(), keep going: bot.move("forward", 3), pillar(), bot.turn("left"), bot.move("forward", 2), pillar()',
       ],
     },
     12: {
       title: 'Colour Bridge',
-      npc: 'Build a bridge on the see-through spots: 3 red, 2 blue, then 1 yellow! Give the function values and it builds something different each time.',
+      npc: 'Bridge the see-through spots: 3 red, 2 blue, 1 yellow! Give the function values and it builds differently each call.',
       hints: [
         'Call the same function three times. Only the colour and the length change. Turn where the bridge bends.',
         'block and n in the brackets after the function name are parameters. Calling bridge("blue", 2) makes block blue and n 2.',

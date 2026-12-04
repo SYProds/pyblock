@@ -4,7 +4,7 @@ export const es: Strings = {
   ui: {
     language: 'Idioma',
     run: '▶ Ejecutar',
-    stop: '■ Parar',
+    stop: '■ Detener',
     hint: 'Pista',
     next: 'Siguiente nivel ▶',
     success: '¡Lo lograste! Objetivo cumplido.',
@@ -14,21 +14,21 @@ export const es: Strings = {
     passed: '¡Te pasaste de la bandera! Haz que el robot se pare en la bandera.',
     water: '¡Hay agua delante! Para ahí o gira.',
     edge: '¡Un paso más y saldrías del mapa!',
-    hole: '¡Hay un hueco profundo delante! Para ahí o gira.',
+    hole: '¡Hay un agujero profundo delante! Para ahí o gira.',
     waterPlace: (b: string) => `¡Hay agua delante! Rellénala con un bloque. Ejemplo: bot.place("${b}", "down")`,
-    holePlace: (b: string) => `¡Hay un hueco profundo delante! Rellénalo con un bloque. Ejemplo: bot.place("${b}", "down")`,
+    holePlace: (b: string) => `¡Hay un agujero profundo delante! Rellénalo con un bloque. Ejemplo: bot.place("${b}", "down")`,
     placeFull: 'Ya hay un bloque ahí, no puedes poner otro.',
     placeNone: '¡No tienes ese bloque! Solo puedes poner los que llevas.',
-    digEmpty: 'No hay nada que excavar ahí. Ese lugar está vacío.',
+    digEmpty: 'No hay nada que excavar ahí. Esa casilla está vacía.',
     digHard: '¡Este bloque es demasiado duro para excavarlo!',
-    outside: '¡Ese lugar está fuera del mapa!',
+    outside: '¡Esa casilla está fuera del mapa!',
     wall: '¡Ese bloque es demasiado alto para subir!',
     stopped: 'Detenido.',
-    empty: 'El cuadro de código está vacío. Escribe una orden que empiece con bot.',
+    empty: 'El cuadro de código está vacío. Escribe un comando que empiece con bot.',
     npcSuccess: '¡Muy bien! ¿Vamos al siguiente nivel?',
     npcAllDone: '¡Superaste todos los niveles! ¡Increíble!',
     level: (id: number, title: string) => `Nivel ${id}: ${title}`,
-    allDone: '¡Superaste todos los niveles! Pronto habrá más.',
+    allDone: '¡Has completado todos los niveles! Pronto habrá más.',
     noWebgl: 'Este dispositivo no puede mostrar la vista 3D. Prueba con otro navegador u ordenador.',
     lines: (n: number) => `¡Lo lograste en ${n} ${n === 1 ? 'línea' : 'líneas'}!`,
     moreStars: (n: number) => `3 estrellas: ${n} ${n === 1 ? 'línea' : 'líneas'} o menos`,
@@ -43,7 +43,7 @@ export const es: Strings = {
     SyntaxError: 'Python no entiende esta línea. Revisa los paréntesis (), las comillas "", las comas (,), los dos puntos (:) y la sangría.',
     IndentationError: 'La sangría no coincide. Las líneas del mismo bloque necesitan el mismo número de espacios delante.',
     NameError: (name: string) => `Nombre desconocido: ${name}. Revisa cómo se escribe y pon el texto entre comillas ("").`,
-    noBotPrefix: (example: string) => `Escribe bot. delante de las órdenes. Ejemplo: ${example}`,
+    noBotPrefix: (example: string) => `Escribe bot. delante de los comandos. Ejemplo: ${example}`,
     botCase: 'Escribe bot en minúsculas. Ejemplo: bot.move("forward")',
     TypeError: 'La cantidad o el tipo de valores no encaja. Revisa lo que hay entre paréntesis.',
     botArgs: {
@@ -56,7 +56,7 @@ export const es: Strings = {
       count: 'bot.count acepta el nombre de un bloque. Ejemplo: bot.count("plank")',
     },
     botAttr: (name: string, sug: string | null) =>
-      sug ? `No existe esa orden: bot.${name}. ¿Quisiste decir bot.${sug}?` : `No existe esa orden: bot.${name}. Órdenes de bot: move, turn, say, place, dig, look, count.`,
+      sug ? `No existe ese comando: bot.${name}. ¿Quisiste decir bot.${sug}?` : `No existe ese comando: bot.${name}. Comandos de bot: move, turn, say, place, dig, look, count.`,
     turnWord: (side: string) => `Para girar, escribe bot.turn("${side}"). bot.move solo acepta 'forward' (adelante) o 'back' (atrás).`,
     attr: (obj: string, name: string) => `${obj} no tiene ${name}. Revisa cómo se escribe.`,
     ZeroDivisionError: 'No se puede dividir entre 0.',
@@ -65,15 +65,15 @@ export const es: Strings = {
     side: (given: string, sug: string | null) =>
       sug ? `Dirección desconocida: ${given}. ¿Quisiste decir '${sug}'?` : `Dirección desconocida: ${given}. Usa 'left' (izquierda) o 'right' (derecha).`,
     where: (given: string, sug: string | null) =>
-      sug ? `Lugar desconocido: ${given}. ¿Quisiste decir '${sug}'?` : `Lugar desconocido: ${given}. Usa 'forward' (la casilla de delante), 'up' (encima de esa casilla) o 'down' (debajo de esa casilla).`,
+      sug ? `Casilla desconocida: ${given}. ¿Quisiste decir '${sug}'?` : `Casilla desconocida: ${given}. Usa 'forward' (la casilla de delante), 'up' (encima de esa casilla) o 'down' (debajo de esa casilla).`,
     block: (given: string, sug: string | null) =>
       sug ? `Bloque desconocido: ${given}. ¿Quisiste decir '${sug}'?` : `Bloque desconocido: ${given}. Escribe el nombre del bloque entre comillas. Ejemplo: bot.place("plank")`,
     missingComma: (given: string) => `Parece que falta una coma (,) entre los nombres de tu lista: ${given}`,
     directionNum: (given: string) => `Primero va la dirección: 'forward' o 'back'. El número va segundo, así: bot.move("forward", ${given}).`,
     steps: (given: string) => `Escribe el número de casillas sin comillas, 1 o más. Ejemplo: bot.move("forward", 6) (escribiste: ${given})`,
-    locked: (name: string) => `Todavía no puedes usar esta orden en este nivel: bot.${name}`,
+    locked: (name: string) => `Todavía no puedes usar este comando en este nivel: bot.${name}`,
     tired: '¡El robot está agotado! Quizás hay un bucle que nunca termina.',
-    tooMany: '¡Más de 2.000 pasos! Las órdenes del robot y print cuentan juntas, hasta 2.000. Busca un bucle que nunca termine.',
+    tooMany: '¡Más de 2.000 pasos! Los comandos del robot y print cuentan juntas, hasta 2.000. Busca un bucle que nunca termine.',
     input: 'input() no funciona aquí. Escribe el valor directamente en tu código.',
     strNum: 'No puedes sumar texto y un número directamente. Usa str(número) o un f-string.',
     IndexError: 'Esa posición no está en la lista. Las posiciones empiezan en 0.',
@@ -108,7 +108,7 @@ export const es: Strings = {
     },
     3: {
       title: 'El puente largo',
-      npc: '¡Qué puente tan largo! El número entre paréntesis es cuántas casillas avanzas de una vez. ¿Cuántas hay hasta la bandera?',
+      npc: '¡Qué puente tan largo! El número entre paréntesis dice cuántas casillas avanzas. ¿Cuántas hay hasta la bandera?',
       hints: [
         'Cuenta las casillas entre el robot y la bandera.',
         'El segundo valor de bot.move es el número de casillas. Con una línea puedes avanzar muchas.',
@@ -144,16 +144,16 @@ export const es: Strings = {
     },
     7: {
       title: '¿Mineral o agujero?',
-      npc: 'Cada casilla tiene un mineral que tapa el paso o un agujero. Cambia en cada ejecución: ¡mira delante y decide qué hacer! No caves el escalón de ladrillo, solo súbelo.',
+      npc: 'Casi todas las casillas tienen mineral o agujero y cambian cada vez. ¡Mira y elige! No caves el escalón de ladrillo: súbelo.',
       hints: [
         'Si es mineral, cávalo; si no, pon un tablón; luego da un paso. Hazlo en cada casilla.',
-        'if bot.look() == "ore": pregunta «¿la casilla de delante es mineral?». Si lo es, se ejecuta la línea justo debajo de if; si no, las de debajo de else:.',
-        'Escribe else: alineado con if y pon debajo esta línea: bot.place("plank", "down"). El bot.move() después del bucle es el último paso hasta la bandera.',
+        'if bot.look() == "ore": pregunta «¿la casilla de delante es mineral?». Si lo es, se ejecuta la línea bajo if; si no, la de else:.',
+        'Escribe else: alineado con if y pon debajo esta línea: bot.place("plank", "down")',
       ],
     },
     8: {
       title: 'Hasta el muro',
-      npc: '¡La distancia al muro cambia en cada ejecución! El muro es bajo: si el robot no para, se sube encima y sigue. Haz que pare cuando vea ladrillos.',
+      npc: 'La distancia al muro cambia en cada ejecución. Es bajo: si el robot no para, lo sube. ¡Haz que pare al ver ladrillos!',
       hints: [
         'No cuentes casillas. Solo mira si la casilla de delante es de ladrillo.',
         'Las líneas bajo while condición: se repiten mientras la condición se cumpla. == significa igual y != significa distinto.',
@@ -162,7 +162,7 @@ export const es: Strings = {
     },
     9: {
       title: 'Contar minerales',
-      npc: '¡Recorre el pasillo hasta el final, cava los minerales por el camino y di cuántos cavaste! El número cambia en cada ejecución.',
+      npc: '¡Recorre el pasillo hasta el final, cava los minerales y di cuántos cavaste! El número cambia en cada ejecución.',
       hints: [
         'Mira cada casilla; si es mineral, cávalo y suma uno. Al llegar, di cuántos contaste.',
         'Una variable es una caja que guarda un valor. n = n + 1 hace que el valor de n crezca en 1.',
@@ -171,25 +171,25 @@ export const es: Strings = {
     },
     10: {
       title: 'Muro arcoíris',
-      npc: '¡Llena los huecos transparentes con bloques del arcoíris! Pon nombres de colores en la lista y el bucle los usa uno por uno.',
+      npc: '¡Llena las casillas transparentes con bloques del arcoíris! Pon colores en la lista y el bucle los usa uno por uno.',
       hints: [
         'El orden es rojo, naranja, amarillo, verde y azul. Añade más colores a la lista.',
-        'Una lista guarda varios valores entre [ ], separados por comas. La línea for c in colors: pone cada valor en c, uno tras otro.',
-        'Añade tres colores más: colors = ["red", "orange", "yellow", ...]',
+        'Una lista guarda varios valores entre [ ], separados por comas. for c in colors: pone cada valor en c, uno tras otro.',
+        'Añade todos los colores: colors = ["red", "orange", "yellow", "green", "blue"]',
       ],
     },
     11: {
       title: 'Tres columnas',
-      npc: '¡Construye tres columnas iguales en los huecos transparentes a la derecha del camino! Cómo hacer una ya está escrito en una función. Llámala donde vaya cada columna.',
+      npc: '¡Haz tres columnas iguales en las casillas transparentes a la derecha del camino! La función sabe cómo: llámala en cada una.',
       hints: [
-        'Sigue el camino y llama a la función cada vez que un hueco de columna quede a la derecha del robot. El camino gira a la izquierda una vez.',
-        'Las líneas con sangría bajo def pillar(): son la función. Cada vez que escribes pillar(), se ejecutan todas. bot.place("stone", "up") pone una piedra en la casilla justo encima de la de delante.',
+        'Sigue el camino y llama a la función cada vez que una casilla de columna quede a la derecha del robot. El camino gira a la izquierda una vez.',
+        'Las líneas con sangría bajo def pillar(): son la función. Cada vez que escribes pillar(), se ejecutan todas.',
         'Después de pillar(), sigue así: bot.move("forward", 3), pillar(), bot.turn("left"), bot.move("forward", 2), pillar()',
       ],
     },
     12: {
       title: 'Puente de colores',
-      npc: '¡Construye un puente en los huecos transparentes: 3 rojos, 2 azules y 1 amarillo! Si le das valores a la función, construye algo distinto cada vez.',
+      npc: '¡Haz un puente en las casillas transparentes: 3 rojos, 2 azules y 1 amarillo! Pásale valores a la función y cambia cada vez.',
       hints: [
         'Llama a la misma función tres veces. Solo cambian el color y el largo. Gira donde el puente dobla.',
         'block y n, entre los paréntesis tras el nombre de la función, son parámetros. Al llamar bridge("blue", 2), block vale blue y n vale 2.',

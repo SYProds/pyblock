@@ -58,19 +58,19 @@ export const zh: Strings = {
     },
     botAttr: (name: string, sug: string | null) =>
       sug ? `没有这个命令：bot.${name}。你是想用 bot.${sug} 吗？` : `没有这个命令：bot.${name}。bot 的命令：move、turn、say、place、dig、look、count。`,
-    turnWord: (side: string) => `转身要写 bot.turn("${side}")。bot.move 里只能放 'forward'(前) 或 'back'(后)。`,
+    turnWord: (side: string) => `转身要写 bot.turn("${side}")。bot.move 里只能放 'forward'（前） 或 'back'（后）。`,
     attr: (obj: string, name: string) => `${obj} 没有 ${name}。检查一下拼写。`,
     ZeroDivisionError: '不能除以 0。',
     direction: (given: string, sug: string | null) =>
-      sug ? `不认识的方向：${given}。你是想写 '${sug}' 吗？` : `不认识的方向：${given}。请用 'forward'(前) 或 'back'(后)。`,
+      sug ? `不认识的方向：${given}。你是想写 '${sug}' 吗？` : `不认识的方向：${given}。请用 'forward'（前） 或 'back'（后）。`,
     side: (given: string, sug: string | null) =>
-      sug ? `不认识的方向：${given}。你是想写 '${sug}' 吗？` : `不认识的方向：${given}。请用 'left'(左) 或 'right'(右)。`,
+      sug ? `不认识的方向：${given}。你是想写 '${sug}' 吗？` : `不认识的方向：${given}。请用 'left'（左） 或 'right'（右）。`,
     where: (given: string, sug: string | null) =>
-      sug ? `不认识的位置：${given}。你是想写 '${sug}' 吗？` : `不认识的位置：${given}。请用 'forward'(前面一格)、'up'(前面一格的上方) 或 'down'(前面一格的下方)。`,
+      sug ? `不认识的位置：${given}。你是想写 '${sug}' 吗？` : `不认识的位置：${given}。请用 'forward'（前面一格）、'up'（前面一格的上方） 或 'down'（前面一格的下方）。`,
     block: (given: string, sug: string | null) =>
       sug ? `不认识的方块：${given}。你是想写 '${sug}' 吗？` : `不认识的方块：${given}。方块名字要放在引号里。例如：bot.place("plank")`,
     missingComma: (given: string) => `列表里的名字之间好像少了逗号 (,)：${given}`,
-    directionNum: (given: string) => `方向的位置要写 'forward' 或 'back'。格数放在第二个，像 bot.move("forward", ${given}) 这样。`,
+    directionNum: (given: string) => `第一个值要写 'forward' 或 'back'。格数放在第二个，像 bot.move("forward", ${given}) 这样。`,
     steps: (given: string) => `格数要写成不带引号、大于等于 1 的数字。例如：bot.move("forward", 6)（现在的值：${given}）`,
     locked: (name: string) => `这一关还不能用这个命令：bot.${name}`,
     tired: '机器人累坏了！可能有一个永远不会结束的循环。',
@@ -91,7 +91,7 @@ export const zh: Strings = {
   levels: {
     1: {
       title: '第一步',
-      npc: "旗子就在机器人正前方！把 'back'(后) 改成 'forward'(前) 试试？",
+      npc: "旗子就在机器人正前方！把 'back'（后） 改成 'forward'（前） 试试？",
       hints: [
         '旗子就在机器人面朝的方向。只要走一格！',
         'bot.move 括号里的词就是方向：forward 是前，back 是后！',
@@ -129,7 +129,7 @@ export const zh: Strings = {
       title: '木板桥',
       npc: '水有六格那么长！for 循环可以把放木板和走一步重复好多次。要重复几次呢？',
       hints: [
-        '数一数过河要几块木板。放完最后一块后，再走一步到旗子！',
+        '数一数过河要几块木板。放完最后一块，再走一步到旗子！',
         'for i in range(6): 下面缩进的行会重复 6 次。循环结束后要做的事不缩进。',
         '这样改：for i in range(6):，再在循环外面的最后加上 bot.move()',
       ],
@@ -145,11 +145,11 @@ export const zh: Strings = {
     },
     7: {
       title: '矿石还是坑？',
-      npc: '每一格不是有矿石挡路，就是地上有个坑。每次运行都会变，所以先看前面再决定做什么！砖块台阶别挖，直接走上去。',
+      npc: '大部分格子不是有矿石挡路，就是有个坑，每次运行都会变。先看前面再决定！砖块台阶别挖，直接走上去。',
       hints: [
         '是矿石就挖掉，不是就放木板，然后走一格。每一格都这样做。',
-        'if bot.look() == "ore": 是在问“前面一格是矿石吗？”。是的话执行 if 正下方的行，不是就执行 else: 下面的行。',
-        '和 if 对齐写一行 else:，在它下面放这一行：bot.place("plank", "down")。循环后面的 bot.move() 是走上旗子的最后一步。',
+        'if bot.look() == "ore": 是在问“前面一格是矿石吗？”。是的话执行 if 下面的行，不是就执行 else: 下面的行。',
+        '和 if 对齐写一行 else:，在它下面放这一行：bot.place("plank", "down")',
       ],
     },
     8: {
@@ -175,24 +175,24 @@ export const zh: Strings = {
       npc: '在半透明的位置放上彩虹色的方块！把颜色名放进列表，循环会一个一个拿出来用。',
       hints: [
         '顺序是红、橙、黄、绿、蓝。往列表里多放几种颜色。',
-        '列表就是在 [ ] 里用逗号隔开的好几个值。for c in colors: 会把值一个一个放进 c 来重复。',
-        '再加三种颜色：colors = ["red", "orange", "yellow", ...]',
+        '列表就是在 [ ] 里用逗号隔开的几个值。for c in colors: 会把值一个一个放进 c 来重复。',
+        '再加三种颜色：colors = ["red", "orange", "yellow", "green", "blue"]',
       ],
     },
     11: {
       title: '三根柱子',
-      npc: '在路右边的半透明位置立三根一样的柱子！立柱子的方法已经写在函数里了。哪里要柱子，就在哪里调用它。',
+      npc: '在路右边的半透明位置立三根一样的柱子！立法已经写在函数里了，哪里要柱子就在哪里调用它。',
       hints: [
         '沿着路走，每当柱子的位置在机器人右边时就调用函数。路中间会向左拐一次。',
-        'def pillar(): 下面缩进的行就是函数。每次写 pillar() 调用它，这些行都会执行。bot.place("stone", "up") 会把石头放在前面一格的正上方。',
+        'def pillar(): 下面缩进的行就是函数。每次写 pillar() 调用它，这些行都会执行。',
         '在 pillar() 后面接着写：bot.move("forward", 3), pillar(), bot.turn("left"), bot.move("forward", 2), pillar()',
       ],
     },
     12: {
       title: '彩色的桥',
-      npc: '在半透明的位置用红色 3 格、蓝色 2 格、黄色 1 格搭一座桥！给函数传不同的值，每次调用就能造出不同的样子。',
+      npc: '在半透明的位置搭桥：红色 3 格、蓝色 2 格、黄色 1 格！给函数传不同的值，每次就能造出不同的样子。',
       hints: [
-        '调用同一个函数三次就行。每次只有颜色和格数不一样。桥拐弯的地方要转身。',
+        '调用同一个函数三次就行，只有颜色和格数不同。桥拐弯的地方要转身。',
         '函数名后面括号里的 block 和 n 是参数。调用 bridge("blue", 2) 时，block 就是 blue，n 就是 2。',
         '在 bridge("red", 3) 后面：bot.turn("right"), bridge("blue", 2), bot.turn("left"), bridge("yellow", 1)',
       ],
