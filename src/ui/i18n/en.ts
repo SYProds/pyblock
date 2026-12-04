@@ -68,6 +68,9 @@ export const en: Strings = {
     resetAsk: 'Start code? Tap again',
     lastHint: 'last hint',
     chipWhere: 'First tap the spot in your code where it goes, then tap the chip.',
+    chipWhereWord: (chip: string, word: string) => `The ${chip} chip takes the place of a word in quotes. Tap this word in your code, then tap the chip: ${word}`,
+    chipWhereList: (last: string) => `Colour chips go inside the [ ]. Tap right after ${last}, then tap the chip.`,
+    chipWhereLine: 'First tap the line the chip goes after. It goes in below that line.',
     undo: 'Undo',
   },
   err: {
@@ -239,10 +242,10 @@ export const en: Strings = {
   chips: {
     '"forward"': 'Forward: the way the robot is facing.',
     'bot.turn("right")': 'Turns the robot to its right, on the spot.',
-    'bot.move("forward", 3)': 'Moves 3 squares forward. The second value is how many squares.',
+    'bot.move("forward", 3)': 'Moves 3 squares forward. The second value is how many squares. (The 3 is only an example: change it to what you need.)',
     'bot.place("plank", "down")': 'Puts a plank below the square ahead. Use it to fill water or a hole.',
     'bot.dig()': 'Digs out the block ahead. It goes into the bag.',
-    'for i in range(3):': 'Repeats the indented lines below 3 times.',
+    'for i in range(3):': 'Repeats the indented lines below 3 times. (The 3 is only an example: change it to what you need.)',
     'bot.turn("left")': 'Turns the robot to its left, on the spot.',
     'bot.look()': 'Tells you the name of the block ahead.',
     'if bot.look() == "ore":': 'Runs the indented lines below only when the block ahead is ore.',

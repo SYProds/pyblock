@@ -68,6 +68,9 @@ export const ko = {
     resetAsk: '처음 코드로? 한 번 더 눌러요',
     lastHint: '마지막 힌트',
     chipWhere: '먼저 코드에서 넣을 자리를 누른 다음 칩을 눌러요.',
+    chipWhereWord: (chip: string, word: string) => `${chip} 칩은 바꿀 글자 자리에 들어가요. 코드에서 이 글자를 누른 다음 칩을 눌러요: ${word}`,
+    chipWhereList: (last: string) => `색 칩은 [ ] 안에 넣어요. ${last} 바로 뒤를 누른 다음 칩을 눌러요.`,
+    chipWhereLine: '칩이 들어갈 줄을 먼저 눌러요. 그 줄 아래에 들어가요.',
     undo: '되돌리기',
   },
   err: {
@@ -240,10 +243,10 @@ export const ko = {
   chips: {
     '"forward"': '앞쪽이라는 뜻이에요. 로봇이 바라보는 쪽이에요.',
     'bot.turn("right")': '그 자리에서 오른쪽으로 몸을 돌려요.',
-    'bot.move("forward", 3)': '앞으로 3칸 가요. 두 번째 값이 칸 수예요.',
+    'bot.move("forward", 3)': '앞으로 3칸 가요. 두 번째 값이 칸 수예요. (숫자 3은 예시예요. 필요한 만큼 바꿔요.)',
     'bot.place("plank", "down")': '앞 칸 아래에 판자를 놓아요. 물이나 구멍을 메울 때 써요.',
     'bot.dig()': '앞 칸의 블록을 캐요. 캔 블록은 가방에 들어가요.',
-    'for i in range(3):': '아래에 들여쓴 줄들을 3번 반복해요.',
+    'for i in range(3):': '아래에 들여쓴 줄들을 3번 반복해요. (숫자 3은 예시예요. 필요한 만큼 바꿔요.)',
     'bot.turn("left")': '그 자리에서 왼쪽으로 몸을 돌려요.',
     'bot.look()': '앞 칸에 있는 블록의 이름을 알려 줘요.',
     'if bot.look() == "ore":': '앞 칸이 광석일 때만 아래에 들여쓴 줄을 실행해요.',

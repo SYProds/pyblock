@@ -72,6 +72,8 @@ export function createHud() {
       $('tip').hidden = !tip;
       more();
     },
+    /** On a phone: the NPC box shows all of its text (open) or its first two lines. */
+    openNpc: (on: boolean) => npc.classList.toggle('open', on),
     /** A new level: the NPC box closes and ↺ forgets any question or undo. */
     newLevel() {
       npc.classList.remove('open');

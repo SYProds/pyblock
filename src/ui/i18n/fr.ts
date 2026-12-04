@@ -68,6 +68,9 @@ export const fr: Strings = {
     resetAsk: 'Code de départ ? Touche encore',
     lastHint: 'dernier indice',
     chipWhere: "Touche d'abord l'endroit de ton code où ça va, puis touche le bouton.",
+    chipWhereWord: (chip: string, word: string) => `Le bouton ${chip} remplace un mot entre guillemets. Touche ce mot dans ton code, puis touche le bouton : ${word}`,
+    chipWhereList: (last: string) => `Les boutons de couleur vont dans les [ ]. Touche juste après ${last}, puis touche le bouton.`,
+    chipWhereLine: "Touche d'abord la ligne où ça va. Ça se met en dessous de cette ligne.",
     undo: 'Annuler',
   },
   err: {
@@ -239,10 +242,10 @@ export const fr: Strings = {
   chips: {
     '"forward"': 'Devant : là où regarde le robot.',
     'bot.turn("right")': 'Tourne le robot vers sa droite, sur place.',
-    'bot.move("forward", 3)': 'Avance de 3 cases. La deuxième valeur, c\'est le nombre de cases.',
+    'bot.move("forward", 3)': 'Avance de 3 cases. La deuxième valeur, c\'est le nombre de cases. (Le 3 n\'est qu\'un exemple : change-le selon ce qu\'il te faut.)',
     'bot.place("plank", "down")': 'Pose une planche sous la case de devant. Ça sert à boucher l\'eau ou un trou.',
     'bot.dig()': 'Creuse le bloc de devant. Il va dans le sac.',
-    'for i in range(3):': 'Répète 3 fois les lignes indentées en dessous.',
+    'for i in range(3):': 'Répète 3 fois les lignes indentées en dessous. (Le 3 n\'est qu\'un exemple : change-le selon ce qu\'il te faut.)',
     'bot.turn("left")': 'Tourne le robot vers sa gauche, sur place.',
     'bot.look()': 'Te donne le nom du bloc de devant.',
     'if bot.look() == "ore":': 'Exécute les lignes indentées en dessous seulement si devant, c\'est du minerai.',

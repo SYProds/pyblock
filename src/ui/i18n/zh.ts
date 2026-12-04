@@ -69,6 +69,9 @@ export const zh: Strings = {
     resetAsk: '恢复初始代码？再点一次',
     lastHint: '最后一个提示',
     chipWhere: '先在代码里点一下要放的位置，再点这个按钮。',
+    chipWhereWord: (chip: string, word: string) => `${chip} 按钮会替换引号里的词。先在代码里点一下这个词，再点按钮：${word}`,
+    chipWhereList: (last: string) => `颜色按钮要放进 [ ] 里。先点一下 ${last} 的紧后面，再点按钮。`,
+    chipWhereLine: '先点一下要放的那一行，按钮的代码会放在那一行下面。',
     undo: '撤销',
   },
   err: {
@@ -240,10 +243,10 @@ export const zh: Strings = {
   chips: {
     '"forward"': '前方，也就是机器人面朝的方向。',
     'bot.turn("right")': '原地向右转。',
-    'bot.move("forward", 3)': '向前走 3 格。第二个值是格数。',
+    'bot.move("forward", 3)': '向前走 3 格。第二个值是格数。（3 只是例子，改成你需要的数。）',
     'bot.place("plank", "down")': '在前面那格的下方放一块木板。用来填水或坑。',
     'bot.dig()': '挖掉前面的方块。挖到的方块会放进背包。',
-    'for i in range(3):': '把下面缩进的几行重复 3 次。',
+    'for i in range(3):': '把下面缩进的几行重复 3 次。（3 只是例子，改成你需要的数。）',
     'bot.turn("left")': '原地向左转。',
     'bot.look()': '告诉你前面那格方块的名字。',
     'if bot.look() == "ore":': '只有前面是矿石时，才运行下面缩进的几行。',

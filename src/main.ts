@@ -10,6 +10,7 @@ import { Block, blockByName } from './shared/blocks';
 import { applyVariant, buildWorld, countLines, starsFor } from './shared/rules';
 import type { BotState, Facing, Level, RunEvent, RunResult } from './shared/types';
 import type { World } from './shared/world';
+import { chipWhere } from './ui/chips';
 import { createEditor } from './ui/editor';
 import { createHud } from './ui/hud';
 import { isUnlocked, loadProgress, saveStars } from './ui/progress';
@@ -238,6 +239,7 @@ function load(i: number) {
   hud.setChips(level.chips, (c) => {
     chipMissed = !editor.insert(c);
     chip = c;
+    hud.openNpc(false);
     showLevelText();
   });
   hud.newLevel();
@@ -259,7 +261,7 @@ function showLevelText() {
   // The goal stays; under it, what the kid last asked for: a chip's meaning or a hint.
   const hint = hintStep && `💡 ${hintStep}/3${hintStep === 3 ? ` — ${S.ui.lastHint}:` : ''} ${t.hints[hintStep - 1]}`;
   // A chip that found no spot first says where to tap (a phone shows the first two lines).
-  hud.setNpc(cheer ? S.ui[cheer] : t.npc, chip ? `${chipMissed ? `${S.ui.chipWhere}\n` : ''}${chip} → ${S.chips[chip]}` : hint || '');
+  hud.setNpc(cheer ? S.ui[cheer] : t.npc, chip ? `${chipMissed ? `${chipWhere(editor.getCode(), chip)}\n` : ''}${chip} → ${S.chips[chip]}` : hint || '');
 }
 
 /** Plays the demo code once on variant 0 with a see-through robot, then puts the level back (spec §6.2). Not a run: no result or message. */
@@ -296,6 +298,7 @@ async function run() {
   hud.hideResult();
   cheer = null; // a success line from an earlier run must not stay over this one
   chip = null;
+  hud.openNpc(false);
   showLevelText();
   // One concrete level per run: the worker, the page world, the flag and the messages all use it.
   setStage(applyVariant(level, level.variants ? Math.floor(Math.random() * level.variants.length) : 0));
@@ -380,6 +383,7 @@ hud.onHint(() => {
   hintStep = Math.min(3, hintStep + 1);
   cheer = null;
   chip = null;
+  hud.openNpc(true); // on a phone the whole hint shows, its code too, until the next run or chip
   showLevelText();
   // The kid's own run keeps going: a hint pressed during it is text only.
   const kidRun = !ghost && (replayer.playing || client.busy);

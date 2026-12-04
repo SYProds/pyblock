@@ -26,50 +26,88 @@ async function cursorAt(page: Page, n: number) {
   for (let i = 0; i < n; i++) await page.keyboard.press('ArrowRight');
 }
 
+/** Puts the cursor at the end of line n (1-based), the way a kid tapping there would (End would stop at the end of a wrapped row). */
+const endOf = async (page: Page, n: number) => cursorAt(page, (await lines(page)).slice(0, n).join('\n').length);
+
 test('a value chip waits for the kid to place the cursor, then swaps the string there (level 1)', async ({ page }) => {
   await page.goto('/?level=1');
   await tapChip(page, '"forward"');
   expect(await lines(page)).toEqual(['bot.move("back")', '']); // nothing went in
-  await expect(page.locator('#tip')).toContainText(S.ui.chipWhere);
+  await expect(page.locator('#tip')).toContainText(S.ui.chipWhereWord('"forward"', '"back"'));
   await cursorAt(page, 'bot.move("ba'.length);
   await tapChip(page, '"forward"');
   expect(await lines(page)).toEqual(['bot.move("forward")', '']);
-  await expect(page.locator('#tip')).not.toContainText(S.ui.chipWhere);
+  await expect(page.locator('#tip')).not.toContainText(S.ui.chipWhereWord('"forward"', '"back"'));
+  // The end of the line works too: its one string is swapped.
+  await setCode(page, 'bot.move("back")');
+  await endOf(page, 1);
+  await tapChip(page, '"forward"');
+  expect(await lines(page)).toEqual(['bot.move("forward")']);
 });
 
-test('word chips: while then != stay apart (level 8), a colour joins the list (level 10), else: lines up with its if (level 7)', async ({ page }) => {
+test('word chips: != swaps the line\'s == from the line end (level 8), a colour joins the list from after the ] (level 10)', async ({ page }) => {
   await page.goto('/?level=8');
+  await endOf(page, 1);
+  await tapChip(page, '!=');
+  expect(await lines(page)).toEqual(['while bot.look() != "brick":', '    bot.move()', '']);
+  await endOf(page, 3);
   await tapChip(page, 'while');
   await tapChip(page, '!=');
-  expect((await lines(page)).at(-1)).toBe('while != ');
+  expect((await lines(page)).at(-1)).toBe('while != '); // while and the operator stay apart
   await page.evaluate(() => (window as any).__pyblock.load(9)); // level 10
   await tapChip(page, '"yellow"');
   expect((await lines(page)).join('\n')).toBe(LEVELS[9].startCode); // no stray line
+  await expect(page.locator('#tip')).toContainText(S.ui.chipWhereList('"orange"'));
   await cursorAt(page, 'colors = ["red", "orange"'.length);
   await tapChip(page, '"yellow"');
   expect((await lines(page))[0]).toBe('colors = ["red", "orange", "yellow"]');
-  await page.evaluate(() => (window as any).__pyblock.load(6)); // level 7
-  await cursorAt(page, LEVELS[6].startCode.indexOf('bot.dig()') + 'bot.dig()'.length);
-  await tapChip(page, 'else:');
-  await tapChip(page, 'bot.place("plank", "down")');
-  expect((await lines(page)).slice(1, 6)).toEqual(['    if bot.look() == "ore":', '        bot.dig()', '    else:', '        bot.place("plank", "down")', '    bot.move()']);
+  await endOf(page, 1);
+  await tapChip(page, '"green"');
+  expect((await lines(page))[0]).toBe('colors = ["red", "orange", "yellow", "green"]');
 });
 
-test('a fresh level puts the cursor at the end of the start code, so a chip lands on a new line', async ({ page }) => {
-  await page.goto('/?level=2');
-  await page.locator('#chips button', { hasText: 'bot.turn("right")' }).click();
-  expect((await lines(page)).join('\n')).toBe(`${LEVELS[1].startCode}bot.turn("right")`);
+test('a line chip with no placed cursor puts nothing in and says to tap a line first (levels 2, 5)', async ({ page }) => {
+  for (const id of [2, 5]) {
+    await page.goto(`/?level=${id}`);
+    await tapChip(page, LEVELS[id - 1].chips[0]);
+    expect((await lines(page)).join('\n')).toBe(LEVELS[id - 1].startCode);
+    await expect(page.locator('#tip')).toContainText(S.ui.chipWhereLine);
+  }
+  // Tapped on the loop line, the for chip takes its place (level 5).
+  await cursorAt(page, 'for i in ran'.length);
+  await tapChip(page, 'for i in range(3):');
+  expect((await lines(page))[0]).toBe('for i in range(3):');
+  await expect(page.locator('#tip')).not.toContainText(S.ui.chipWhereLine);
+});
+
+test('level 7: else: then the plank line, with no cursor placed, makes code that solves the level', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('pyblock.speed', '2'));
+  await page.goto('/?level=7');
+  await tapChip(page, 'else:');
+  await tapChip(page, 'bot.place("plank", "down")');
+  expect((await lines(page)).join('\n')).toBe(LEVELS[6].reference);
+  await page.locator('#run').click();
+  await expect(page.locator('#result-stars')).toHaveText('★★★', { timeout: 30_000 });
 });
 
 for (const vp of [{ width: 390, height: 664 }, { width: 1280, height: 720 }])
-  test(`chips at ${vp.width}x${vp.height}: one row on a phone, at most two on a desktop, every level`, async ({ page }) => {
+  test(`chips at ${vp.width}x${vp.height}: at most two rows inside the screen on every level; on a phone 36 px tall, with 6 lines of code`, async ({ page }) => {
     await page.setViewportSize(vp);
     await page.goto('/');
     for (const [i, level] of LEVELS.entries()) {
       await page.evaluate((i) => (window as any).__pyblock.load(i), i);
       await expect(page.locator('#chips button')).toHaveCount(level.chips.length);
-      const tops = await page.locator('#chips button').evaluateAll((b) => [...new Set(b.map((e) => Math.round(e.getBoundingClientRect().top)))]);
-      expect(tops.length, `level ${level.id}`).toBeLessThanOrEqual(vp.width < 760 ? 1 : 2);
+      const m = await page.evaluate(() => {
+        const b = [...document.querySelectorAll('#chips button')].map((e) => e.getBoundingClientRect()), c = document.getElementById('chips')!;
+        const lineH = document.querySelector('.cm-line')!.getBoundingClientRect().height;
+        return { rows: new Set(b.map((r) => Math.round(r.top))).size, inside: b.every((r) => r.left >= 0 && r.right <= innerWidth), over: c.scrollWidth - c.clientWidth, h: Math.min(...b.map((r) => r.height)), lines: document.querySelector('.cm-scroller')!.getBoundingClientRect().height / lineH };
+      });
+      expect(m.rows, `level ${level.id}`).toBeLessThanOrEqual(2);
+      expect([m.inside, m.over], `level ${level.id}`).toEqual([true, 0]);
+      if (vp.width < 760) {
+        expect(m.h, `level ${level.id}`).toBeGreaterThanOrEqual(36);
+        expect(m.lines, `level ${level.id}`).toBeGreaterThanOrEqual(6);
+      }
     }
   });
 
@@ -227,19 +265,32 @@ test('a short portrait screen (keyboard open) stays stacked with a 3D view at le
   expect(p.top).toBeGreaterThanOrEqual(w.bottom - 1);
 });
 
-test('on a phone the NPC box is two lines until tapped, and the editor shows at least 8 lines', async ({ page }) => {
+test('on a phone the NPC box is two lines until tapped; a hint opens it whole until the next run', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 664 });
-  await page.goto('/?level=11');
-  await setCode(page, Array.from({ length: 12 }, (_, i) => `x${i} = ${i}`).join('\n'));
-  await page.locator('#hint').click(); // a hint over the goal: more than two lines
-  const lineH = await page.locator('.cm-line').first().evaluate((e) => e.getBoundingClientRect().height);
+  await page.goto('/?level=7');
   const rows = await page.locator('#goal').evaluate((e) => parseFloat(getComputedStyle(e).lineHeight));
   const box = await rect(page, '#npc');
   expect(box.height).toBeLessThanOrEqual(2 * rows + 24);
-  expect((await rect(page, '.cm-scroller')).height).toBeGreaterThanOrEqual(8 * lineH);
-  await page.locator('#npc').click();
-  await expect(page.locator('#tip')).toBeInViewport(); // the hint the kid asked for is what shows
-  expect((await rect(page, '#npc')).height).toBeGreaterThan(box.height);
+  for (let i = 0; i < 3; i++) await page.locator('#hint').click(); // the last hint ends with a line of code
+  await expect(page.locator('#npc')).toHaveClass(/open/);
+  await expect(page.locator('#tip')).toContainText('bot.place("plank", "down")');
+  const m = await page.locator('#npc').evaluate((e) => ({ clipped: e.scrollHeight - e.clientHeight, tip: document.getElementById('tip')!.getBoundingClientRect().bottom, box: e.getBoundingClientRect().bottom }));
+  expect(m.clipped).toBeLessThanOrEqual(1);
+  expect(m.tip).toBeLessThanOrEqual(m.box);
+  await expect(page.locator('#tip')).toBeInViewport({ ratio: 1 });
+  await page.locator('#run').click();
+  await expect(page.locator('#npc')).not.toHaveClass(/open/);
+  expect((await rect(page, '#npc')).height).toBeLessThanOrEqual(2 * rows + 24);
+});
+
+test('the 💡 button on a 360 px phone shows its word in every language', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 664 });
+  for (const lang of Object.keys(TABLES)) {
+    await page.goto(`/?lang=${lang}`);
+    await expect(page.locator('#hint')).toHaveText(`💡 ${TABLES[lang as keyof typeof TABLES].ui.hint}`);
+    const m = await page.evaluate(() => ['run', 'stop', 'hint'].map((id) => { const e = document.getElementById(id)!; return e.scrollWidth - e.clientWidth; }));
+    expect(m, lang).toEqual([0, 0, 0]);
+  }
 });
 
 test('a hint keeps the goal in view, and the third says it is the last', async ({ page }) => {

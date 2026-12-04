@@ -68,6 +68,9 @@ export const es: Strings = {
     resetAsk: '¿Código inicial? Toca otra vez',
     lastHint: 'última pista',
     chipWhere: 'Primero toca en tu código el sitio donde va y luego toca el botón.',
+    chipWhereWord: (chip: string, word: string) => `El botón ${chip} cambia una palabra entre comillas. Toca esta palabra en tu código y luego toca el botón: ${word}`,
+    chipWhereList: (last: string) => `Los botones de color van dentro de [ ]. Toca justo después de ${last} y luego toca el botón.`,
+    chipWhereLine: 'Primero toca la línea donde va. Se pone debajo de esa línea.',
     undo: 'Deshacer',
   },
   err: {
@@ -239,10 +242,10 @@ export const es: Strings = {
   chips: {
     '"forward"': 'Adelante: hacia donde mira el robot.',
     'bot.turn("right")': 'Gira el robot a la derecha, sin moverse.',
-    'bot.move("forward", 3)': 'Avanza 3 casillas. El segundo valor es cuántas casillas.',
+    'bot.move("forward", 3)': 'Avanza 3 casillas. El segundo valor es cuántas casillas. (El 3 es solo un ejemplo: cámbialo por lo que necesites.)',
     'bot.place("plank", "down")': 'Pone una tabla debajo de la casilla de delante. Sirve para tapar agua o un agujero.',
     'bot.dig()': 'Excava el bloque de delante. Va a la mochila.',
-    'for i in range(3):': 'Repite 3 veces las líneas con sangría de abajo.',
+    'for i in range(3):': 'Repite 3 veces las líneas con sangría de abajo. (El 3 es solo un ejemplo: cámbialo por lo que necesites.)',
     'bot.turn("left")': 'Gira el robot a la izquierda, sin moverse.',
     'bot.look()': 'Te dice el nombre del bloque de delante.',
     'if bot.look() == "ore":': 'Ejecuta las líneas con sangría de abajo solo si delante hay mineral.',
