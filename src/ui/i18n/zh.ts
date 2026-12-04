@@ -65,6 +65,7 @@ export const zh: Strings = {
     noWebgl: '这台设备无法显示 3D 画面。请换个浏览器或电脑试试。',
     lines: (n: number) => `用了 ${n} 行，成功！`,
     moreStars: (n: number) => `3 颗星需要不超过 ${n} 行`,
+    starGoal: (n: number) => `★★★ ≤ ${n} 行`,
     pickLevel: '选择关卡',
     speed: '速度',
     sound: '声音',

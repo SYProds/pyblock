@@ -64,6 +64,7 @@ export const ko = {
     noWebgl: '이 기기에서는 3D 화면을 켤 수 없어요. 다른 브라우저나 컴퓨터에서 열어 주세요.',
     lines: (n: number) => `${n}줄로 성공!`,
     moreStars: (n: number) => `별 3개는 ${n}줄 이하`,
+    starGoal: (n: number) => `★★★ ≤ ${n}줄`,
     pickLevel: '레벨 고르기',
     speed: '속도',
     sound: '소리',

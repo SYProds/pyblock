@@ -8,6 +8,7 @@ html[lang="ko"] { word-break: keep-all; overflow-wrap: anywhere; }
 #world { display: block; width: 100%; height: 100%; outline: none; touch-action: none; }
 #world:focus-visible { outline: 3px solid #ffcf3f; outline-offset: -3px; }
 #title { position: absolute; left: 12px; bottom: 12px; padding: 6px 12px; border-radius: 8px; background: #0009; font-weight: 600; }
+#title small { margin-left: 4px; font-size: 13px; font-weight: 400; color: #ffe08a; white-space: nowrap; }
 /* Long lines wrap; main.ts keeps the whole bubble inside the view. */
 #bubble { position: absolute; left: 0; top: 0; max-width: min(80%, 320px); padding: 6px 12px; border-radius: 12px; background: #fff; color: #222; font-size: 15px; text-align: center; pointer-events: none; }
 /* The demo banner over the 3D view, above the title chip. */

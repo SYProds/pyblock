@@ -63,9 +63,8 @@ let ghost = false; // a demo is playing: the robot is see-through
 let demoLines: string[] = []; // the code the demo runs, for its captions
 const demoSeen = new Set<number>(); // levels whose demo played on entry this page session
 
-// Phones and tablets have no keyboard to walk with: hide the avatar and keep the camera on the robot.
+// Phones and tablets have no keyboard to walk with: the avatar never shows there and the camera stays on the robot.
 const touch = matchMedia('(hover: none) and (pointer: coarse)').matches;
-view.avatar.visible = !touch;
 const controls = createAvatarControls({ avatar: view.avatar, orbit: view.orbit, canvas, getWorld: () => world, getSpawn: () => level.player });
 const yawOf = (f: Facing) => (-f * Math.PI) / 2;
 const startDist = view.orbit.dist, startPitch = view.orbit.pitch;
@@ -100,24 +99,27 @@ function setGhost(on: boolean) {
   showNote();
 }
 
-let helpUntil = 0; // the controls line shows until then, once per page
-/** The line over the 3D view: how to look around (the first time the kid touches the view), or the demo banner while a demo plays. */
+let helpUntil = 0; // the controls line shows until then
+/** The line over the 3D view: how to look around, or the demo banner while a demo plays. */
 const showNote = () => hud.setNote(performance.now() < helpUntil ? (touch ? S.ui.controlsTouch : S.ui.controls) : ghost ? S.ui.demo : null);
 function help() {
-  if (helpUntil) return;
   helpUntil = performance.now() + 5000;
   showNote();
   setTimeout(showNote, 5050);
 }
-canvas.addEventListener('pointerdown', help);
+// How to look around shows once at the first level start of the page (after its demo), and once at the first touch of the view or walk.
+let helpedAtStart = false, touched = false;
+const helpAtStart = () => helpedAtStart || ((helpedAtStart = true), help());
+const helpAtTouch = () => touched || ((touched = true), help());
+canvas.addEventListener('pointerdown', helpAtTouch);
 
 const [topOverlays, bottomOverlays] = [['tools', 'inv'], ['title', 'result', 'note']].map((ids) => ids.map((id) => document.getElementById(id)!));
 /** How far the overlays reach into the 3D view from its top and from its bottom (each as a full-width band), plus a margin. */
 function insets(): Insets {
-  const s = canvas.getBoundingClientRect(), ins = { top: 8, bottom: 8, left: 8, right: 8 };
+  const s = canvas.getBoundingClientRect(), m = 12, ins = { top: m, bottom: m, left: m, right: m };
   const shown = (o: HTMLElement) => !o.hidden && o.offsetParent !== null; // offsetParent: not display: none
-  for (const o of topOverlays) if (shown(o)) ins.top = Math.max(ins.top, o.getBoundingClientRect().bottom - s.top + 8);
-  for (const o of bottomOverlays) if (shown(o)) ins.bottom = Math.max(ins.bottom, s.bottom - o.getBoundingClientRect().top + 8);
+  for (const o of topOverlays) if (shown(o)) ins.top = Math.max(ins.top, o.getBoundingClientRect().bottom - s.top + m);
+  for (const o of bottomOverlays) if (shown(o)) ins.bottom = Math.max(ins.bottom, s.bottom - o.getBoundingClientRect().top + m);
   return ins;
 }
 
@@ -226,6 +228,7 @@ function load(i: number) {
   try { localStorage.setItem('pyblock.level', String(level.id)); } catch {}
   setStage(applyVariant(level, 0)); // variant 0 until a run picks one
   controls.place(level.player);
+  view.avatar.visible = false; // until the kid walks: it would stand on the path
   view.orbit.yaw = yawOf(level.bot.facing) + (level.cameraYaw ?? 0.35); // start behind the robot so "forward" points into the screen
   view.orbit.pitch = startPitch;
   view.orbit.dist = startDist; // no zoom: the camera frames the robot, the flag and the ghost boxes
@@ -250,13 +253,13 @@ function load(i: number) {
   editor.setCode(level.startCode);
   if (level.demo && !demoSeen.has(level.id)) {
     demoSeen.add(level.id);
-    playDemo();
-  }
+    playDemo().then(helpAtStart);
+  } else helpAtStart();
 }
 
 function showLevelText() {
   const t = S.levels[level.id];
-  hud.setTitle(S.ui.level(level.id, t.title));
+  hud.setTitle(S.ui.level(level.id, t.title), S.ui.starGoal(level.stars[0]));
   hud.setSpeed(fast ? '×2' : '×1');
   // The goal stays; under it, what the kid last asked for: a chip's meaning or a hint.
   const hint = hintStep && `💡 ${hintStep}/3${hintStep === 3 ? ` — ${S.ui.lastHint}:` : ''} ${t.hints[hintStep - 1]}`;
@@ -277,10 +280,11 @@ async function playDemo() {
   demoLines = code.split('\n');
   const r = await client.run(runLevel, code);
   if (id !== runId) return; // Run, Stop or a level change took over and set the stage themselves
-  await replayer.play(r.events);
+  await replayer.play(r.events, true);
   await new Promise((done) => setTimeout(done, 800)); // the end of the demo stays a moment
   if (id !== runId) return;
   setStage(runLevel);
+  view.snap(); // the robot jumps back, and so does the camera: no sweep with the robot half out of view
   bubble.hidden = true; // its last caption goes with it
 }
 
@@ -404,8 +408,9 @@ function frame(now: number) {
   last = now;
   if (!touch) controls.update(dt);
   if (controls.moving) {
+    view.avatar.visible = true;
     view.follow(view.avatar);
-    help();
+    helpAtTouch();
   }
   replayer.update(dt * 1000);
   const ins = insets();

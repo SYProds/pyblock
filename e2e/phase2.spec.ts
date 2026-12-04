@@ -88,7 +88,7 @@ test('levels 4 to 12 can be played through with their reference solutions', asyn
   const w = watch(page);
   await page.goto('/?level=4');
   for (const level of LEVELS.slice(3)) {
-    await expect(page.locator('#title')).toHaveText(S.ui.level(level.id, S.levels[level.id].title));
+    await expect(page.locator('#title')).toContainText(S.ui.level(level.id, S.levels[level.id].title));
     await solve(page, level.reference);
     await expect(page.locator('#result')).toContainText(S.ui.success);
     if (level !== LEVELS.at(-1)) await page.locator('#next').click();

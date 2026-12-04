@@ -66,6 +66,7 @@ export const es: Strings = {
     noWebgl: 'Este dispositivo no puede mostrar la vista 3D. Prueba con otro navegador u ordenador.',
     lines: (n: number) => `¡Lo lograste en ${n} ${n === 1 ? 'línea' : 'líneas'}!`,
     moreStars: (n: number) => `3 estrellas: ${n} ${n === 1 ? 'línea' : 'líneas'} o menos`,
+    starGoal: (n: number) => `★★★ ≤ ${n} líneas`,
     pickLevel: 'Elige un nivel',
     speed: 'Velocidad',
     sound: 'Sonido',

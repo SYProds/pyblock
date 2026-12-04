@@ -126,7 +126,7 @@ test('the level 4 demo says it is a demo, digs the wall with the command over th
   await page.waitForFunction(() => document.getElementById('bubble')!.textContent === 'bot.dig()', null, { timeout: 15_000 });
   await page.waitForFunction((air) => (window as any).__pyblock.world.get(2, 1, 5) === air, Block.Air, { timeout: 15_000 });
   await robotIs(page, 'solid');
-  await expect(page.locator('#note')).toBeHidden();
+  await expect(page.locator('#note')).toHaveText(S.ui.controls); // after the demo: how to look around
   expect(await page.evaluate(() => (window as any).__pyblock.world.get(2, 1, 5))).toBe(Block.Stone);
   await expect(page.locator('.cm-content')).toContainText(LEVELS[3].startCode.split('\n')[1]); // the kid's code is still the start code
 });
@@ -141,21 +141,27 @@ test('the level 8 demo walks the robot with a while loop', async ({ page }) => {
   await expect(page.locator('#note')).toBeVisible();
 });
 
-/** The robot, the flag and every ghost box corner that is off the 3D view or under the controls, the bag, the title or the result panel. */
+/**
+ * The corners of the robot's cell (feet to head), the flag and every ghost box corner that are not in the free part of the 3D view:
+ * 8 px inside the canvas and 8 px clear of the bands the overlays take across its top (tools, bag) and bottom (title, result, note).
+ */
 const hidden = (page: Page) => page.evaluate(() => {
   const p = (window as any).__pyblock, v = p.view, V = v.robot.position.constructor, c = v.canvas.getBoundingClientRect(), r = v.robot.position;
-  const pts = [r.clone(), r.clone().setY(r.y + 1)];
+  const pts = Array.from({ length: 8 }, (_, i) => new V(r.x + (i & 1) - 0.5, r.y + ((i >> 1) & 1) * 1.2, r.z + (i >> 2) - 0.5));
   if (v.flag.visible) pts.push(v.flag.position.clone(), v.flag.position.clone().setY(v.flag.position.y + 1.4));
   for (const b of p.runLevel.goal.blocks ?? []) for (let i = 0; i < 8; i++) pts.push(new V(b.at.x + (i & 1), b.at.y + ((i >> 1) & 1), b.at.z + (i >> 2)));
-  const covers = ['tools', 'inv', 'title', 'result'].map((id) => document.getElementById(id)!).filter((e) => !e.hidden).map((e) => e.getBoundingClientRect());
+  const free = { left: c.left + 8, right: c.right - 8, top: c.top + 8, bottom: c.bottom - 8 };
+  const box = (id: string) => { const e = document.getElementById(id)!; return !e.hidden && e.offsetParent !== null ? e.getBoundingClientRect() : null; };
+  for (const id of ['tools', 'inv']) free.top = Math.max(free.top, (box(id)?.bottom ?? -1e9) + 8);
+  for (const id of ['title', 'result', 'note']) free.bottom = Math.min(free.bottom, (box(id)?.top ?? 1e9) - 8);
   return pts.filter((q) => {
     const s = v.worldToScreen(q), x = s && c.left + s.x, y = s && c.top + s.y;
-    return !s || x < c.left || x > c.right || y < c.top || y > c.bottom || covers.some((b) => x >= b.left && x <= b.right && y >= b.top && y <= b.bottom);
+    return !s || x < free.left || x > free.right || y < free.top || y > free.bottom;
   }).map((q) => `${q.x},${q.y},${q.z}`);
 });
 
-for (const vp of [{ width: 1280, height: 720 }, { width: 390, height: 664 }, { width: 681, height: 402 }])
-  test(`camera at ${vp.width}x${vp.height}: robot, flag and ghost boxes in view and clear of the overlays, at the start and after the reference run, every level`, async ({ page }) => {
+for (const vp of [{ width: 1280, height: 720 }, { width: 1366, height: 768 }, { width: 390, height: 664 }, { width: 681, height: 402 }])
+  test(`camera at ${vp.width}x${vp.height}: the robot's whole cell, the flag and the ghost boxes 8 px inside the free view, at the start and after the reference run, every level`, async ({ page }) => {
     test.setTimeout(240_000);
     await page.addInitScript(() => localStorage.setItem('pyblock.speed', '2'));
     await page.setViewportSize(vp);
@@ -203,15 +209,57 @@ test('the avatar fades while it stands between the camera and the robot', async 
   expect(await opacity()).toBeLessThan(1);
 });
 
-test('the first touch on the 3D view says how to look around, once', async ({ page }) => {
+test('how to look around shows at the first level start, then once more at the first touch of the 3D view', async ({ page }) => {
   await page.goto('/?level=1');
-  await expect(page.locator('#note')).toBeHidden();
+  await expect(page.locator('#note')).toHaveText(S.ui.controls);
+  await expect(page.locator('#note')).toBeHidden({ timeout: 8_000 });
   await page.locator('#world').click({ position: { x: 100, y: 300 } });
   await expect(page.locator('#note')).toHaveText(S.ui.controls);
   await expect(page.locator('#note')).toBeHidden({ timeout: 8_000 });
   await page.locator('#world').click({ position: { x: 100, y: 300 } });
-  await page.waitForTimeout(200);
+  await page.evaluate(() => (window as any).__pyblock.load(1)); // another level start
+  await page.waitForTimeout(300);
   await expect(page.locator('#note')).toBeHidden();
+});
+
+test('the avatar stays hidden until the kid presses a walk key, and hides again on a new level', async ({ page }) => {
+  await page.goto('/?level=3');
+  const shown = () => page.evaluate(() => (window as any).__pyblock.view.avatar.visible);
+  await page.locator('#world').click({ position: { x: 100, y: 300 } });
+  await page.waitForTimeout(200);
+  expect(await shown()).toBe(false);
+  await page.keyboard.down('ArrowUp');
+  await page.waitForTimeout(300);
+  await page.keyboard.up('ArrowUp');
+  expect(await shown()).toBe(true);
+  await page.evaluate(() => (window as any).__pyblock.load(3));
+  expect(await shown()).toBe(false);
+});
+
+for (const vp of [{ width: 1280, height: 720 }, { width: 390, height: 664 }])
+  test(`the lines for three stars show in the title chip before the first run, clear of the tools (${vp.width}x${vp.height})`, async ({ page }) => {
+    await page.setViewportSize(vp);
+    for (const id of [6, 12]) {
+      await page.goto(`/?level=${id}`);
+      await expect(page.locator('#title small')).toHaveText(S.ui.starGoal(LEVELS[id - 1].stars[0]));
+      await expect(page.locator('#title small')).toBeVisible({ timeout: 15_000 }); // on a phone, once the demo and the controls line are done
+      await expect(page.locator('#title small')).toBeInViewport({ ratio: 1 });
+      expect(apart(await rect(page, '#title'), await rect(page, '#tools'))).toBe(true);
+      expect((await rect(page, '#title')).height).toBeLessThanOrEqual(40); // one line
+    }
+  });
+
+test('demos play at half speed, each one within about 8 s', async ({ page }) => {
+  test.setTimeout(120_000);
+  for (const level of LEVELS.filter((l) => l.demo)) {
+    await page.goto(`/?level=${level.id}`);
+    await robotIs(page, 'ghost');
+    const t0 = Date.now();
+    await robotIs(page, 'solid');
+    const ms = Date.now() - t0;
+    expect(ms, `level ${level.id}`).toBeLessThanOrEqual(8_500);
+    if (level.id === 4) expect(ms).toBeGreaterThan(4_000); // 7 steps of 600 ms
+  }
 });
 
 const rect = (page: Page, sel: string) => page.locator(sel).evaluate((e) => { const r = e.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height }; });

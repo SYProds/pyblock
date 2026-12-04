@@ -5,7 +5,7 @@ import { moveAABB } from './collide';
 
 const SPEED = 4, GRAVITY = 22, JUMP = 7.5, HALF = { x: 0.3, y: 0.75 };
 
-/** WASD + Space move the avatar relative to the camera; drag to look around, wheel to zoom. */
+/** WASD (or the arrow keys) + Space move the avatar relative to the camera; drag to look around, wheel to zoom. */
 export function createAvatarControls(o: {
   avatar: THREE.Group;
   orbit: { yaw: number; pitch: number; dist: number };
@@ -16,7 +16,7 @@ export function createAvatarControls(o: {
   const keys = new Set<string>();
   let vy = 0, grounded = false, walk = 0, moving = false;
   // Typing in the editor (or any text field) must never move the avatar.
-  const typing = (e: KeyboardEvent) => (e.target as HTMLElement | null)?.closest?.('#editor, input, textarea, [contenteditable="true"]');
+  const typing = (e: KeyboardEvent) => (e.target as HTMLElement | null)?.closest?.('#editor, input, textarea, select, [contenteditable="true"]');
   // Space/Enter on a focused button must press the button, not jump.
   const pressing = (e: KeyboardEvent) => (e.code === 'Space' || e.code === 'Enter') && (e.target as HTMLElement | null)?.closest?.('button');
   window.addEventListener('keydown', (e) => {
@@ -71,8 +71,8 @@ export function createAvatarControls(o: {
     },
     update(dt: number) {
       if (document.activeElement?.closest('#editor')) keys.clear();
-      const f = (keys.has('KeyW') ? 1 : 0) - (keys.has('KeyS') ? 1 : 0);
-      const s = (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0);
+      const held = (a: string, b: string) => (keys.has(a) || keys.has(b) ? 1 : 0);
+      const f = held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown'), s = held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft');
       // Camera looks toward -(sin yaw, cos yaw); right is (-cos yaw, sin yaw) — matches scene.render's orbit.
       const fx = -Math.sin(o.orbit.yaw), fz = -Math.cos(o.orbit.yaw);
       let dx = fx * f - fz * s, dz = fz * f + fx * s;

@@ -100,3 +100,13 @@ test('×2 also halves the sped-up step of a long program', async () => {
   await Promise.resolve();
   expect(done).toBe(true);
 });
+
+test('a demo plays at half speed, but a long one still ends within about 7 s', async () => {
+  const { r, applied } = make();
+  r.play([mv(1), mv(2)], true);
+  r.update(300);
+  expect(applied.at(-1)).toEqual([1, 0.5]);
+  const p = r.play(Array.from({ length: 23 }, (_, i) => mv(i + 1)), true);
+  for (let i = 0; i < 71; i++) r.update(100);
+  expect(await p).toBe('done');
+});

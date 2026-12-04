@@ -89,7 +89,12 @@ export function createHud() {
         return b;
       }));
     },
-    setTitle: (t: string) => ($('title').textContent = t),
+    /** The level's name, and after it, smaller, how many lines earn three stars. */
+    setTitle(t: string, goal: string) {
+      const small = document.createElement('small');
+      small.textContent = goal;
+      $('title').replaceChildren(t, ' ', small);
+    },
     log(text: string, kind: 'out' | 'err' | 'raw' = 'out') {
       const line = document.createElement('div');
       line.className = kind;

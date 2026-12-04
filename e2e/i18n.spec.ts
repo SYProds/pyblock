@@ -6,7 +6,7 @@ test('?lang=en shows English, including Python error explanations from the worke
   await page.goto('/?lang=en&level=2');
   await expect(page.locator('#run')).toHaveText(TABLES.en.ui.run);
   await expect(page.locator('#npc')).toHaveText(TABLES.en.levels[2].npc);
-  await expect(page.locator('#title')).toHaveText(TABLES.en.ui.level(2, TABLES.en.levels[2].title));
+  await expect(page.locator('#title')).toContainText(TABLES.en.ui.level(2, TABLES.en.levels[2].title));
   await runCode(page, 'bot.move("right")');
   await expect(page.locator('#console .err')).toHaveText(TABLES.en.err.turnWord('right'));
 });

@@ -64,6 +64,7 @@ export const ja: Strings = {
     noWebgl: 'この端末では3D画面を出せないよ。別のブラウザかパソコンで開いてね。',
     lines: (n: number) => `${n}行でクリア！`,
     moreStars: (n: number) => `★3つは${n}行以下`,
+    starGoal: (n: number) => `★★★ ≤ ${n}行`,
     pickLevel: 'レベルを選ぶ',
     speed: 'スピード',
     sound: 'サウンド',

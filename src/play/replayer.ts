@@ -20,15 +20,18 @@ export class Replayer {
   constructor(private o: Opts) {}
 
   private step = 300;
+  private demo = false;
 
   private duration(ev: RunEvent) {
     return ev.kind === 'print' ? 0 : ev.kind === 'say' ? 2 * this.step : this.step;
   }
 
-  /** Long programs speed up so a replay stays around 15 s at ×1 (never below 40 ms a step); a faster base scales all of it. */
+  /** Long programs speed up so a replay stays around 15 s at ×1 (never below 40 ms a step); a faster base scales all of it.
+   *  A demo plays at half speed, so its line captions can be read, unless that takes it past about 7 s. */
   private setStep() {
-    const old = this.step;
-    this.step = ((this.o.stepMs ?? 300) / 300) * Math.max(40, Math.min(300, 15000 / Math.max(1, this.events.length)));
+    const old = this.step, n = Math.max(1, this.events.length);
+    const step = ((this.o.stepMs ?? 300) / 300) * Math.max(40, Math.min(300, 15000 / n));
+    this.step = this.demo ? Math.min(2 * step, Math.max(step, 7000 / n)) : step;
     this.elapsed *= this.step / old; // the event in progress keeps how far it has got
   }
 
@@ -38,9 +41,10 @@ export class Replayer {
     this.setStep();
   }
 
-  play(events: RunEvent[]): Promise<'done' | 'cancelled'> {
+  play(events: RunEvent[], demo = false): Promise<'done' | 'cancelled'> {
     this.cancel();
     this.events = events;
+    this.demo = demo;
     this.setStep();
     this.i = 0;
     this.elapsed = 0;

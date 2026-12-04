@@ -16,14 +16,14 @@ test('levels 1 to 3 can be played through with their reference solutions', async
   await page.waitForTimeout(800);
   await page.screenshot({ path: 'test-results/level1.png' });
   for (const [i, level] of LEVELS.slice(0, 3).entries()) {
-    await expect(page.locator('#title')).toHaveText(S.ui.level(level.id, S.levels[level.id].title));
+    await expect(page.locator('#title')).toContainText(S.ui.level(level.id, S.levels[level.id].title));
     await runCode(page, level.reference);
     await expect(page.locator('#result')).toBeVisible({ timeout: 15_000 });
     if (i === 0) await page.screenshot({ path: 'test-results/level1-success.png' });
     await page.locator('#next').click();
   }
   // Levels 4 to 12 and the last-level message: e2e/phase2.spec.ts
-  await expect(page.locator('#title')).toHaveText(S.ui.level(4, S.levels[4].title));
+  await expect(page.locator('#title')).toContainText(S.ui.level(4, S.levels[4].title));
   expect(w.errors).toEqual([]);
 });
 
