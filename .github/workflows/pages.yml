@@ -19,6 +19,10 @@ jobs:
     runs-on: ${{ (vars.SYPRODS_CI == 'hosted' || github.event.pull_request.head.repo.fork) && 'ubuntu-latest' || 'syprods-local' }}
     steps:
       - uses: actions/checkout@v7.0.1
+      # vite needs Node >= 20; the self-hosted runner image ships Node 18.
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 22
       - uses: oven-sh/setup-bun@v2.2.0
         with:
           bun-version: 1.4.5
