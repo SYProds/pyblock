@@ -2,7 +2,7 @@
 
 A block-world browser game where kids (13+) learn Python by typing real code to drive a robot.
 
-**Play:** https://yansigit.github.io/pyblock/ — no install, no sign-up.
+**Play:** https://syprods.github.io/pyblock/ — no install, no sign-up.
 
 Available in English, 한국어, 日本語, 中文 (简体), Español and Français. Python code and the robot's API stay in English; everything the game says is translated.
 

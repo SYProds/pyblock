@@ -59,7 +59,7 @@
 ```
 cd <KIT_DIR>
 mkdir -p {{DIR}}
-(node server.mjs https://yansigit.github.io/pyblock/ {{MODE}} {{PORT}} {{DIR}} > {{DIR}}/server.log 2>&1 &)
+(node server.mjs https://syprods.github.io/pyblock/ {{MODE}} {{PORT}} {{DIR}} > {{DIR}}/server.log 2>&1 &)
 ```
 
 - `{{DIR}}/server.log`에 `ready`가 나올 때까지 기다려.

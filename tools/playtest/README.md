@@ -14,7 +14,7 @@ Needs `playwright` to be resolvable (`require('playwright')` from any directory)
 2. Start a subagent with the filled brief as its prompt. One student per device, each with its own port and folder. Run them in parallel.
 3. The student writes `DIARY.md`, `REPORT.md` and `shot-*.png` into `{{DIR}}`.
 
-By default the server opens the live site (`https://yansigit.github.io/pyblock/`). To test a local build, serve `dist/` yourself and change the URL in the brief's launch command.
+By default the server opens the live site (`https://syprods.github.io/pyblock/`). To test a local build, serve `dist/` yourself and change the URL in the brief's launch command.
 
 ## Run a reviewer
 
